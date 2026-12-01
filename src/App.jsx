@@ -52,23 +52,34 @@ function Header() {
   if (!isLanding) return null
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-100 bg-white/80 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 py-2 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="h-24 w-24 rounded-full bg-white border border-slate-100 p-0 shadow-sm group-hover:shadow-md transition-all overflow-hidden">
-              <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain" />
-            </div>
-            <span className="font-black text-2xl tracking-tighter text-slate-900">ManageMyPg</span>
-          </Link>
-        </div>
+    <header className="sticky top-0 z-40 w-full border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 md:h-[74px] flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-3 group">
+          <div className="h-11 w-11 rounded-xl bg-white p-0.5 shadow-lg group-hover:shadow-indigo-500/20 transition-all overflow-hidden flex items-center justify-center border border-white/20 shrink-0">
+            <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
+          </div>
+          <div>
+            <span className="font-black text-white text-lg md:text-xl tracking-tight block uppercase leading-none">
+              ManageMyPg
+            </span>
+            <span className="text-[8.5px] uppercase tracking-[0.25em] text-indigo-400 font-black mt-1 block">
+              Enterprise Suite v2.0
+            </span>
+          </div>
+        </Link>
 
-        <div className="hidden md:flex items-center gap-4">
-          <Link to="/manage/mypg/signin" className="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors">
-            Sign In
+        <nav className="hidden lg:flex items-center gap-8 text-sm font-bold text-slate-300">
+          <Link to="/#features" className="hover:text-indigo-300 transition-colors">Features</Link>
+          <Link to="/#how-it-works" className="hover:text-indigo-300 transition-colors">How it works</Link>
+          <Link to="/#security" className="hover:text-indigo-300 transition-colors">Security</Link>
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link to="/manage/mypg/signin" className="hidden sm:inline-flex px-4 py-2.5 rounded-xl text-sm font-bold text-slate-200 hover:bg-white/10 transition-colors">
+            Sign in
           </Link>
-          <Link to="/manage/mypg/signup" className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-lg shadow-indigo-100 hover:bg-indigo-700 hover:-translate-y-0.5 transition-all">
-            Join Now
+          <Link to="/manage/mypg/signup" className="px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-black shadow-lg shadow-indigo-950/50 hover:bg-indigo-500 hover:-translate-y-0.5 transition-all">
+            Get started
           </Link>
         </div>
       </div>
@@ -102,6 +113,7 @@ export default function App() {
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
+  const isLanding = pathname === '/'
 
   // Hide sidebar on landing and auth pages
   const isAdmin = typeof window !== 'undefined' && localStorage.getItem('isAdmin') === 'true'
@@ -197,7 +209,8 @@ const hideSidebar =
           )}
 
           <main className={cx(
-            "flex-1 min-w-0 px-4 py-4 transition-all duration-300 relative overflow-x-hidden max-w-full",
+            "flex-1 min-w-0 transition-all duration-300 relative overflow-x-hidden max-w-full",
+            isLanding ? "px-0 py-0" : "px-4 py-4",
             !hideSidebar && (collapsed ? "md:ml-16" : "md:ml-52"),
             showMobileHamburger && "pt-24 md:pt-4"
           )}>
