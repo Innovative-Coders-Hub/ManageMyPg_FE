@@ -12,28 +12,38 @@ import {
   Loader2,
   ChevronLeft,
   Fingerprint,
-  Activity
+  Activity,
+  ShieldCheck,
+  IndianRupee,
+  BedDouble,
 } from 'lucide-react'
 import { ownerLogin } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
+import PgSignIn from '../assets/pg-signin.jpg'
+import AnimatedCounter from '../components/AnimatedCounter'
 
 const containerVariants = {
-  hidden: { opacity: 0, scale: 0.98 },
+  hidden: { opacity: 0, y: 16, scale: 0.98 },
   visible: {
     opacity: 1,
+    y: 0,
     scale: 1,
     transition: {
-      duration: 0.4,
-      ease: [0.16, 1, 0.3, 1],
-      staggerChildren: 0.05
-    }
-  }
+      duration: 0.55,
+      ease: [0.22, 1, 0.36, 1],
+      staggerChildren: 0.06,
+    },
+  },
 }
 
 const itemVariants = {
   hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3 } }
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
+  },
 }
 
 export default function SignInPage() {
@@ -64,12 +74,12 @@ export default function SignInPage() {
       const businessName = data.pgName || ''
 
       if (isBlocked) {
-        setError("Your account has been blocked. Please contact support.")
+        setError('Your account has been blocked. Please contact support.')
         return
       }
 
       if (role === 'OWNER' && !isApproved) {
-        setError("Your account is under verification. Please wait until admin approval.")
+        setError('Your account is under verification. Please wait until admin approval.')
         return
       }
 
@@ -102,11 +112,11 @@ export default function SignInPage() {
       }
     } catch (err) {
       if (err.status === 401) {
-        setError("Invalid email or password")
+        setError('Invalid email or password')
       } else if (err.status === 403) {
-        setError("Your account has been blocked. Please contact support.")
+        setError('Your account has been blocked. Please contact support.')
       } else {
-        setError(err.message || "Something went wrong. Please try again.")
+        setError(err.message || 'Something went wrong. Please try again.')
       }
     } finally {
       setLoading(false)
@@ -114,167 +124,254 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen lg:h-screen lg:max-h-screen flex items-center justify-center bg-[#020617] relative overflow-hidden font-sans selection:bg-indigo-500/30 p-3 sm:p-6">
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 relative overflow-hidden font-sans selection:bg-indigo-500/30 p-4 sm:p-6 lg:p-10">
       <SEO
         title="Sign In"
         description="Login to your ManageMyPg portal to manage your PG business, track payments, and monitor resident records."
         canonical="/manage/mypg/signin"
       />
       <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
-      {/* Background Decor */}
+
+      {/* Unified Indigo-Slate Ambient Background */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/70 to-slate-950 pointer-events-none" />
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] animate-pulse" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/10 rounded-full blur-[120px] animate-pulse delay-700" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-20" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-indigo-600/20 rounded-full blur-[130px]" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-purple-600/20 rounded-full blur-[130px]" />
       </div>
 
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="w-full max-w-[390px] relative z-10 my-auto"
+        className="w-full max-w-5xl relative z-10"
       >
-        {/* Back Link */}
-        <div className="mb-3 sm:mb-4 flex items-center justify-between">
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-1.5 text-slate-500 hover:text-white transition-all group cursor-pointer"
-          >
-            <ChevronLeft size={15} className="group-hover:-translate-x-1 transition-transform" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em]">Return to Home</span>
-          </button>
-        </div>
+        <div className="grid lg:grid-cols-12 rounded-3xl border border-white/15 bg-white/[0.04] backdrop-blur-2xl shadow-[0_32px_80px_-20px_rgba(0,0,0,0.75)] overflow-hidden">
+          {/* Left Visual Showcase Panel (Desktop) */}
+          <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 overflow-hidden bg-slate-950">
+            <img
+              src={PgSignIn}
+              alt="Modern PG Reception & Digital Check-In Lounge"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-indigo-950/75 to-slate-950/95" />
 
-        {/* Login Card */}
-        <div className="bg-slate-900/40 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border border-slate-800/50 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] p-5 sm:p-7 md:p-8 relative overflow-hidden group">
-          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent opacity-50" />
-
-          {/* Header */}
-          <motion.div variants={itemVariants} className="text-center mb-5 sm:mb-6">
-            <div className="inline-flex relative mb-3">
-              <div className="absolute inset-0 bg-indigo-500 blur-xl opacity-20 group-hover:opacity-40 transition-opacity" />
-              <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-full bg-white p-0 relative z-10 shadow-xl flex items-center justify-center overflow-hidden">
-                <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain" />
+            {/* Top Brand */}
+            <div className="relative z-10 flex items-center gap-3">
+              <div className="h-11 w-11 rounded-xl bg-white p-0.5 shadow-lg overflow-hidden flex items-center justify-center border border-white/20 shrink-0">
+                <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
               </div>
-              <div className="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-indigo-400 shadow-xl z-20">
-                <Fingerprint size={13} />
+              <div>
+                <span className="font-black text-white text-lg tracking-tight block uppercase leading-none">
+                  ManageMyPg
+                </span>
+                <span className="text-[8.5px] uppercase tracking-[0.25em] text-indigo-300 font-black mt-1 block">
+                  Enterprise Suite v2.0
+                </span>
               </div>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight mb-0.5">Welcome Back</h1>
-            <p className="text-slate-400 text-xs font-medium tracking-wide">Secure access to your PG Management portal</p>
-          </motion.div>
 
-          {/* Error Message */}
-          <AnimatePresence>
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center gap-2.5 text-rose-200"
+            {/* Middle Headline */}
+            <div className="relative z-10 space-y-4 my-auto py-8">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-[10px] font-black uppercase tracking-widest text-indigo-200">
+                <ShieldCheck size={12} className="text-emerald-400" />
+                AES-256 Protected Portal
+              </span>
+              <h2 className="text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight">
+                Command your{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300">
+                  PG empire
+                </span>{" "}
+                from one place.
+              </h2>
+              <p className="text-slate-300 text-sm leading-relaxed font-medium max-w-md">
+                Track beds in real time, automate monthly rent reminders, and keep every tenant record organized.
+              </p>
+            </div>
+
+            {/* Bottom Live Metric Cards */}
+            <div className="relative z-10 grid grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">
+                <div className="flex items-center gap-2 text-emerald-300 text-[10px] font-black uppercase tracking-widest mb-1">
+                  <IndianRupee size={13} />
+                  Rent Tracked
+                </div>
+                <p className="text-lg font-black text-white">
+                  <AnimatedCounter to={245000} prefix="₹" suffix="+" />
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">
+                <div className="flex items-center gap-2 text-indigo-300 text-[10px] font-black uppercase tracking-widest mb-1">
+                  <BedDouble size={13} />
+                  Occupancy
+                </div>
+                <p className="text-lg font-black text-white">
+                  <AnimatedCounter to={94} suffix="% Live" />
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Form Panel */}
+          <div className="lg:col-span-6 p-6 sm:p-9 lg:p-11 flex flex-col justify-center bg-slate-950/60">
+            {/* Back Link */}
+            <div className="mb-6 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="flex items-center gap-1.5 text-slate-400 hover:text-white transition-all group cursor-pointer"
               >
-                <AlertCircle size={16} className="shrink-0 text-rose-400" />
-                <span className="text-xs font-bold tracking-tight">{error}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em]">Return to Home</span>
+              </button>
 
-          <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
-            {/* Email Field */}
-            <motion.div variants={itemVariants} className="space-y-1">
-              <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">
-                Email Address
-              </label>
-              <div className="relative group">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-indigo-400 transition-colors" size={15} />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="w-full bg-slate-950/40 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 outline-none transition-all"
-                  required
-                />
-              </div>
-            </motion.div>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-indigo-300">
+                <Fingerprint size={13} />
+                Secure Sign In
+              </span>
+            </div>
 
-            {/* Password Field */}
-            <motion.div variants={itemVariants} className="space-y-1">
-              <div className="flex items-center justify-between ml-1">
-                <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">
-                  Password
-                </label>
-                {isCapsLock && (
-                  <span className="text-[9px] font-bold text-amber-500 uppercase tracking-widest flex items-center gap-1">
-                    <Activity size={10} /> Caps Lock On
+            {/* Header */}
+            <motion.div variants={itemVariants} className="mb-6">
+              <div className="flex items-center gap-3 mb-4 lg:hidden">
+                <div className="h-11 w-11 rounded-xl bg-white p-0.5 shadow-lg overflow-hidden flex items-center justify-center border border-white/20 shrink-0">
+                  <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
+                </div>
+                <div>
+                  <span className="font-black text-white text-base tracking-tight block uppercase leading-none">
+                    ManageMyPg
                   </span>
-                )}
+                  <span className="text-[8px] uppercase tracking-[0.25em] text-indigo-400 font-black mt-1 block">
+                    Enterprise Suite v2.0
+                  </span>
+                </div>
               </div>
-              <div className="relative group">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-indigo-400 transition-colors" size={15} />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyUp={checkCapsLock}
-                  placeholder="••••••••••••"
-                  className="w-full bg-slate-950/40 border border-slate-800 rounded-xl pl-9 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 outline-none transition-all font-mono"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-300 transition-colors cursor-pointer"
-                >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-              <div className="flex justify-end pr-0.5 pt-0.5">
-                <Link to="/forgot-password" title="Forgot Password" className="text-[9.5px] font-bold text-indigo-400 hover:text-indigo-300 uppercase tracking-wider transition-colors">
-                  Forgot Password?
-                </Link>
-              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Welcome Back
+              </h1>
+              <p className="mt-1.5 text-slate-400 text-xs sm:text-sm font-medium">
+                Sign in to access your PG management portal
+              </p>
             </motion.div>
 
-            {/* Submit Button */}
-            <motion.button
-              variants={itemVariants}
-              whileHover={{ scale: 1.005, translateY: -1 }}
-              whileTap={{ scale: 0.98 }}
-              disabled={loading}
-              className="w-full relative group overflow-hidden rounded-xl bg-indigo-600 p-3 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-500 shadow-[0_16px_32px_-10px_rgba(79,70,229,0.4)] disabled:opacity-50 disabled:shadow-none cursor-pointer mt-1"
-            >
-              <div className="relative z-10 flex items-center justify-center gap-2">
-                {loading ? (
-                  <Loader2 className="animate-spin" size={16} />
-                ) : (
-                  <>
-                    Sign In
-                    <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
-                  </>
-                )}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-indigo-400 to-indigo-600 bg-[length:200%_100%] animate-[shimmer_2s_infinite] opacity-0 group-hover:opacity-20 transition-opacity" />
-            </motion.button>
-          </form>
+            {/* Error Message */}
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center gap-2.5 text-rose-200"
+                >
+                  <AlertCircle size={16} className="shrink-0 text-rose-400" />
+                  <span className="text-xs font-bold tracking-tight">{error}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-          {/* New to platform */}
-          <motion.div variants={itemVariants} className="mt-5 text-center">
-            <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">
-              New to ManageMyPg?{" "}
-              <Link to="/manage/mypg/signup" className="text-indigo-400 hover:text-indigo-300 transition-colors">
-                Create Account
-              </Link>
-            </p>
-          </motion.div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Email Field */}
+              <motion.div variants={itemVariants} className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
+                  Email Address
+                </label>
+                <div className="relative group">
+                  <Mail
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors"
+                    size={16}
+                  />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                    required
+                  />
+                </div>
+              </motion.div>
+
+              {/* Password Field */}
+              <motion.div variants={itemVariants} className="space-y-1.5">
+                <div className="flex items-center justify-between ml-1">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+                    Password
+                  </label>
+                  {isCapsLock && (
+                    <span className="text-[9px] font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1">
+                      <Activity size={10} /> Caps Lock On
+                    </span>
+                  )}
+                </div>
+                <div className="relative group">
+                  <Lock
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors"
+                    size={16}
+                  />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyUp={checkCapsLock}
+                    placeholder="••••••••••••"
+                    className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-10 py-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all font-mono"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <div className="flex justify-end pr-0.5 pt-1">
+                  <Link
+                    to="/forgot-password"
+                    title="Forgot Password"
+                    className="text-[10px] font-bold text-indigo-300 hover:text-indigo-200 uppercase tracking-wider transition-colors"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
+              </motion.div>
+
+              {/* Submit Button */}
+              <motion.button
+                variants={itemVariants}
+                whileHover={{ scale: 1.01, y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                disabled={loading}
+                className="w-full relative group overflow-hidden rounded-xl bg-indigo-600 py-3.5 px-6 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-500 shadow-xl shadow-indigo-950/60 border border-indigo-400/40 disabled:opacity-50 disabled:shadow-none cursor-pointer mt-2"
+              >
+                <div className="relative z-10 flex items-center justify-center gap-2">
+                  {loading ? (
+                    <Loader2 className="animate-spin" size={17} />
+                  ) : (
+                    <>
+                      Sign In
+                      <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </div>
+              </motion.button>
+            </form>
+
+            {/* New to platform */}
+            <motion.div variants={itemVariants} className="mt-6 pt-5 border-t border-white/10 text-center">
+              <p className="text-slate-400 text-xs font-semibold">
+                New to ManageMyPg?{' '}
+                <Link
+                  to="/manage/mypg/signup"
+                  className="text-indigo-300 hover:text-indigo-200 font-black uppercase tracking-wider text-[11px] transition-colors"
+                >
+                  Create Account
+                </Link>
+              </p>
+            </motion.div>
+          </div>
         </div>
-
-        {/* Branding Footer */}
-        <motion.div variants={itemVariants} className="mt-4 flex items-center justify-center gap-3 text-slate-500">
-          <div className="h-px w-6 bg-slate-800" />
-          <span className="text-[8.5px] font-black uppercase tracking-[0.25em]">ManageMyPg Ecosystem</span>
-          <div className="h-px w-6 bg-slate-800" />
-        </motion.div>
       </motion.div>
     </div>
   )

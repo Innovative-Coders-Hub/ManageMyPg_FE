@@ -1,94 +1,126 @@
 import { motion } from "framer-motion"
 import { Link } from "react-router-dom"
-import { Sparkles, Zap, ShieldCheck, Globe, Rocket, ArrowRight, CheckCircle2 } from "lucide-react"
+import { Sparkles, Zap, ShieldCheck, Globe, Rocket } from "lucide-react"
+import PgRoom from "../assets/pg-room.jpg"
+import AnimatedCounter from "./AnimatedCounter"
 
 export default function FinalCTASection() {
   return (
-    <section className="relative py-20 lg:py-28 overflow-hidden bg-[#F8FAFC]">
-      {/* Background Subtle Gradient Blobs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-gradient-to-r from-indigo-200/40 via-purple-200/30 to-pink-200/40 rounded-full blur-[140px] opacity-70" />
-      </div>
+    <section className="relative w-full py-10 lg:py-12 overflow-hidden bg-slate-950 border-t border-slate-800">
+      {/* Full-bleed PG Room Background Image */}
+      <img
+        src={PgRoom}
+        alt="Modern PG bedroom interior"
+        className="absolute inset-0 w-full h-full object-cover object-center"
+      />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="relative rounded-3xl sm:rounded-[2.5rem] bg-slate-900 border border-slate-800 p-8 sm:p-12 lg:p-16 overflow-hidden shadow-2xl shadow-slate-900/30 text-white"
-        >
-          {/* Animated Background Glow Orbs */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute -top-32 -left-32 w-96 h-96 bg-indigo-600/30 rounded-full blur-[130px] animate-pulse" />
-            <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-purple-600/30 rounded-full blur-[130px] animate-pulse" style={{ animationDelay: '2s' }} />
-            <div className="absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] bg-[size:32px_32px]" />
-          </div>
+      {/* Deep Atmospheric Gradient Overlay */}
+      <div className="absolute inset-0 bg-slate-950/75" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-indigo-950/70 to-slate-950/90" />
 
-          <div className="relative z-10 max-w-4xl mx-auto text-center space-y-8">
-            
-            {/* Social Proof Badge */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 border border-white/15 backdrop-blur-md shadow-xs"
-            >
-              <div className="flex -space-x-2">
-                {[12, 15, 23].map((imgId) => (
-                  <div key={imgId} className="h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-800 overflow-hidden shrink-0">
-                    <img src={`https://i.pravatar.cc/100?img=${imgId}`} alt="User Avatar" className="w-full h-full object-cover" />
-                  </div>
-                ))}
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-300">
-                Join 500+ PG Owners
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          {/* Social Proof Badge */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: false, amount: 0.18 }}
+            transition={{ delay: 0.1 }}
+            className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 border border-white/20 backdrop-blur-md shadow-xs"
+          >
+            <div className="flex -space-x-2" aria-hidden="true">
+              {["PS", "RK", "AM"].map((initials) => (
+                <div
+                  key={initials}
+                  className="h-7 w-7 rounded-full border-2 border-slate-950 bg-indigo-500 text-white text-[9px] font-black flex items-center justify-center shrink-0"
+                >
+                  {initials}
+                </div>
+              ))}
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-200 flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              Join <AnimatedCounter to={500} suffix="+" /> PG Owners
+            </span>
+          </motion.div>
+
+          {/* Main Headline */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: false, amount: 0.18 }}
+            transition={{ duration: 0.6 }}
+            className="space-y-4"
+          >
+            <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+              Ready to reclaim your{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300">
+                Peace of Mind?
               </span>
-            </motion.div>
+            </h2>
 
-            {/* Main Headline */}
-            <div className="space-y-4">
-              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-                Ready to reclaim your{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-300 to-indigo-200">
-                  Peace of Mind?
-                </span>
-              </h2>
+            <p className="text-slate-200/90 text-sm sm:text-lg font-medium leading-relaxed max-w-2xl mx-auto">
+              Stop fighting spreadsheets. Start building your empire with the most intuitive PG management OS.
+            </p>
+          </motion.div>
 
-              <p className="text-slate-300 text-sm sm:text-lg font-bold leading-relaxed max-w-2xl mx-auto">
-                Stop fighting spreadsheets. Start building your empire with the most intuitive PG management OS.
-              </p>
-            </div>
+          {/* Action CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: false, amount: 0.18 }}
+            transition={{ delay: 0.15, duration: 0.55 }}
+            className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4"
+          >
+            <Link
+              to="/manage/mypg/signup"
+              className="group relative w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs uppercase tracking-widest transition-all shadow-xl shadow-indigo-950/60 hover:-translate-y-0.5 active:scale-95 cursor-pointer border border-indigo-400/40"
+            >
+              <span>Register Now</span>
+              <Rocket
+                size={16}
+                className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"
+              />
+            </Link>
 
-            {/* Action CTAs */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                to="/manage/mypg/signup"
-                className="group relative w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/30 hover:-translate-y-0.5 active:scale-95 cursor-pointer border border-indigo-400/40"
-              >
-                <span>Register Now</span>
-                <Rocket size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-              </Link>
+            <Link
+              to="/manage/mypg/signin"
+              className="w-full sm:w-auto flex items-center justify-center px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-widest border border-white/25 transition-all backdrop-blur-md active:scale-95 cursor-pointer"
+            >
+              Sign In
+            </Link>
+          </motion.div>
 
-              <Link
-                to="/manage/mypg/signin"
-                className="w-full sm:w-auto flex items-center justify-center px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-widest border border-white/15 transition-all backdrop-blur-md active:scale-95 cursor-pointer shadow-xs"
-              >
-                Sign In
-              </Link>
-            </div>
-
-            {/* 4 Glassmorphic Proof Cards */}
-            <div className="pt-10 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4">
-              <ProofCard label="Uptime" value="99.9%" icon={<Globe className="text-indigo-400" size={18} />} />
-              <ProofCard label="Security" value="AES-256" icon={<ShieldCheck className="text-emerald-400" size={18} />} />
-              <ProofCard label="Setup Time" value="< 5m" icon={<Zap className="text-amber-400" size={18} />} />
-              <ProofCard label="Support" value="24/7" icon={<Sparkles className="text-purple-400" size={18} />} />
-            </div>
-
-          </div>
-        </motion.div>
+          {/* 4 Glassmorphic Proof Cards */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: false, amount: 0.18 }}
+            transition={{ delay: 0.25, duration: 0.6 }}
+            className="pt-10 border-t border-white/15 grid grid-cols-2 md:grid-cols-4 gap-4"
+          >
+            <ProofCard
+              label="Uptime"
+              value={<AnimatedCounter to={99.9} decimals={1} suffix="%" />}
+              icon={<Globe className="text-indigo-300" size={18} />}
+            />
+            <ProofCard
+              label="Security"
+              value={<AnimatedCounter to={256} prefix="AES-" />}
+              icon={<ShieldCheck className="text-emerald-300" size={18} />}
+            />
+            <ProofCard
+              label="Setup Time"
+              value={<AnimatedCounter to={5} prefix="< " suffix="m" />}
+              icon={<Zap className="text-amber-300" size={18} />}
+            />
+            <ProofCard
+              label="Support"
+              value={<><AnimatedCounter to={24} />/7</>}
+              icon={<Sparkles className="text-purple-300" size={18} />}
+            />
+          </motion.div>
+        </div>
       </div>
     </section>
   )
@@ -96,12 +128,15 @@ export default function FinalCTASection() {
 
 function ProofCard({ label, value, icon }) {
   return (
-    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex flex-col items-center justify-center text-center gap-1.5 hover:bg-white/10 transition-colors">
+    <motion.div
+      whileHover={{ y: -4 }}
+      className="p-4 sm:p-5 rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-md flex flex-col items-center justify-center text-center gap-1.5 hover:bg-white/[0.14] hover:border-indigo-300/40 transition-all shadow-lg"
+    >
       <div className="flex items-center gap-2 text-white font-black text-sm sm:text-base tracking-tight">
         {icon}
         <span>{value}</span>
       </div>
-      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">{label}</span>
-    </div>
+      <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{label}</span>
+    </motion.div>
   )
 }

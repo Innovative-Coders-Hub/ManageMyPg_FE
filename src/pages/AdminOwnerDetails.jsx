@@ -2,12 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import { motion, AnimatePresence } from 'framer-motion'
-import PageHeader from '../components/PageHeader'
 import dayjs from 'dayjs'
 import api from '../api/api'
 import { getOwnerCompleteDetails } from '../api/ownerAuth'
+import AnimatedCounter from '../components/AnimatedCounter'
 import {
-  User,
   Mail,
   Phone,
   MapPin,
@@ -20,13 +19,11 @@ import {
   ChevronLeft,
   ShieldCheck,
   AlertCircle,
-  MoreVertical,
   Activity,
   ArrowRight,
   Shield,
   Home,
-  FileText,
-  UserCheck
+  UserCheck,
 } from 'lucide-react'
 import SEO from '../components/SEO'
 
@@ -37,22 +34,32 @@ const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.08 }
-  }
+    transition: { staggerChildren: 0.06 },
+  },
 }
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+  },
 }
 
 const BASE_URL = 'https://api.managemypg.com'
 
 export default function AdminOwnerDetails() {
   const { id: routeAdminOwnerId } = useParams()
-  const { activeAdminOwnerId } = useAppScope()
-  const id = activeAdminOwnerId || routeAdminOwnerId
+  const { activeAdminOwnerId, setActiveAdminOwnerId } = useAppScope()
+  const id = routeAdminOwnerId || activeAdminOwnerId
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (routeAdminOwnerId && routeAdminOwnerId !== activeAdminOwnerId) {
+      setActiveAdminOwnerId(routeAdminOwnerId)
+    }
+  }, [routeAdminOwnerId, activeAdminOwnerId, setActiveAdminOwnerId])
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -76,7 +83,9 @@ export default function AdminOwnerDetails() {
       }
     }
     handleScrollLock()
-    return () => { document.body.style.overflow = '' }
+    return () => {
+      document.body.style.overflow = ''
+    }
   }, [showReasonModal, showStatusModal])
 
   useEffect(() => {
@@ -106,11 +115,11 @@ export default function AdminOwnerDetails() {
     fetchOwner()
   }, [id, refreshKey, navigate])
 
-  async function updateOwnerStatus(action, reason) {
+  async function updateOwnerStatus(action, reasonText) {
     try {
       setActionLoading(true)
       setActionError('')
-      const payload = { ownerId: owner.id, action, reason }
+      const payload = { ownerId: owner.id, action, reason: reasonText }
       const res = await api.put('/api/admin/owner/status', payload)
       setStatusResponse(res.data)
       setShowStatusModal(true)
@@ -121,11 +130,11 @@ export default function AdminOwnerDetails() {
     }
   }
 
-  async function updatePgStatus(pgId, action, reason) {
+  async function updatePgStatus(pgId, action, reasonText) {
     try {
       setActionLoading(true)
       setActionError('')
-      const payload = { pgId, action, reason }
+      const payload = { pgId, action, reason: reasonText }
       const res = await api.put('/api/admin/pg/status', payload)
       setStatusResponse(res.data)
       setShowStatusModal(true)
@@ -140,8 +149,12 @@ export default function AdminOwnerDetails() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
         <div className="flex flex-col items-center gap-3">
-          <Activity className="h-9 w-9 text-indigo-600 animate-spin" />
-          <p className="text-slate-400 font-black text-[10px] uppercase tracking-widest">Retrieving Owner Profile...</p>
+          <div className="h-12 w-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
+            <Activity className="h-6 w-6 text-indigo-600 animate-spin" />
+          </div>
+          <p className="text-slate-500 font-black text-[10px] uppercase tracking-widest">
+            Retrieving Owner Profile...
+          </p>
         </div>
       </div>
     )
@@ -154,9 +167,14 @@ export default function AdminOwnerDetails() {
           <div className="h-16 w-16 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-rose-100">
             <AlertCircle size={32} />
           </div>
-          <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">{error || 'Owner Not Found'}</h2>
-          <p className="text-slate-500 text-xs font-medium mb-6">The requested partner profile could not be located in the system.</p>
+          <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">
+            {error || 'Owner Not Found'}
+          </h2>
+          <p className="text-slate-500 text-xs font-medium mb-6">
+            The requested partner profile could not be located in the system.
+          </p>
           <button
+            type="button"
             onClick={() => navigate('/admin/owners')}
             className="w-full py-3 rounded-xl bg-slate-900 text-white font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-md cursor-pointer"
           >
@@ -168,7 +186,7 @@ export default function AdminOwnerDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] pb-14">
       <SEO
         title={owner ? `${owner.fullName} | Owner Details` : 'Owner Verification'}
         description={`Verification and complete profile details for PG owner ${owner?.fullName || ''} on ManageMyPg.`}
@@ -179,38 +197,45 @@ export default function AdminOwnerDetails() {
         initial="hidden"
         animate="visible"
         variants={containerVariants}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 md:space-y-8"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6"
       >
         {/* HERO HEADER CARD */}
-        <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl border border-slate-800">
-          <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-            <ShieldCheck size={160} />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <button
-                onClick={() => navigate('/admin/owners')}
-                className="inline-flex items-center gap-1.5 text-indigo-300 hover:text-white text-[9.5px] font-black uppercase tracking-widest mb-3 transition-colors cursor-pointer"
-              >
-                <ChevronLeft size={14} /> Back to Directory
-              </button>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight text-white flex items-center gap-3">
-                {owner.fullName}
-              </h1>
-              <div className="flex items-center gap-3 mt-2">
-                <StatusBadge status={owner.status} />
-                <span className="text-slate-400 text-xs font-medium">Registered Platform Partner</span>
-              </div>
+        <motion.div
+          variants={itemVariants}
+          className="rounded-3xl p-[1.5px] bg-gradient-to-br from-indigo-500/40 via-purple-500/25 to-sky-400/40 shadow-xl"
+        >
+          <div className="bg-gradient-to-r from-slate-950 via-indigo-950/90 to-slate-900 rounded-[calc(1.5rem-1.5px)] p-6 sm:p-8 text-white relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none text-indigo-300">
+              <ShieldCheck size={160} />
             </div>
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/admin/owners')}
+                  className="inline-flex items-center gap-1.5 text-indigo-300 hover:text-white text-[9.5px] font-black uppercase tracking-widest mb-3 transition-colors cursor-pointer group"
+                >
+                  <ChevronLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
+                  Back to Directory
+                </button>
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight text-white">
+                  {owner.fullName}
+                </h1>
+                <div className="flex flex-wrap items-center gap-3 mt-2.5">
+                  <StatusBadge status={owner.status} />
+                  <span className="text-slate-300 text-xs font-medium">Registered Platform Partner</span>
+                </div>
+              </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex items-center gap-2 px-4 py-2.5 bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 rounded-xl font-black text-[9.5px] uppercase tracking-widest">
-                <Building2 size={14} />
-                {pgs.length} Managed PG Units
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/15 text-indigo-200 rounded-xl font-black text-[10px] uppercase tracking-widest backdrop-blur-md">
+                  <Building2 size={15} className="text-indigo-300" />
+                  <AnimatedCounter to={pgs.length} duration={0.7} /> Managed PG Units
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {actionError && (
           <motion.div
@@ -223,15 +248,14 @@ export default function AdminOwnerDetails() {
           </motion.div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Left: Owner Profile & PGs List */}
-          <motion.div variants={itemVariants} className="lg:col-span-2 space-y-6 md:space-y-8">
-            
+          <motion.div variants={itemVariants} className="lg:col-span-2 space-y-6">
             {/* OWNER PROFILE CARD */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-6 md:p-8 relative">
+            <div className="bg-white border border-slate-200/80 rounded-3xl shadow-xs p-6 md:p-8 relative overflow-hidden">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
                 {/* Profile Photo */}
-                <div className="h-20 w-20 rounded-2xl bg-indigo-50 border border-indigo-100 p-0.5 shadow-2xs overflow-hidden shrink-0">
+                <div className="h-20 w-20 rounded-2xl bg-indigo-50 border-2 border-indigo-100 p-0.5 shadow-sm overflow-hidden shrink-0">
                   {owner.profileImageUrl ? (
                     <img
                       src={`${BASE_URL}${owner.profileImageUrl}`}
@@ -239,16 +263,16 @@ export default function AdminOwnerDetails() {
                       className="h-full w-full rounded-2xl object-cover"
                     />
                   ) : (
-                    <div className="h-full w-full rounded-2xl bg-white flex items-center justify-center font-black text-2xl text-indigo-600">
+                    <div className="h-full w-full rounded-2xl bg-gradient-to-br from-indigo-50 to-white flex items-center justify-center font-black text-2xl text-indigo-600">
                       {owner.fullName?.charAt(0)}
                     </div>
                   )}
                 </div>
 
                 {/* Info Fields Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-                  <div className="flex items-center gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
-                    <div className="h-9 w-9 rounded-lg bg-white border border-slate-200/60 flex items-center justify-center text-slate-400 shrink-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1 w-full">
+                  <div className="flex items-center gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 hover:border-indigo-200 transition-colors">
+                    <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-indigo-500 shrink-0 shadow-2xs">
                       <Mail size={16} />
                     </div>
                     <div className="min-w-0">
@@ -257,8 +281,8 @@ export default function AdminOwnerDetails() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
-                    <div className="h-9 w-9 rounded-lg bg-white border border-slate-200/60 flex items-center justify-center text-slate-400 shrink-0">
+                  <div className="flex items-center gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 hover:border-indigo-200 transition-colors">
+                    <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-indigo-500 shrink-0 shadow-2xs">
                       <Phone size={16} />
                     </div>
                     <div className="min-w-0">
@@ -267,18 +291,20 @@ export default function AdminOwnerDetails() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
-                    <div className="h-9 w-9 rounded-lg bg-white border border-slate-200/60 flex items-center justify-center text-slate-400 shrink-0">
+                  <div className="flex items-center gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 hover:border-indigo-200 transition-colors">
+                    <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-indigo-500 shrink-0 shadow-2xs">
                       <Calendar size={16} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Onboarding Date</p>
-                      <p className="text-xs font-black text-slate-900 truncate">{dayjs(owner.registeredAt).format('DD MMM YYYY')}</p>
+                      <p className="text-xs font-black text-slate-900 truncate">
+                        {dayjs(owner.registeredAt).format('DD MMM YYYY')}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
-                    <div className="h-9 w-9 rounded-lg bg-white border border-slate-200/60 flex items-center justify-center text-slate-400 shrink-0">
+                  <div className="flex items-center gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 hover:border-indigo-200 transition-colors">
+                    <div className="h-9 w-9 rounded-xl bg-white border border-slate-200/60 flex items-center justify-center text-indigo-500 shrink-0 shadow-2xs">
                       <UserCheck size={16} />
                     </div>
                     <div className="min-w-0">
@@ -294,14 +320,20 @@ export default function AdminOwnerDetails() {
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <MapPin size={15} className="text-indigo-600" />
-                    <h4 className="text-[9.5px] font-black text-slate-900 uppercase tracking-widest">Registered HQ Address</h4>
+                    <h4 className="text-[9.5px] font-black text-slate-900 uppercase tracking-widest">
+                      Registered HQ Address
+                    </h4>
                   </div>
-                  <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-100 text-xs font-bold text-slate-700 leading-relaxed">
+                  <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-100 text-xs font-bold text-slate-700 leading-relaxed">
                     {owner.address ? (
                       <>
                         <p className="text-slate-900 font-black">{owner.address.street}</p>
-                        <p>{owner.address.city}, {owner.address.district}</p>
-                        <p>{owner.address.state} - {owner.address.pinCode}</p>
+                        <p>
+                          {owner.address.city}, {owner.address.district}
+                        </p>
+                        <p>
+                          {owner.address.state} - {owner.address.pinCode}
+                        </p>
                         <p className="text-[9px] uppercase mt-2 text-slate-400 font-black">{owner.address.country}</p>
                       </>
                     ) : (
@@ -313,16 +345,18 @@ export default function AdminOwnerDetails() {
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <ShieldCheck size={15} className="text-emerald-600" />
-                    <h4 className="text-[9.5px] font-black text-slate-900 uppercase tracking-widest">Security & Verification</h4>
+                    <h4 className="text-[9.5px] font-black text-slate-900 uppercase tracking-widest">
+                      Security &amp; Verification
+                    </h4>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-50 text-emerald-700 text-[9.5px] font-black uppercase tracking-widest border border-emerald-100">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50 text-emerald-700 text-[9.5px] font-black uppercase tracking-widest border border-emerald-100">
                       <span>Identity Status</span>
-                      <CheckCircle2 size={14} />
+                      <CheckCircle2 size={15} />
                     </div>
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-blue-50 text-blue-700 text-[9.5px] font-black uppercase tracking-widest border border-blue-100">
+                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-indigo-50 text-indigo-700 text-[9.5px] font-black uppercase tracking-widest border border-indigo-100">
                       <span>Business Compliance</span>
-                      <Activity size={14} />
+                      <Activity size={15} />
                     </div>
                   </div>
                 </div>
@@ -338,17 +372,24 @@ export default function AdminOwnerDetails() {
               </div>
 
               {pgs.length === 0 ? (
-                <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+                <div className="bg-white border border-dashed border-slate-300 rounded-3xl p-10 text-center">
                   <Building2 size={36} className="text-slate-300 mx-auto mb-3" />
-                  <p className="text-slate-400 font-black uppercase text-[10px] tracking-widest">No PG Units Onboarded Yet</p>
+                  <p className="text-slate-400 font-black uppercase text-[10px] tracking-widest">
+                    No PG Units Onboarded Yet
+                  </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {pgs.map(pg => (
-                    <PGCard key={pg.id} pg={pg} ownerStatus={owner.status} onAction={(action) => {
-                      setSelectedAction({ type: 'PG', action, pgId: pg.id })
-                      setShowReasonModal(true)
-                    }} />
+                  {pgs.map((pg) => (
+                    <PGCard
+                      key={pg.id}
+                      pg={pg}
+                      ownerStatus={owner.status}
+                      onAction={(action) => {
+                        setSelectedAction({ type: 'PG', action, pgId: pg.id })
+                        setShowReasonModal(true)
+                      }}
+                    />
                   ))}
                 </div>
               )}
@@ -357,58 +398,62 @@ export default function AdminOwnerDetails() {
 
           {/* Right: Command Center Actions */}
           <motion.div variants={itemVariants} className="space-y-6">
-            <div className="bg-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-xl border border-slate-800 lg:sticky lg:top-24">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0">
-                  <Shield size={20} />
+            <div className="rounded-3xl p-[1.5px] bg-gradient-to-br from-indigo-500/40 via-purple-500/25 to-sky-400/40 shadow-xl lg:sticky lg:top-24">
+              <div className="bg-gradient-to-br from-slate-950 via-indigo-950/90 to-slate-900 rounded-[calc(1.5rem-1.5px)] p-6 md:p-8 text-white">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-lg shadow-indigo-950/60">
+                    <Shield size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black tracking-tight text-white">Command Center</h3>
+                    <p className="text-[9px] font-black text-indigo-300 uppercase tracking-widest">
+                      Verification Control Desk
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-black tracking-tight text-white">Command Center</h3>
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Verification Control Desk</p>
+
+                <div className="space-y-2.5">
+                  <ActionButton
+                    label="Approve Profile"
+                    icon={CheckCircle2}
+                    variant="emerald"
+                    active={owner.status !== 'APPROVED'}
+                    loading={actionLoading}
+                    onClick={() => {
+                      setSelectedAction({ type: 'OWNER', action: 'APPROVE' })
+                      setShowReasonModal(true)
+                    }}
+                  />
+
+                  <ActionButton
+                    label="Place On Hold"
+                    icon={PauseCircle}
+                    variant="amber"
+                    active={owner.status !== 'ON_HOLD'}
+                    loading={actionLoading}
+                    onClick={() => {
+                      setSelectedAction({ type: 'OWNER', action: 'ON_HOLD' })
+                      setShowReasonModal(true)
+                    }}
+                  />
+
+                  <ActionButton
+                    label="Reject Partner"
+                    icon={XCircle}
+                    variant="rose"
+                    active={owner.status !== 'REJECTED'}
+                    loading={actionLoading}
+                    onClick={() => {
+                      setSelectedAction({ type: 'OWNER', action: 'REJECT' })
+                      setShowReasonModal(true)
+                    }}
+                  />
                 </div>
-              </div>
 
-              <div className="space-y-2.5">
-                <ActionButton
-                  label="Approve Profile"
-                  icon={CheckCircle2}
-                  variant="emerald"
-                  active={owner.status !== 'APPROVED'}
-                  loading={actionLoading}
-                  onClick={() => {
-                    setSelectedAction({ type: 'OWNER', action: 'APPROVE' })
-                    setShowReasonModal(true)
-                  }}
-                />
-
-                <ActionButton
-                  label="Place On Hold"
-                  icon={PauseCircle}
-                  variant="amber"
-                  active={owner.status !== 'ON_HOLD'}
-                  loading={actionLoading}
-                  onClick={() => {
-                    setSelectedAction({ type: 'OWNER', action: 'ON_HOLD' })
-                    setShowReasonModal(true)
-                  }}
-                />
-
-                <ActionButton
-                  label="Reject Partner"
-                  icon={XCircle}
-                  variant="rose"
-                  active={owner.status !== 'REJECTED'}
-                  loading={actionLoading}
-                  onClick={() => {
-                    setSelectedAction({ type: 'OWNER', action: 'REJECT' })
-                    setShowReasonModal(true)
-                  }}
-                />
-              </div>
-
-              <div className="mt-6 pt-6 border-t border-slate-800 space-y-4">
-                <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/60 text-[9.5px] font-bold text-slate-300 leading-relaxed italic">
-                  "Approving this owner will grant full access to the PG management dashboard and tenant onboarding features."
+                <div className="mt-6 pt-6 border-t border-white/10 space-y-4">
+                  <div className="p-4 rounded-2xl bg-white/[0.06] border border-white/10 text-[10px] font-bold text-slate-300 leading-relaxed italic">
+                    "Approving this owner will grant full access to the PG management dashboard and tenant onboarding features."
+                  </div>
                 </div>
               </div>
             </div>
@@ -424,45 +469,53 @@ export default function AdminOwnerDetails() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setShowReasonModal(false)}
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs"
+                className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs"
               />
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 className="relative w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl overflow-hidden border border-slate-200"
-                onClick={e => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
               >
-                <div className="absolute top-0 left-0 w-full h-1.5 bg-indigo-600" />
+                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-sky-500" />
 
                 <h3 className="text-base font-black text-slate-900 uppercase tracking-tight mb-1">
                   Action Required
                 </h3>
                 <p className="text-[9.5px] font-black text-slate-400 uppercase tracking-widest mb-5">
-                  Specify justification for <span className="text-indigo-600">"{selectedAction?.action?.replace('_', ' ')}"</span>
+                  Specify justification for{' '}
+                  <span className="text-indigo-600">"{selectedAction?.action?.replace('_', ' ')}"</span>
                 </p>
 
                 <textarea
                   value={reason}
-                  onChange={e => setReason(e.target.value)}
+                  onChange={(e) => setReason(e.target.value)}
                   placeholder="Professional rationale (Required)..."
                   rows={4}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition-all resize-none placeholder:text-slate-400"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition-all resize-none placeholder:text-slate-400"
                 />
 
                 <div className="mt-6 flex gap-3">
                   <button
-                    onClick={() => { setShowReasonModal(false); setReason(''); }}
+                    type="button"
+                    onClick={() => {
+                      setShowReasonModal(false)
+                      setReason('')
+                    }}
                     className="flex-1 py-2.5 rounded-xl border border-slate-200 text-[9.5px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
+                    type="button"
                     disabled={!reason.trim() || actionLoading}
                     onClick={() => {
                       if (selectedAction?.type === 'OWNER') updateOwnerStatus(selectedAction.action, reason.trim())
-                      if (selectedAction?.type === 'PG') updatePgStatus(selectedAction.pgId, selectedAction.action, reason.trim())
-                      setShowReasonModal(false); setReason('');
+                      if (selectedAction?.type === 'PG')
+                        updatePgStatus(selectedAction.pgId, selectedAction.action, reason.trim())
+                      setShowReasonModal(false)
+                      setReason('')
                     }}
                     className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-xs disabled:opacity-40 cursor-pointer"
                   >
@@ -482,26 +535,31 @@ export default function AdminOwnerDetails() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs"
+                className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs"
               />
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-sm bg-white rounded-3xl p-6 md:p-8 text-center shadow-2xl border border-slate-200"
-                onClick={e => e.stopPropagation()}
+                className="relative w-full max-w-sm bg-white rounded-3xl p-6 md:p-8 text-center shadow-2xl border border-slate-200 overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
               >
+                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-500 to-indigo-600" />
                 <div className="h-16 w-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-emerald-100">
                   <CheckCircle2 size={36} />
                 </div>
 
                 <h3 className="text-base font-black text-slate-900 uppercase tracking-tight mb-1">Status Updated</h3>
-                <p className="text-[9.5px] font-black text-slate-400 uppercase tracking-widest mb-6">{statusResponse.message}</p>
+                <p className="text-[9.5px] font-black text-slate-400 uppercase tracking-widest mb-6">
+                  {statusResponse.message}
+                </p>
 
-                <div className="bg-slate-50 rounded-xl p-4 mb-6 border border-slate-100 space-y-2 text-xs">
+                <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 space-y-2 text-xs">
                   <div className="flex justify-between items-center">
                     <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Entity</span>
-                    <span className="font-black text-slate-900 truncate ml-2 uppercase">{statusResponse.data.ownerName || statusResponse.data.pgName}</span>
+                    <span className="font-black text-slate-900 truncate ml-2 uppercase">
+                      {statusResponse.data.ownerName || statusResponse.data.pgName}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">New Status</span>
@@ -510,10 +568,11 @@ export default function AdminOwnerDetails() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setShowStatusModal(false)
                     setStatusResponse(null)
-                    setRefreshKey(prev => prev + 1)
+                    setRefreshKey((prev) => prev + 1)
                   }}
                   className="w-full py-3 bg-slate-900 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-xs cursor-pointer"
                 >
@@ -541,7 +600,9 @@ function StatusBadge({ status }) {
   const Icon = config.icon
 
   return (
-    <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[8.5px] font-black uppercase tracking-widest ${config.color}`}>
+    <div
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[8.5px] font-black uppercase tracking-widest ${config.color}`}
+    >
       <Icon size={11} />
       {config.label}
     </div>
@@ -549,20 +610,31 @@ function StatusBadge({ status }) {
 }
 
 const PGCard = React.memo(function PGCard({ pg, ownerStatus, onAction }) {
+  const occPct = pg.totalBeds > 0 ? Math.min(100, Math.round((pg.occupiedBeds / pg.totalBeds) * 100)) : 0
+
   return (
-    <div className="group bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-      <div>
+    <motion.div
+      whileHover={{ y: -3 }}
+      className="group relative overflow-hidden bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs hover:shadow-xl hover:shadow-indigo-100/60 hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between"
+    >
+      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-sky-400 opacity-75" />
+
+      <div className="pt-1">
         <div className="flex items-start justify-between gap-3 mb-3">
-          <div>
-            <h4 className="text-xs font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase">{pg.pgName}</h4>
-            <p className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest mt-0.5">UID: {pg.id?.slice(-6)?.toUpperCase()}</p>
+          <div className="min-w-0">
+            <h4 className="text-xs font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase truncate">
+              {pg.pgName}
+            </h4>
+            <p className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
+              UID: {pg.id?.slice(-6)?.toUpperCase()}
+            </p>
           </div>
           <StatusBadge status={pg.status} />
         </div>
 
-        <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-100 mb-4 space-y-2">
+        <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-100 mb-4 space-y-2.5">
           <div className="flex items-start gap-1.5">
-            <MapPin size={13} className="text-slate-400 mt-0.5 shrink-0" />
+            <MapPin size={13} className="text-indigo-500 mt-0.5 shrink-0" />
             <p className="text-[10px] font-bold text-slate-700 leading-snug">
               {pg.address?.street}, {pg.address?.city}, {pg.address?.state} - {pg.address?.pinCode}
             </p>
@@ -570,19 +642,31 @@ const PGCard = React.memo(function PGCard({ pg, ownerStatus, onAction }) {
 
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60">
             <div className="flex items-center gap-1.5">
-              <Building2 size={12} className="text-indigo-500" />
+              <Building2 size={12} className="text-indigo-500 shrink-0" />
               <div>
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Levels</p>
                 <p className="text-[10px] font-black text-slate-900">{pg.totalFloors} Floors</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
-              <Activity size={12} className="text-emerald-500" />
+              <Activity size={12} className="text-emerald-500 shrink-0" />
               <div>
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Occupancy</p>
-                <p className="text-[10px] font-black text-slate-900">{pg.occupiedBeds} / {pg.totalBeds} Beds</p>
+                <p className="text-[10px] font-black text-slate-900">
+                  {pg.occupiedBeds} / {pg.totalBeds} Beds
+                </p>
               </div>
             </div>
+          </div>
+
+          {/* Animated Occupancy Bar */}
+          <div className="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${occPct}%` }}
+              transition={{ duration: 0.7 }}
+              className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full"
+            />
           </div>
         </div>
       </div>
@@ -590,60 +674,70 @@ const PGCard = React.memo(function PGCard({ pg, ownerStatus, onAction }) {
       <div className="grid grid-cols-2 gap-2 pt-1">
         {pg.status !== 'APPROVED' && (
           <button
+            type="button"
             onClick={() => onAction('APPROVE')}
             disabled={ownerStatus !== 'APPROVED'}
-            className="px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-30 cursor-pointer"
+            className="px-3 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-30 cursor-pointer"
           >
             Verify
           </button>
         )}
         {pg.status !== 'ON_HOLD' && (
           <button
+            type="button"
             onClick={() => onAction('ON_HOLD')}
             disabled={ownerStatus !== 'APPROVED'}
-            className="px-3 py-1.5 bg-amber-50 text-amber-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-amber-600 hover:text-white transition-all disabled:opacity-30 cursor-pointer"
+            className="px-3 py-2 bg-amber-50 text-amber-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-amber-600 hover:text-white transition-all disabled:opacity-30 cursor-pointer"
           >
             Suspend
           </button>
         )}
         {pg.status === 'DEACTIVATED' ? (
           <button
+            type="button"
             onClick={() => onAction('REACTIVATE')}
-            className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:text-white transition-all col-span-2 cursor-pointer"
+            className="px-3 py-2 bg-indigo-50 text-indigo-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:text-white transition-all col-span-2 cursor-pointer"
           >
             Reactivate
           </button>
         ) : (
           <button
+            type="button"
             onClick={() => onAction('DEACTIVATE')}
-            className="px-3 py-1.5 bg-slate-50 text-slate-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-slate-600 hover:text-white transition-all cursor-pointer"
+            className="px-3 py-2 bg-slate-100 text-slate-600 rounded-xl text-[8.5px] font-black uppercase tracking-widest hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
           >
             Disable
           </button>
         )}
       </div>
-    </div>
+    </motion.div>
   )
 })
 
 const ActionButton = React.memo(function ActionButton({ label, icon: Icon, variant, active, loading, onClick }) {
   const variants = {
-    emerald: 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border-emerald-100/80',
-    amber: 'bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white border-amber-100/80',
-    rose: 'bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border-rose-100/80',
+    emerald: 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500 hover:text-white border-emerald-400/30',
+    amber: 'bg-amber-500/15 text-amber-300 hover:bg-amber-500 hover:text-white border-amber-400/30',
+    rose: 'bg-rose-500/15 text-rose-300 hover:bg-rose-500 hover:text-white border-rose-400/30',
   }
 
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={!active || loading}
-      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-[9.5px] font-black uppercase tracking-widest transition-all duration-300 shadow-2xs disabled:opacity-30 disabled:hover:scale-100 group cursor-pointer ${variants[variant] || ''}`}
+      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-[9.5px] font-black uppercase tracking-widest transition-all duration-300 disabled:opacity-30 group cursor-pointer ${
+        variants[variant] || ''
+      }`}
     >
       <span className="flex items-center gap-2.5">
         <Icon size={15} className="transition-transform group-hover:scale-110" />
         {label}
       </span>
-      <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0 transition-all" />
+      <ArrowRight
+        size={14}
+        className="opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0 transition-all"
+      />
     </button>
   )
 })

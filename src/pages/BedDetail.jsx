@@ -70,6 +70,7 @@ function normalizeBed(data) {
   const tenant = data.tenantDetails
   return {
     ...data,
+    deleted: Boolean(data.isDeleted || data.deleted),
     occupied: Boolean(data.occupied),
     tenantDetails: tenant
       ? {
@@ -418,11 +419,13 @@ export default function BedDetail() {
                     {bed.pgName || 'ManageMyPg'}
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
-                    bed.occupied
+                    bed.deleted
+                      ? 'bg-rose-50 text-rose-600 border-rose-100'
+                      : bed.occupied
                       ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
                       : 'bg-indigo-50 text-indigo-600 border-indigo-100'
                   }`}>
-                    {bed.occupied ? 'Occupied' : 'Available'}
+                    {bed.deleted ? 'Deleted' : bed.occupied ? 'Occupied' : 'Available'}
                   </span>
                 </div>
                 <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight uppercase truncate leading-tight">
@@ -436,7 +439,7 @@ export default function BedDetail() {
 
             {/* Quick Executive Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 xl:max-w-3xl">
-              <TopStat label="Space Status" value={bed.occupied ? 'Occupied' : 'Open'} icon={ShieldCheck} isAccent={bed.occupied} />
+              <TopStat label="Space Status" value={bed.deleted ? 'Deleted' : bed.occupied ? 'Occupied' : 'Open'} icon={ShieldCheck} isAccent={bed.occupied || bed.deleted} />
               <TopStat label="Monthly Rent" value={`₹${(current?.monthlyRent || bed?.monthlyRent || bed?.rent || 0).toLocaleString()}`} icon={IndianRupee} />
               <TopStat label="Total Paid" value={`₹${totals.paid.toLocaleString()}`} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" borderClass="border-emerald-100" />
               <TopStat label="Pending Dues" value={`₹${totals.pending.toLocaleString()}`} icon={AlertCircle} isAccent={totals.pending > 0} colorClass="text-rose-600" bgClass="bg-rose-50" borderClass="border-rose-100" />
@@ -444,7 +447,7 @@ export default function BedDetail() {
 
             {/* Action Buttons */}
             <div className="flex items-center gap-3 self-end xl:self-center shrink-0">
-              {!bed.occupied && (
+              {!bed.occupied && !bed.deleted && (
                 <button
                   onClick={() => setQuickAssignOpen(true)}
                   className="flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-sm active:scale-95 cursor-pointer"
@@ -544,6 +547,21 @@ export default function BedDetail() {
                       </button>
                     </div>
                   )}
+                </div>
+              ) : bed.deleted ? (
+                <div className="text-center py-6 px-3 space-y-3">
+                  <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto border border-rose-100 shadow-xs">
+                    <BedIcon size={28} />
+                  </div>
+                  <div>
+                    <span className="px-2.5 py-0.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-md text-[8px] font-black uppercase tracking-widest inline-block mb-1.5">
+                      Bed Deleted
+                    </span>
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight">Bed Deleted from Inventory</h4>
+                    <p className="text-[10px] font-medium text-slate-500 max-w-xs mx-auto mt-1 leading-relaxed">
+                      This bed space has been deleted or transferred. Quick assign is disabled for deleted beds.
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <div className="text-center py-6 px-3 space-y-4">
