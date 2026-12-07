@@ -76,22 +76,22 @@ export default function HeroSection() {
 
           {/* Trust markers */}
           <motion.div
-            className="mt-12 pt-6 border-t border-white/15 grid grid-cols-3 gap-4 max-w-lg text-[10px] font-black uppercase tracking-widest text-slate-300"
+            className="mt-10 sm:mt-12 pt-6 border-t border-white/15 grid grid-cols-3 gap-2 sm:gap-4 max-w-lg text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest text-slate-300"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
               <Shield size={17} className="text-emerald-400 shrink-0" />
-              <span>
-                <strong className="block text-white text-base tracking-tight">AES-256</strong>
+              <span className="min-w-0">
+                <strong className="block text-white text-xs sm:text-base tracking-tight">AES-256</strong>
                 Secure data
               </span>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
               <CheckCircle2 size={17} className="text-emerald-400 shrink-0" />
-              <span>
-                <strong className="block text-white text-base tracking-tight">99.9%</strong>
+              <span className="min-w-0">
+                <strong className="block text-white text-xs sm:text-base tracking-tight">99.9%</strong>
                 Uptime
               </span>
             </div>

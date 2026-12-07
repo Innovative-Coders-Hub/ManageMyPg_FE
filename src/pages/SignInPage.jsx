@@ -17,7 +17,7 @@ import {
   IndianRupee,
   BedDouble,
 } from 'lucide-react'
-import { ownerLogin } from '../api/ownerAuth'
+import { ownerLogin, clearOwnerAuthCache } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
 import PgSignIn from '../assets/pg-signin.jpg'
@@ -66,7 +66,7 @@ export default function SignInPage() {
     setLoading(true)
 
     try {
-      const data = await ownerLogin({ email, password })
+      const data = await ownerLogin({ email: email.trim(), password })
 
       const isBlocked = data.isBlocked === true || data.isBlocked === 'true'
       const isApproved = data.isApproved === true || data.isApproved === 'true'
@@ -83,12 +83,15 @@ export default function SignInPage() {
         return
       }
 
+      clearOwnerAuthCache()
       localStorage.setItem('accessToken', data.accessToken)
       localStorage.setItem('refreshToken', data.refreshToken)
       localStorage.setItem('tokenType', data.tokenType || 'Bearer')
       localStorage.setItem('role', role)
 
       if (role === 'OWNER') {
+        localStorage.removeItem('isAdmin')
+        localStorage.removeItem('isTenant')
         localStorage.setItem('isOwner', 'true')
         localStorage.setItem('isApproved', isApproved)
         localStorage.setItem('isBlocked', isBlocked)
@@ -105,6 +108,8 @@ export default function SignInPage() {
       }
 
       if (role === 'TENANT') {
+        localStorage.removeItem('isAdmin')
+        localStorage.removeItem('isOwner')
         localStorage.setItem('tenantId', data.id)
         localStorage.setItem('isTenant', 'true')
         toast.success('Signed in successfully!')
@@ -112,7 +117,7 @@ export default function SignInPage() {
       }
     } catch (err) {
       if (err.status === 401) {
-        setError('Invalid email or password')
+        setError('Invalid email/mobile or password')
       } else if (err.status === 403) {
         setError('Your account has been blocked. Please contact support.')
       } else {
@@ -270,10 +275,10 @@ export default function SignInPage() {
             </AnimatePresence>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Email Field */}
+              {/* Email or Mobile Field */}
               <motion.div variants={itemVariants} className="space-y-1.5">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
-                  Email Address
+                  Email or Mobile Number
                 </label>
                 <div className="relative group">
                   <Mail
@@ -281,10 +286,11 @@ export default function SignInPage() {
                     size={16}
                   />
                   <input
-                    type="email"
+                    type="text"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
+                    placeholder="name@example.com or 9876543210"
                     className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                     required
                   />

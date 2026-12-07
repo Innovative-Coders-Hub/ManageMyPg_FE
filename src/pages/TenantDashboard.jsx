@@ -42,8 +42,6 @@ import TenantComplaints from '../components/TenantComplaints'
 import TenantHeader from '../components/TenantHeader'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
 
-const BASE_URL = 'https://api.managemypg.com/managemypg'
-
 /* =======================
    Animation Variants
 ======================= */
@@ -67,18 +65,20 @@ const itemVariants = {
 const StatCard = ({ title, value, icon: Icon, gradient, subtitle, borderClass = "border-slate-200/80" }) => (
   <motion.div
     variants={itemVariants}
-    className={`relative overflow-hidden rounded-2xl border ${borderClass} bg-white p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group`}
+    whileHover={{ y: -4 }}
+    className={`relative overflow-hidden rounded-2xl border ${borderClass} bg-white p-5 shadow-xs hover:shadow-xl hover:shadow-indigo-100/50 transition-all duration-300 group`}
   >
+    <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${gradient} opacity-85`} />
     <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-[0.03] pointer-events-none`} />
     <div className={`absolute -right-4 -top-4 h-24 w-24 rounded-full bg-gradient-to-br ${gradient} opacity-[0.06] transition-transform duration-500 group-hover:scale-125`} />
 
-    <div className="relative flex items-start justify-between">
+    <div className="relative flex items-start justify-between pt-0.5">
       <div>
         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{title}</p>
         <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-none">{value}</h3>
         {subtitle && <p className="text-[9.5px] font-bold text-slate-400 mt-1.5">{subtitle}</p>}
       </div>
-      <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-white shadow-sm shrink-0`}>
+      <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-white shadow-sm shrink-0 group-hover:scale-105 transition-transform`}>
         <Icon size={20} strokeWidth={2.3} />
       </div>
     </div>
@@ -109,10 +109,12 @@ export default function TenantDashboard() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    const tenantPgId = tenant?.pgDetailsId || tenant?.pgId
+    if (!tenantPgId) return
+
     const loadPromos = async () => {
       try {
-        const tenantPgId = tenant?.pgDetailsId || tenant?.pgId
-        const promos = await getActivePromotionsForPg(tenantPgId || 'ALL').catch(() => [])
+        const promos = await getActivePromotionsForPg(tenantPgId).catch(() => [])
         const now = dayjs()
         const validActive = (promos || []).filter(p => {
           const isNotExpired = !p.expireAt || dayjs(p.expireAt).isAfter(now)
@@ -255,7 +257,8 @@ export default function TenantDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" id="overview">
           
           {/* HEADER HERO BANNER */}
-          <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl border border-slate-800">
+          <div className="rounded-3xl p-[1.5px] bg-gradient-to-br from-indigo-500/40 via-purple-500/25 to-sky-400/40 shadow-xl">
+          <div className="bg-gradient-to-r from-slate-950 via-indigo-950/90 to-slate-900 rounded-[calc(1.5rem-1.5px)] p-6 sm:p-8 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
               <Building2 size={160} />
             </div>
@@ -314,7 +317,7 @@ export default function TenantDashboard() {
               </div>
 
               {/* QUICK RENT ACTION BADGE */}
-              <div className="bg-white/10 backdrop-blur-xs p-4 rounded-2xl border border-white/10 shrink-0 flex items-center gap-4">
+              <div className="bg-white/10 backdrop-blur-xs p-4 rounded-2xl border border-white/15 shrink-0 flex items-center gap-4">
                 <div>
                   <p className="text-[8.5px] font-black text-indigo-200 uppercase tracking-widest">Monthly Rent</p>
                   <p className="text-xl font-black text-white leading-none mt-1">₹{tenant.monthlyRent || 0}</p>
@@ -324,6 +327,7 @@ export default function TenantDashboard() {
                 </div>
               </div>
             </div>
+          </div>
           </div>
 
           {/* ACTIVE PROMOTIONS & ANNOUNCEMENTS BANNER FOR TENANTS */}
@@ -590,7 +594,7 @@ export default function TenantDashboard() {
                     {tenant.documents.map(doc => (
                       <a
                         key={doc.id}
-                        href={`${BASE_URL}${doc.url}`}
+                        href={getFullImageUrl(doc.url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/50 hover:border-indigo-200 transition-all border border-slate-100 group"

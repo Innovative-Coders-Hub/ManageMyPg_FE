@@ -34,7 +34,7 @@ const NAV = [
   { to: '/workers', label: 'Workers', icon: Briefcase, color: 'text-cyan-400', activeColor: 'text-cyan-600', bg: 'bg-cyan-400/20', hasSubmenu: true },
   { to: '/offers', label: 'Offers', icon: Tag, color: 'text-orange-400', activeColor: 'text-orange-600', bg: 'bg-orange-400/20' },
   { to: '/complaints', label: 'Complaints', icon: AlertCircle, color: 'text-red-400', activeColor: 'text-red-600', bg: 'bg-red-400/20', hasSubmenu: true },
-  { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
+  // { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
   { to: '/ownerProfile', label: 'Profile', icon: User, color: 'text-slate-400', activeColor: 'text-slate-600', bg: 'bg-slate-400/20' },
 ]
 
@@ -125,14 +125,20 @@ export default function Sidebar({
   useEffect(() => {
     const loadData = async () => {
       try {
-        setLoadingPgs(true)
-        const isAdmin = localStorage.getItem('isAdmin') === 'true'
+        if (pgs.length === 0) setLoadingPgs(true)
+        const isOwner = localStorage.getItem('isOwner') === 'true'
+        const isAdmin = localStorage.getItem('isAdmin') === 'true' && !isOwner
         if (!isAdmin) {
           const [pgsData, profileData] = await Promise.all([
             getAllPgs().catch(() => []),
             getOwnerProfile().catch(() => null)
           ])
-          setPgs(Array.isArray(pgsData) ? pgsData : [])
+          const normalizedPgs = Array.isArray(pgsData)
+            ? pgsData
+            : Array.isArray(pgsData?.data)
+              ? pgsData.data
+              : []
+          setPgs(normalizedPgs)
           setProfile(profileData)
 
           if (profileData?.businessName) {
@@ -145,7 +151,7 @@ export default function Sidebar({
       }
     }
     loadData()
-  }, [])
+  }, [location.pathname])
 
   /* ---------- Auto-open submenus ---------- */
   useEffect(() => {
@@ -410,7 +416,7 @@ export default function Sidebar({
             <>
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="h-9 w-9 rounded-xl bg-white p-0.5 border border-white/20 shadow-xs shrink-0 overflow-hidden">
-                  <img src={LogoImg} alt="Logo" className="w-full h-full object-contain" />
+                  <img src={LogoImg} alt="Logo" className="w-full h-full object-contain scale-125" />
                 </div>
                 <span className="text-base font-black text-white tracking-tight uppercase truncate">
                   {businessName}
@@ -430,7 +436,7 @@ export default function Sidebar({
               className="relative h-9 w-9 rounded-xl bg-white p-0.5 border border-white/20 shadow-xs flex items-center justify-center shrink-0 hover:ring-2 hover:ring-indigo-400 transition-all cursor-pointer group"
               title="Click to Expand Sidebar"
             >
-              <img src={LogoImg} alt="Logo" className="w-full h-full object-contain" />
+              <img src={LogoImg} alt="Logo" className="w-full h-full object-contain scale-125" />
               <div className="absolute -right-1.5 -bottom-1.5 bg-indigo-600 text-white rounded-full p-0.5 border border-white shadow-xs group-hover:scale-110 transition-transform">
                 <ChevronRight size={10} strokeWidth={3} />
               </div>
@@ -464,7 +470,7 @@ export default function Sidebar({
         <div className="px-3 py-2.5 border-b border-white/10 text-white flex items-center justify-between min-w-0 h-14 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-9 w-9 rounded-xl bg-white p-0.5 border border-white/10 overflow-hidden shrink-0 shadow-xs">
-              <img src={LogoImg} alt="Logo" className="w-full h-full object-contain" />
+              <img src={LogoImg} alt="Logo" className="w-full h-full object-contain scale-125" />
             </div>
             <span className="truncate text-base font-black tracking-tight uppercase">{businessName}</span>
           </div>
@@ -490,9 +496,11 @@ export default function Sidebar({
 
       <ConfirmModal
         open={showConfirm}
-        title="Logout"
-        message="Are you sure you want to logout?"
-        confirmText="Logout"
+        variant="logout"
+        title="Sign Out"
+        message="Are you sure you want to sign out of your ManageMyPg account?"
+        confirmText="Sign Out"
+        cancelText="Stay"
         loading={loggingOut}
         onCancel={() => setShowConfirm(false)}
         onConfirm={async () => {

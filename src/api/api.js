@@ -40,8 +40,18 @@ api.interceptors.response.use(
       url.includes(endpoint)
     )
 
-    if ((status === 401 || status === 403) && !isLoginRequest) {
-      const isAdmin = localStorage.getItem('isAdmin') === 'true' || window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/application/administrator')
+    const currentPath = window.location.pathname || ''
+    const isPublicRoute =
+      currentPath === '/' ||
+      currentPath.startsWith('/mmp/register/') ||
+      currentPath.startsWith('/manage/mypg/signin') ||
+      currentPath.startsWith('/manage/mypg/signup') ||
+      currentPath.startsWith('/forgot-password') ||
+      currentPath.startsWith('/privacy-policy') ||
+      currentPath.startsWith('/terms-and-conditions')
+
+    if ((status === 401 || status === 403) && !isLoginRequest && !isPublicRoute) {
+      const isAdmin = localStorage.getItem('isAdmin') === 'true' || currentPath.startsWith('/admin') || currentPath.startsWith('/application/administrator')
       localStorage.clear()
       window.location.href = isAdmin ? '/application/administrator/login' : '/manage/mypg/signin'
     }

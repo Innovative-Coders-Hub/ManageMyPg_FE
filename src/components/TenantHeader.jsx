@@ -16,10 +16,14 @@ import {
 import LogoImg from '../assets/managemypg.png'
 
 import { getFullImageUrl } from '../api/api'
+import { ownerLogout } from '../api/ownerAuth'
+import ConfirmModal from './ConfirmModal'
 
 export default function TenantHeader({ tenant }) {
   const navigate = useNavigate()
   const [scrolled, setScrolled] = useState(false)
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10)
@@ -28,6 +32,7 @@ export default function TenantHeader({ tenant }) {
   }, [])
 
   async function signOut() {
+    setLoggingOut(true)
     try {
       await ownerLogout()
     } catch (err) {
@@ -64,6 +69,7 @@ export default function TenantHeader({ tenant }) {
   ]
 
   return (
+    <>
     <header className={`sticky top-0 z-[60] transition-all duration-300 ${
       scrolled ? 'bg-white/90 backdrop-blur-xl shadow-sm border-b border-slate-200' : 'bg-white border-b border-slate-100'
     }`}>
@@ -73,11 +79,12 @@ export default function TenantHeader({ tenant }) {
           {/* Left: Brand & PG Info */}
           <div className="flex items-center gap-6 lg:gap-10">
             <Link to="/tenant/dashboard" className="flex items-center gap-3 group">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-slate-100 p-0 shadow-xl shadow-indigo-100 transition-all group-hover:scale-105 group-hover:rotate-3 overflow-hidden">
-                <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200/80 p-0.5 shadow-sm transition-all group-hover:scale-105 overflow-hidden shrink-0">
+                <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
               </div>
               <div className="hidden sm:block">
-                <span className="block text-sm font-black text-slate-900 uppercase tracking-tighter leading-none">ManageMyPg</span>
+                <span className="block text-sm font-black text-slate-900 uppercase tracking-tight leading-none">ManageMyPg</span>
+                <span className="block text-[8px] font-black text-indigo-600 uppercase tracking-[0.2em] mt-1">Resident Portal</span>
               </div>
             </Link>
 
@@ -172,8 +179,8 @@ export default function TenantHeader({ tenant }) {
                     </button>
 
                     <button
-                      onClick={signOut}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+                      onClick={() => setShowLogoutConfirm(true)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition-all cursor-pointer"
                     >
                       <LogOut size={16} />
                       Sign Out
@@ -186,5 +193,18 @@ export default function TenantHeader({ tenant }) {
         </div>
       </div>
     </header>
+
+    <ConfirmModal
+      open={showLogoutConfirm}
+      variant="logout"
+      title="Sign Out"
+      message="Are you sure you want to sign out of your ManageMyPg account?"
+      confirmText="Sign Out"
+      cancelText="Stay"
+      loading={loggingOut}
+      onCancel={() => setShowLogoutConfirm(false)}
+      onConfirm={signOut}
+    />
+  </>
   )
 }

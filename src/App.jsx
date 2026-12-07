@@ -210,13 +210,13 @@ const hideSidebar =
 
           <main className={cx(
             "flex-1 min-w-0 transition-all duration-300 relative overflow-x-hidden max-w-full",
-            isLanding ? "px-0 py-0" : "px-4 py-4",
+            isLanding ? "px-0 py-0" : "px-2.5 sm:px-4 md:px-6 py-3 sm:py-4",
             !hideSidebar && (collapsed ? "md:ml-16" : "md:ml-52"),
-            showMobileHamburger && "pt-24 md:pt-4"
+            showMobileHamburger && "pt-20 sm:pt-24 md:pt-4"
           )}>
             {/* Mobile Hamburger Trigger (Visible when Header is hidden on Dashboard routes) */}
             {showMobileHamburger && (
-              <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b px-4 py-2 flex items-center gap-3">
+              <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-white/80 backdrop-blur-md border-b px-3 sm:px-4 py-2 flex items-center gap-3">
                 <button
                   onClick={() => setMobileOpen(true)}
                   className="p-2 rounded-xl bg-indigo-600 text-white shadow-lg hover:bg-indigo-700 transition-all active:scale-95"

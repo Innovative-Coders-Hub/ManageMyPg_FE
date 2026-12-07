@@ -134,25 +134,25 @@ export default function HowItWorksSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.18 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8 grid grid-cols-3 gap-3 sm:gap-5 max-w-3xl mx-auto"
+          className="mt-8 grid grid-cols-3 gap-2 sm:gap-5 max-w-3xl mx-auto"
         >
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center">
-            <p className="text-lg sm:text-2xl font-black text-white">
+          <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center min-w-0">
+            <p className="text-base sm:text-2xl font-black text-white">
               &lt; <AnimatedCounter to={5} suffix=" min" />
             </p>
-            <p className="text-[9px] font-black uppercase tracking-widest text-indigo-200 mt-0.5">PG Setup</p>
+            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-indigo-200 mt-0.5">PG Setup</p>
           </div>
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center">
-            <p className="text-lg sm:text-2xl font-black text-emerald-300">
+          <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center min-w-0">
+            <p className="text-base sm:text-2xl font-black text-emerald-300">
               <AnimatedCounter to={3} suffix="x" />
             </p>
-            <p className="text-[9px] font-black uppercase tracking-widest text-indigo-200 mt-0.5">Faster Collection</p>
+            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-indigo-200 mt-0.5">Faster Collection</p>
           </div>
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center">
-            <p className="text-lg sm:text-2xl font-black text-sky-300">
+          <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center min-w-0">
+            <p className="text-base sm:text-2xl font-black text-sky-300">
               <AnimatedCounter to={100} suffix="%" />
             </p>
-            <p className="text-[9px] font-black uppercase tracking-widest text-indigo-200 mt-0.5">Audit-Ready Logs</p>
+            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-indigo-200 mt-0.5">Audit-Ready Logs</p>
           </div>
         </motion.div>
       </div>
