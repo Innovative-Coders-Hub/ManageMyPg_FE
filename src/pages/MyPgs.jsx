@@ -24,6 +24,7 @@ import {
   Sparkles,
   ArrowRight,
   LayoutGrid,
+  List,
   TrendingUp,
   Percent,
   Users,
@@ -61,10 +62,13 @@ export default function MyPgs() {
   const [pgs, setPgs] = useState([])
   const [loading, setLoading] = useState(true)
   const [showQrFor, setShowQrFor] = useState(null)
+  const [pendingApprovalPg, setPendingApprovalPg] = useState(null)
+  const [pendingSetupPg, setPendingSetupPg] = useState(null)
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL') // ALL, APPROVED, PENDING
+  const [viewMode, setViewMode] = useState('GRID') // GRID, LIST
 
   // Pricing & Terms State
   const [showPricingModal, setShowPricingModal] = useState(false)
@@ -119,6 +123,18 @@ export default function MyPgs() {
     return { total, totalBeds, filledBeds, occupancy, approvedCount }
   }, [pgs])
 
+  // Approved PGs missing Rates or T&C document
+  const incompleteApprovedPgs = useMemo(() => {
+    return pgs
+      .filter((pg) => pg.approved || pg.status === 'APPROVED')
+      .map((pg) => ({
+        pg,
+        missingRates: !Array.isArray(pg.pricingList) || pg.pricingList.length === 0,
+        missingTerms: !pg.termsAndConditionsUrl
+      }))
+      .filter((item) => item.missingRates || item.missingTerms)
+  }, [pgs])
+
   // Filtered PGs
   const filteredPgs = useMemo(() => {
     return pgs.filter(pg => {
@@ -152,14 +168,31 @@ export default function MyPgs() {
   }
 
   const handleUpdatePricing = async () => {
+    if ((Number(pricingForm.charges) || 0) < 0) {
+      toast.error('Deduction amount cannot be negative')
+      return
+    }
+
+    const invalidItem = pricingForm.pricingList.find((item) => {
+      const monthly = Number(item.monthlyRate) || 0
+      const daily = Number(item.dailyRate) || 0
+      return monthly < 0 || daily < 0 || (monthly <= 0 && daily <= 0)
+    })
+
+    if (invalidItem) {
+      const roomLabel = invalidItem.roomType === 'NON_AC' ? 'Non-AC' : invalidItem.roomType
+      toast.error(`Please enter a Monthly or Daily rate greater than 0 for ${invalidItem.sharing} Sharing (${roomLabel}).`)
+      return
+    }
+
     try {
       setUpdatingPricing(true)
       await updatePgPricing(selectedPgForPricing.id, pricingForm)
       await load()
       setShowPricingModal(false)
       toast.success('Pricing structure updated successfully')
-    } catch {
-      toast.error('Failed to update pricing')
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update pricing')
     } finally {
       setUpdatingPricing(false)
     }
@@ -310,29 +343,120 @@ export default function MyPgs() {
             )}
           </div>
 
-          {/* STATUS TABS */}
-          <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto no-scrollbar">
-            {[
-              { id: 'ALL', label: `All Properties (${stats.total})` },
-              { id: 'APPROVED', label: `Approved (${stats.approvedCount})` },
-              { id: 'PENDING', label: `Verifying (${stats.total - stats.approvedCount})` },
-            ].map(tab => (
+          {/* STATUS TABS & VIEW TOGGLE */}
+          <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'ALL', label: `All Properties (${stats.total})` },
+                { id: 'APPROVED', label: `Approved (${stats.approvedCount})` },
+                { id: 'PENDING', label: `Verifying (${stats.total - stats.approvedCount})` },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+                    statusFilter === tab.id
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
               <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                  statusFilter === tab.id
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                type="button"
+                onClick={() => setViewMode('GRID')}
+                aria-label="Grid view"
+                title="Grid view"
+                className={`p-2 rounded-lg transition-all cursor-pointer ${
+                  viewMode === 'GRID'
+                    ? 'bg-white text-indigo-600 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                {tab.label}
+                <LayoutGrid size={15} />
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setViewMode('LIST')}
+                aria-label="List view"
+                title="List view"
+                className={`p-2 rounded-lg transition-all cursor-pointer ${
+                  viewMode === 'LIST'
+                    ? 'bg-white text-indigo-600 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <List size={15} />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* PG PROPERTIES GRID */}
+        {/* PRIORITY SETUP NOTICE FOR APPROVED PGS MISSING RATES / T&C */}
+        {!loading && incompleteApprovedPgs.length > 0 && (
+          <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-white border border-amber-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+                <AlertCircle size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[9px] font-black uppercase tracking-widest">
+                    Priority Setup
+                  </span>
+                  <h3 className="text-xs sm:text-sm font-black text-slate-900">
+                    Complete Room Rates &amp; Terms &amp; Conditions for your approved PG{incompleteApprovedPgs.length > 1 ? 's' : ''}
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Your PG is approved. Please configure the missing details below on priority before onboarding tenants.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pl-0 sm:pl-12">
+              {incompleteApprovedPgs.map(({ pg, missingRates, missingTerms }) => (
+                <div
+                  key={pg.id}
+                  className="flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-amber-200/70 rounded-xl px-3.5 py-2.5"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs font-black text-slate-900 truncate">{pg.pgName}</span>
+                    <span className="text-[11px] font-semibold text-amber-700">
+                      Missing: {[missingRates && 'Rates', missingTerms && 'T&C Document'].filter(Boolean).join(' & ')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {missingRates && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenPricing(pg)}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider hover:bg-indigo-700 transition-colors cursor-pointer"
+                      >
+                        Set Rates
+                      </button>
+                    )}
+                    {missingTerms && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenTerms(pg)}
+                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider hover:bg-indigo-600 transition-colors cursor-pointer"
+                      >
+                        Upload T&amp;C
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* PG PROPERTIES GRID / LIST */}
         <div>
           {loading ? (
             <div className="min-h-[400px] flex flex-col items-center justify-center gap-3">
@@ -347,18 +471,36 @@ export default function MyPgs() {
               variants={containerVariants}
               initial="hidden"
               animate="visible"
-              className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6"
+              className={
+                viewMode === 'GRID'
+                  ? 'grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-4'
+              }
             >
               <AnimatePresence mode='popLayout'>
-                {filteredPgs.map((pg) => (
-                  <PgCard
-                    key={pg.id}
-                    pg={pg}
-                    onPricing={() => handleOpenPricing(pg)}
-                    onTerms={() => handleOpenTerms(pg)}
-                    onQr={() => setShowQrFor(pg.id)}
-                  />
-                ))}
+                {filteredPgs.map((pg) =>
+                  viewMode === 'GRID' ? (
+                    <PgCard
+                      key={pg.id}
+                      pg={pg}
+                      onPricing={() => handleOpenPricing(pg)}
+                      onTerms={() => handleOpenTerms(pg)}
+                      onQr={() => setShowQrFor(pg.id)}
+                      onUnapproved={() => setPendingApprovalPg(pg)}
+                      onIncompleteSetup={() => setPendingSetupPg(pg)}
+                    />
+                  ) : (
+                    <PgListRow
+                      key={pg.id}
+                      pg={pg}
+                      onPricing={() => handleOpenPricing(pg)}
+                      onTerms={() => handleOpenTerms(pg)}
+                      onQr={() => setShowQrFor(pg.id)}
+                      onUnapproved={() => setPendingApprovalPg(pg)}
+                      onIncompleteSetup={() => setPendingSetupPg(pg)}
+                    />
+                  )
+                )}
               </AnimatePresence>
             </motion.div>
           )}
@@ -367,128 +509,322 @@ export default function MyPgs() {
 
       {/* MODALS */}
       <AnimatePresence>
-        {/* PRICING MODAL */}
-        {showPricingModal && (
-          <Modal
-            onClose={() => setShowPricingModal(false)}
-            title="Room Pricing Model"
-            subtitle={selectedPgForPricing?.pgName}
-            icon={<IndianRupee />}
-            className="max-w-xl"
-          >
-            <div className="space-y-6">
-              <section className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 block">One-Time Admission / Maintenance Fee</label>
-                <div className="relative flex items-center bg-white rounded-xl px-4 py-2.5 border border-slate-200">
-                  <span className="text-sm font-black text-slate-400 mr-2">₹</span>
-                  <input
-                    type="number"
-                    value={pricingForm.charges}
-                    onChange={(e) => setPricingForm({ ...pricingForm, charges: Number(e.target.value) })}
-                    className="w-full bg-transparent border-none p-0 text-base font-black text-slate-900 outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    placeholder="Admission Charge"
-                  />
+        {/* INCOMPLETE SETUP NOTICE MODAL (APPROVED BUT MISSING RATES / T&C) */}
+        {pendingSetupPg && (() => {
+          const missingRates = !Array.isArray(pendingSetupPg.pricingList) || pendingSetupPg.pricingList.length === 0
+          const missingTerms = !pendingSetupPg.termsAndConditionsUrl
+          return (
+            <Modal
+              onClose={() => setPendingSetupPg(null)}
+              title="Complete Priority Setup"
+              subtitle={pendingSetupPg.pgName}
+              icon={<AlertCircle className="text-amber-600" />}
+              className="max-w-md"
+            >
+              <div className="text-center space-y-5 py-2">
+                <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                  <AlertCircle size={28} />
                 </div>
-              </section>
-
-              <section>
-                <div className="flex items-center justify-between mb-4">
-                  <SectionHeader title="Sharing Tier Rates" />
-                  <button
-                    onClick={() => {
-                      const nextS = pricingForm.pricingList.length > 0 ? Math.max(...pricingForm.pricingList.map(p=>p.sharing)) + 1 : 1
-                      setPricingForm(prev => ({
-                        ...prev,
-                        pricingList: [
-                          ...prev.pricingList,
-                          { sharing: nextS, roomType: 'AC', dailyRate: 0, monthlyRate: 0 },
-                          { sharing: nextS, roomType: 'NON_AC', dailyRate: 0, monthlyRate: 0 }
-                        ]
-                      }))
-                    }}
-                    className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-3.5 py-1.5 rounded-xl hover:bg-indigo-100 transition-colors uppercase tracking-widest"
-                  >
-                    + Add Sharing Tier
-                  </button>
-                </div>
-
-                <div className="space-y-4 max-h-[45vh] overflow-y-auto pr-1 custom-scrollbar">
-                  {Object.entries(groupedPricing).map(([s, items]) => (
-                    <div key={s} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-                      <div className="bg-slate-50 px-5 py-2.5 flex items-center justify-between border-b border-slate-200">
-                        <span className="text-[10px] font-black uppercase text-slate-900 tracking-wider">{s} Sharing Tier</span>
-                      </div>
-                      <div className="p-4 space-y-3">
-                        {items.map((item) => (
-                          <div key={item.originalIndex} className="flex items-center gap-3">
-                            <CustomDropdown
-                              label="Type"
-                              value={item.roomType}
-                              options={['AC', 'NON_AC']}
-                              onChange={(val) => {
-                                const newList = [...pricingForm.pricingList]
-                                newList[item.originalIndex].roomType = val
-                                setPricingForm({ ...pricingForm, pricingList: newList })
-                              }}
-                              className="w-[110px]"
-                            />
-                            <div className="flex-1 relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400">₹</span>
-                              <input
-                                type="number"
-                                value={item.monthlyRate}
-                                onChange={(e) => {
-                                  const newList = [...pricingForm.pricingList]
-                                  newList[item.originalIndex].monthlyRate = Number(e.target.value)
-                                  setPricingForm({ ...pricingForm, pricingList: newList })
-                                }}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-3 text-xs font-bold outline-none focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                placeholder="Monthly Rent"
-                              />
-                            </div>
-                            <div className="flex-1 relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400">₹</span>
-                              <input
-                                type="number"
-                                value={item.dailyRate}
-                                onChange={(e) => {
-                                  const newList = [...pricingForm.pricingList]
-                                  newList[item.originalIndex].dailyRate = Number(e.target.value)
-                                  setPricingForm({ ...pricingForm, pricingList: newList })
-                                }}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-3 text-xs font-bold outline-none focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                placeholder="Daily Rate"
-                              />
-                            </div>
-                            <button
-                              onClick={() => setPricingForm(prev => ({ ...prev, pricingList: prev.pricingList.filter((_,i)=>i!==item.originalIndex) }))}
-                              className="p-2 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 transition-all"
-                            >
-                              <X size={16} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-
-                  {Object.keys(groupedPricing).length === 0 && (
-                    <div className="text-center py-8 text-slate-400 text-[10px] font-black uppercase tracking-widest">
-                      No rates configured. Click "+ Add Sharing Tier" above.
-                    </div>
+                <p className="text-sm font-bold text-slate-700 leading-relaxed">
+                  Please set{' '}
+                  <span className="text-slate-900 font-black">
+                    {[missingRates && 'Room Rates', missingTerms && 'Terms & Conditions'].filter(Boolean).join(' and ')}
+                  </span>{' '}
+                  before managing this PG.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  {missingRates && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pg = pendingSetupPg
+                        setPendingSetupPg(null)
+                        handleOpenPricing(pg)
+                      }}
+                      className="flex-1 py-3 rounded-xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all cursor-pointer"
+                    >
+                      Set Rates
+                    </button>
+                  )}
+                  {missingTerms && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pg = pendingSetupPg
+                        setPendingSetupPg(null)
+                        handleOpenTerms(pg)
+                      }}
+                      className="flex-1 py-3 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all cursor-pointer"
+                    >
+                      Upload T&amp;C
+                    </button>
                   )}
                 </div>
-              </section>
+              </div>
+            </Modal>
+          )
+        })()}
 
+        {/* UNAPPROVED PG NOTICE MODAL */}
+        {pendingApprovalPg && (
+          <Modal
+            onClose={() => setPendingApprovalPg(null)}
+            title="Verification Pending"
+            subtitle={pendingApprovalPg.pgName}
+            icon={<AlertCircle className="text-amber-600" />}
+            className="max-w-md"
+          >
+            <div className="text-center space-y-5 py-2">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                <AlertCircle size={28} />
+              </div>
+              <p className="text-sm font-bold text-slate-700 leading-relaxed">
+                Your PG registration is under business verification, please wait for Admin Approval.
+              </p>
               <button
-                onClick={handleUpdatePricing}
-                disabled={updatingPricing}
-                className="w-full py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                type="button"
+                onClick={() => setPendingApprovalPg(null)}
+                className="w-full py-3 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all cursor-pointer"
               >
-                {updatingPricing ? <Loader2 className="animate-spin" size={16} /> : 'Save Pricing Structure'}
+                Okay, Got It
               </button>
             </div>
           </Modal>
+        )}
+
+        {/* PRICING DRAWER */}
+        {showPricingModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex justify-end overflow-hidden"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowPricingModal(false)}
+              className="absolute inset-0 bg-slate-950/45 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+              className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200"
+            >
+              {/* DRAWER HEADER */}
+              <div className="px-6 py-5 bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0">
+                    <IndianRupee size={19} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-black uppercase tracking-tight leading-none truncate">
+                      Room Rates &amp; Fees
+                    </h3>
+                    <p className="text-[10px] font-bold text-indigo-200 uppercase tracking-widest mt-1 truncate">
+                      {selectedPgForPricing?.pgName}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPricingModal(false)}
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* DRAWER BODY */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/60 custom-scrollbar">
+                {/* One-time fee */}
+                <section className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-black text-slate-700 uppercase tracking-wider">
+                      One-Time Admission / Maintenance Fee
+                    </label>
+                    <span className="text-[10px] font-semibold text-slate-400">Optional</span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Set default deduction amount from the advance.
+                  </p>
+                  <div className="relative flex items-center bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-200 focus-within:border-indigo-500 focus-within:bg-white transition-colors">
+                    <span className="text-sm font-black text-slate-400 mr-2">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pricingForm.charges}
+                      onChange={(e) => setPricingForm({ ...pricingForm, charges: Number(e.target.value) })}
+                      className="w-full bg-transparent border-none p-0 text-base font-black text-slate-900 outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      placeholder="0"
+                    />
+                  </div>
+                </section>
+
+                {/* Sharing Tier Rates */}
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                        Sharing Tier Rates
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Set monthly and daily rent per sharing &amp; room type.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextS = pricingForm.pricingList.length > 0 ? Math.max(...pricingForm.pricingList.map(p => p.sharing)) + 1 : 1
+                        setPricingForm(prev => ({
+                          ...prev,
+                          pricingList: [
+                            ...prev.pricingList,
+                            { sharing: nextS, roomType: 'AC', dailyRate: 0, monthlyRate: 0 },
+                            { sharing: nextS, roomType: 'NON_AC', dailyRate: 0, monthlyRate: 0 }
+                          ]
+                        }))
+                      }}
+                      className="text-[10px] font-black text-indigo-600 bg-indigo-50 border border-indigo-200 px-3.5 py-2 rounded-xl hover:bg-indigo-100 transition-colors uppercase tracking-wider cursor-pointer shrink-0"
+                    >
+                      + Set Floor Rates
+                    </button>
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {Object.entries(groupedPricing).map(([s, items]) => {
+                      const hasAc = items.some((i) => i.roomType === 'AC')
+                      const hasNonAc = items.some((i) => i.roomType === 'NON_AC')
+                      const missingType = !hasAc ? 'AC' : !hasNonAc ? 'NON_AC' : null
+
+                      return (
+                      <div key={s} className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                        <div className="bg-slate-50 px-4 py-2.5 flex items-center justify-between border-b border-slate-200/80">
+                          <span className="text-[11px] font-black uppercase text-slate-800 tracking-wider">
+                            {s} Sharing
+                          </span>
+                          {missingType ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPricingForm((prev) => ({
+                                  ...prev,
+                                  pricingList: [
+                                    ...prev.pricingList,
+                                    { sharing: Number(s), roomType: missingType, dailyRate: 0, monthlyRate: 0 }
+                                  ]
+                                }))
+                              }
+                              className="text-[10px] font-black text-indigo-600 hover:text-indigo-700 uppercase tracking-wider cursor-pointer"
+                            >
+                              + Add {missingType === 'NON_AC' ? 'Non-AC' : 'AC'}
+                            </button>
+                          ) : (
+                            <span className="text-[10px] font-bold text-slate-400">
+                              AC &amp; Non-AC
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-4 space-y-3">
+                          <div className="grid grid-cols-[100px_1fr_1fr_28px] gap-2.5 items-center text-[9px] font-black text-slate-400 uppercase tracking-wider">
+                            <span>Room Type</span>
+                            <span>Monthly (₹)</span>
+                            <span>Daily (₹)</span>
+                            <span />
+                          </div>
+                          {items.map((item) => (
+                            <div key={item.originalIndex} className="grid grid-cols-[100px_1fr_1fr_28px] gap-2.5 items-center">
+                              <div>
+                                <span
+                                  className={`inline-flex items-center justify-center w-full py-2 px-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider border ${
+                                    item.roomType === 'AC'
+                                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {item.roomType === 'NON_AC' ? 'Non-AC' : 'AC'}
+                                </span>
+                              </div>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">₹</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={item.monthlyRate}
+                                  onChange={(e) => {
+                                    const newList = [...pricingForm.pricingList]
+                                    newList[item.originalIndex].monthlyRate = Number(e.target.value)
+                                    setPricingForm({ ...pricingForm, pricingList: newList })
+                                  }}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  placeholder="0"
+                                />
+                              </div>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">₹</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={item.dailyRate}
+                                  onChange={(e) => {
+                                    const newList = [...pricingForm.pricingList]
+                                    newList[item.originalIndex].dailyRate = Number(e.target.value)
+                                    setPricingForm({ ...pricingForm, pricingList: newList })
+                                  }}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  placeholder="0"
+                                />
+                              </div>
+                              <div className="flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setPricingForm(prev => ({ ...prev, pricingList: prev.pricingList.filter((_, i) => i !== item.originalIndex) }))}
+                                  className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 transition-all cursor-pointer"
+                                  title="Remove option"
+                                >
+                                  <X size={15} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      )
+                    })}
+
+                    {Object.keys(groupedPricing).length === 0 && (
+                      <div className="bg-white rounded-2xl border border-dashed border-slate-200 text-center py-10 px-4">
+                        <p className="text-xs font-bold text-slate-500">No sharing rates configured yet.</p>
+                        <p className="text-[11px] text-slate-400 mt-1">Click "+ Add Tier" above to set AC / Non-AC rates.</p>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              {/* STICKY DRAWER FOOTER */}
+              <div className="px-6 py-4 bg-white border-t border-slate-200 flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowPricingModal(false)}
+                  className="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUpdatePricing}
+                  disabled={updatingPricing}
+                  className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {updatingPricing ? <Loader2 className="animate-spin" size={16} /> : 'Save Rates'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
 
         {/* TERMS & CONDITIONS MODAL */}
@@ -812,79 +1148,212 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
   )
 }
 
-const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr }, ref) => {
+const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
   const { setActivePgDetailId } = useAppScope()
   const occupancyPct = pg.totalBeds > 0 ? Math.round(((pg.filledBeds || 0) / pg.totalBeds) * 100) : 0
+  const isApproved = Boolean(pg.approved || pg.status === 'APPROVED')
+  const hasRates = Array.isArray(pg.pricingList) && pg.pricingList.length > 0
+  const hasTerms = Boolean(pg.termsAndConditionsUrl)
+  const canManage = isApproved && hasRates && hasTerms
+
+  const handleBlockedManage = () => {
+    if (!isApproved) onUnapproved?.()
+    else onIncompleteSetup?.()
+  }
 
   return (
     <motion.div
       ref={ref}
       layout
       variants={itemVariants}
-      className="group bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 relative overflow-hidden flex flex-col justify-between"
+      className="group rounded-2xl border border-indigo-200/80 hover:border-indigo-300 shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col justify-between bg-white"
     >
-      <div>
-        {/* CARD HEADER */}
-        <div className="flex items-start justify-between mb-4">
+      {/* TOP 40% NAVBAR-MATCHED GRADIENT HEADER BAND */}
+      <div className="relative p-5 pb-6 text-white overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900">
+        <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none" />
+        <div className="relative z-10 flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 bg-slate-50 text-slate-500 rounded-2xl flex items-center justify-center border border-slate-100 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300 shrink-0 shadow-sm">
-              <Building2 size={22} strokeWidth={2.5} />
+            <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Building2 size={21} strokeWidth={2.5} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black text-slate-900 uppercase tracking-tight leading-snug truncate">{pg.pgName}</h3>
-              <p className="text-[9px] font-black text-indigo-600 uppercase tracking-widest truncate">{pg.businessName || 'Accommodation'}</p>
+              <h3 className="text-base font-black text-white uppercase tracking-tight leading-snug truncate">
+                {pg.pgName}
+              </h3>
+              <p className="text-[9px] font-black text-indigo-200 uppercase tracking-widest truncate">
+                {pg.businessName || 'Accommodation'}
+              </p>
             </div>
           </div>
 
-          <span className={`shrink-0 px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border ${
-            (pg.approved || pg.status === 'APPROVED') ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-amber-50 text-amber-600 border-amber-100'
-          }`}>
-            {(pg.approved || pg.status === 'APPROVED') ? 'Approved' : 'Verifying'}
+          <span
+            className={`shrink-0 px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest backdrop-blur-sm border ${
+              isApproved
+                ? 'bg-emerald-500/25 text-emerald-100 border-emerald-300/40'
+                : 'bg-amber-400/25 text-amber-100 border-amber-300/40'
+            }`}
+          >
+            {isApproved ? 'Approved' : 'Verifying'}
           </span>
         </div>
 
         {/* LOCATION ROW */}
-        <div className="flex items-center gap-1.5 text-slate-400 mb-5 px-0.5">
-          <MapPin size={13} className="shrink-0 text-slate-400" />
-          <p className="text-[9px] font-black uppercase tracking-widest truncate">
+        <div className="relative z-10 flex items-center gap-1.5 text-white/85 px-0.5">
+          <MapPin size={13} className="shrink-0 text-white/80" />
+          <p className="text-[9px] font-bold uppercase tracking-widest truncate">
             {pg.address?.areaLocality || 'Area'}, {pg.address?.city} {pg.createdAt && ` • Added ${new Date(pg.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
           </p>
         </div>
+      </div>
 
-        {/* STATS GRID */}
-        <div className="grid grid-cols-3 gap-2.5 mb-4">
-          <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} />
-          <StatItem label="Total Beds" value={pg.totalBeds || 0} />
-          <StatItem label="Occupied" value={pg.filledBeds || 0} isAccent />
+      {/* BOTTOM 60% BODY & ACTIONS */}
+      <div className="p-5 pt-4 flex-1 flex flex-col justify-between bg-gradient-to-b from-slate-50/70 to-white">
+        <div>
+          {/* STATS GRID */}
+          <div className="grid grid-cols-3 gap-2.5 mb-4">
+            <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} />
+            <StatItem label="Total Beds" value={pg.totalBeds || 0} />
+            <StatItem label="Occupied" value={pg.filledBeds || 0} isAccent />
+          </div>
+
+          {/* OCCUPANCY BAR */}
+          <div className="mb-5 bg-white p-3 rounded-xl border border-slate-200/70 shadow-2xs">
+            <div className="flex justify-between items-center text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
+              <span>Occupancy Rate</span>
+              <span className="text-slate-800 font-extrabold">{occupancyPct}%</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isApproved ? 'bg-gradient-to-r from-indigo-500 to-emerald-500' : 'bg-amber-400'
+                }`}
+                style={{ width: `${occupancyPct}%` }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* OCCUPANCY BAR */}
-        <div className="mb-6 bg-slate-50 p-3 rounded-xl border border-slate-100">
-          <div className="flex justify-between items-center text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
-            <span>Occupancy Rate</span>
-            <span className="text-slate-800 font-extrabold">{occupancyPct}%</span>
+        {/* FOOTER ACTIONS */}
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div className="flex items-center gap-1.5">
+            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!isApproved} />
+            <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} disabled={!isApproved} />
+            <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} disabled={!isApproved} />
           </div>
-          <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${occupancyPct}%` }} />
+
+          {canManage ? (
+            <Link
+              to="/pg-details"
+              onClick={() => setActivePgDetailId(pg.id)}
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-indigo-600 transition-all active:scale-95 shadow-sm whitespace-nowrap"
+            >
+              Manage <ArrowRight size={13} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handleBlockedManage}
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-amber-100 transition-all active:scale-95 whitespace-nowrap cursor-not-allowed"
+            >
+              Manage <AlertCircle size={13} />
+            </button>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  )
+})
+
+const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
+  const { setActivePgDetailId } = useAppScope()
+  const occupancyPct = pg.totalBeds > 0 ? Math.round(((pg.filledBeds || 0) / pg.totalBeds) * 100) : 0
+  const isApproved = Boolean(pg.approved || pg.status === 'APPROVED')
+  const hasRates = Array.isArray(pg.pricingList) && pg.pricingList.length > 0
+  const hasTerms = Boolean(pg.termsAndConditionsUrl)
+  const canManage = isApproved && hasRates && hasTerms
+
+  const handleBlockedManage = () => {
+    if (!isApproved) onUnapproved?.()
+    else onIncompleteSetup?.()
+  }
+
+  return (
+    <motion.div
+      ref={ref}
+      layout
+      variants={itemVariants}
+      className="group rounded-2xl border border-indigo-200/80 hover:border-indigo-300 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden bg-white flex flex-col lg:flex-row"
+    >
+      {/* LEFT 40% NAVBAR-MATCHED GRADIENT PANEL */}
+      <div className="lg:w-[38%] p-5 text-white bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <div className="absolute -right-8 -top-8 w-24 h-24 rounded-full bg-white/10 blur-xl pointer-events-none" />
+        <div className="relative z-10 flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shrink-0">
+              <Building2 size={19} strokeWidth={2.5} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-tight truncate">
+                {pg.pgName}
+              </h3>
+              <p className="text-[9px] font-black text-indigo-200 uppercase tracking-widest truncate">
+                {pg.businessName || 'Accommodation'}
+              </p>
+            </div>
           </div>
+          <span
+            className={`shrink-0 px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest backdrop-blur-sm border ${
+              isApproved
+                ? 'bg-emerald-500/25 text-emerald-100 border-emerald-300/40'
+                : 'bg-amber-400/25 text-amber-100 border-amber-300/40'
+            }`}
+          >
+            {isApproved ? 'Approved' : 'Verifying'}
+          </span>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-1.5 text-white/85">
+          <MapPin size={13} className="shrink-0 text-white/80" />
+          <p className="text-[9px] font-bold uppercase tracking-widest truncate">
+            {pg.address?.areaLocality || 'Area'}, {pg.address?.city}
+          </p>
         </div>
       </div>
 
-      {/* FOOTER ACTIONS */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-        <div className="flex items-center gap-1.5">
-          <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} />
-          <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} />
-          <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} />
+      {/* RIGHT 60% METRICS & ACTIONS */}
+      <div className="flex-1 p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-gradient-to-b from-slate-50/50 to-white">
+        <div className="grid grid-cols-4 gap-2.5 flex-1">
+          <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} />
+          <StatItem label="Beds" value={pg.totalBeds || 0} />
+          <StatItem label="Occupied" value={pg.filledBeds || 0} isAccent />
+          <StatItem label="Rate" value={`${occupancyPct}%`} />
         </div>
 
-        <Link
-          to="/pg-details"
-          onClick={() => setActivePgDetailId(pg.id)}
-          className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-indigo-600 transition-all active:scale-95 shadow-sm whitespace-nowrap"
-        >
-          Manage <ArrowRight size={13} />
-        </Link>
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <div className="flex items-center gap-1.5">
+            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!isApproved} />
+            <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} disabled={!isApproved} />
+            <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} disabled={!isApproved} />
+          </div>
+
+          {canManage ? (
+            <Link
+              to="/pg-details"
+              onClick={() => setActivePgDetailId(pg.id)}
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-indigo-600 transition-all active:scale-95 shadow-sm whitespace-nowrap"
+            >
+              Manage <ArrowRight size={13} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handleBlockedManage}
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-amber-100 transition-all active:scale-95 whitespace-nowrap cursor-not-allowed"
+            >
+              Manage <AlertCircle size={13} />
+            </button>
+          )}
+        </div>
       </div>
     </motion.div>
   )
@@ -892,20 +1361,27 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr }, ref) => {
 
 function StatItem({ label, value, isAccent = false }) {
   return (
-    <div className="bg-slate-50/70 rounded-xl p-3 border border-slate-100 flex flex-col items-start transition-colors hover:bg-white hover:border-indigo-100">
+    <div className="bg-white/90 rounded-xl p-3 border border-slate-200/70 flex flex-col items-start transition-colors hover:bg-white hover:border-indigo-200 shadow-2xs">
       <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{label}</span>
       <span className={`text-base font-black leading-none ${isAccent ? 'text-emerald-600' : 'text-slate-900'}`}>{value}</span>
     </div>
   )
 }
 
-function ActionButton({ icon, label, onClick }) {
+function ActionButton({ icon, label, onClick, disabled = false }) {
   return (
     <button
-      onClick={onClick}
-      className="flex items-center gap-1 px-2.5 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-700 hover:border-indigo-200 hover:bg-white hover:text-indigo-600 transition-all shrink-0 shadow-2xs"
+      type="button"
+      disabled={disabled}
+      onClick={disabled ? undefined : onClick}
+      title={disabled ? 'Available after Admin Approval' : label}
+      className={`flex items-center gap-1 px-2.5 py-2 rounded-xl border transition-all shrink-0 shadow-2xs ${
+        disabled
+          ? 'bg-slate-100 border-slate-200/60 text-slate-400 opacity-50 cursor-not-allowed'
+          : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:border-indigo-200 hover:bg-white hover:text-indigo-600 cursor-pointer'
+      }`}
     >
-      <span className="text-slate-400 hover:text-indigo-600">{icon}</span>
+      <span className={disabled ? 'text-slate-400' : 'text-slate-400 hover:text-indigo-600'}>{icon}</span>
       <span className="text-[9px] font-black uppercase tracking-wider">{label}</span>
     </button>
   )

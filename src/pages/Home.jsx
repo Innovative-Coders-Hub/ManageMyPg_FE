@@ -164,13 +164,15 @@ function RevenueChart({ data }) {
 ===================================================== */
 const Tile = memo(function Tile({ title, value, to, icon: Icon, gradient, subtitle, badgeText, progressPct }) {
   return (
-    <motion.div variants={itemVariants}>
+    <motion.div variants={itemVariants} whileHover={{ y: -4 }}>
       <Link to={to} className="block group">
-        <div className="relative overflow-hidden rounded-2xl p-6 border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:shadow-xl hover:border-indigo-200 hover:-translate-y-1">
+        <div className="relative overflow-hidden rounded-2xl p-6 border border-slate-200/80 bg-white shadow-xs transition-all duration-300 hover:shadow-xl hover:shadow-indigo-100/60 hover:border-indigo-200">
+          {/* Top Accent Bar */}
+          <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${gradient} opacity-85`} />
           {/* Subtle background gradient glow */}
           <div className={`absolute -right-6 -top-6 h-28 w-28 rounded-full bg-gradient-to-br ${gradient} opacity-[0.06] transition-transform duration-500 group-hover:scale-150 pointer-events-none`} />
 
-          <div className="relative flex justify-between items-start">
+          <div className="relative flex justify-between items-start pt-0.5">
             <div className="min-w-0 pr-2">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">
                 {title}
@@ -198,7 +200,12 @@ const Tile = memo(function Tile({ title, value, to, icon: Icon, gradient, subtit
                 <span className="text-slate-800 font-extrabold">{progressPct}%</span>
               </div>
               <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }} />
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
+                  transition={{ duration: 0.8, ease: "easeOut" }}
+                  className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full"
+                />
               </div>
             </div>
           )}
@@ -588,7 +595,7 @@ export default function Home() {
               </div>
 
               {/* SYSTEM OPERATIONAL HEALTH CARD */}
-              <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden flex flex-col justify-between">
+              <div className="bg-gradient-to-br from-slate-950 via-indigo-950/95 to-slate-900 rounded-2xl p-6 text-white shadow-xl border border-indigo-500/25 relative overflow-hidden flex flex-col justify-between">
                 <div className="relative z-10 space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-4">
                     <div className="flex items-center gap-3">

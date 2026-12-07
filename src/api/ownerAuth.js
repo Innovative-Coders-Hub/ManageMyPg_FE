@@ -6,6 +6,16 @@ export const registerOwner = async (payload) => {
   const res = await api.post(`/mmp/owner/create`, payload)
   return res.data
 }
+
+export async function sendRegistrationEmailOtp({ email, userType, pgId, pgName }) {
+  const res = await api.post('/api/auth/send-email-otp', { email, userType, pgId, pgName })
+  return res.data
+}
+
+export async function verifyRegistrationEmailOtp({ email, otp }) {
+  const res = await api.post('/api/auth/verify-email-otp', { email, otp })
+  return res.data
+}
 // export const registerOwner = (payload) => {
 //   return api.post(`/mmp/owner/create`, payload)
 //     .then(res => res.data)
@@ -20,7 +30,7 @@ export async function ownerLogin({ email, password }) {
       message:
         err?.response?.data?.message ||
         err?.response?.data?.error ||
-        "Invalid email or password",
+        "Invalid email/mobile or password",
     }
   }
 }
@@ -162,6 +172,14 @@ export async function getPgDetailsById(id) {
     throw new Error('PG id is required')
   }
   const res = await api.get(`/mmp/pg/${id}`)
+  return res.data
+}
+
+export async function getPublicPgDetailsById(id) {
+  if (!id) {
+    throw new Error('PG id is required')
+  }
+  const res = await api.get(`/mmp/pg/public/${id}`)
   return res.data
 }
 

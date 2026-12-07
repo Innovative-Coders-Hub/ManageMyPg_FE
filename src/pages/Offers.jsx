@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import SEO from '../components/SEO'
 import PageHeader from '../components/PageHeader'
+import CustomDropdown from '../components/CustomDropdown'
 import { getAllPgs } from '../api/ownerAuth'
 import * as promoApi from '../api/promotions'
 import { getFullImageUrl } from '../api/api'
@@ -441,48 +442,53 @@ export default function Offers() {
           </div>
 
           {/* SECONDARY FILTER SELECTORS ROW */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 text-xs">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 text-xs">
+            <div className="flex flex-wrap items-center gap-3 flex-1">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider mr-1">
                 Filter By:
               </span>
 
               {/* 1. TYPE FILTER */}
-              <select
+              <CustomDropdown
+                label="Category"
+                icon={Tag}
                 value={selectedTypeFilter}
-                onChange={e => setSelectedTypeFilter(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 transition-all cursor-pointer"
-              >
-                <option value="ALL">All Categories</option>
-                {PROMOTION_TYPES.map(t => (
-                  <option key={t.key} value={t.key}>{t.label}</option>
-                ))}
-              </select>
+                onChange={setSelectedTypeFilter}
+                className="w-full sm:w-auto sm:min-w-[205px]"
+                options={[
+                  { id: 'ALL', label: 'All Categories' },
+                  ...PROMOTION_TYPES.map(t => ({ id: t.key, label: t.label }))
+                ]}
+              />
 
               {/* 2. TARGET PG FILTER */}
-              <select
+              <CustomDropdown
+                label="Property"
+                icon={Building2}
                 value={selectedPgFilter}
-                onChange={e => setSelectedPgFilter(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 transition-all cursor-pointer"
-              >
-                <option value="ALL">All Target Properties</option>
-                <option value="GLOBAL">All PG Properties (Global)</option>
-                {pgs.map(pg => (
-                  <option key={pg.id} value={pg.id}>{pg.pgName}</option>
-                ))}
-              </select>
+                onChange={setSelectedPgFilter}
+                className="w-full sm:w-auto sm:min-w-[225px]"
+                options={[
+                  { id: 'ALL', label: 'All Target Properties' },
+                  { id: 'GLOBAL', label: 'All PG Properties (Global)' },
+                  ...pgs.map(pg => ({ id: String(pg.id), label: pg.pgName }))
+                ]}
+              />
 
               {/* 3. DISCOUNT TYPE FILTER */}
-              <select
+              <CustomDropdown
+                label="Concession"
+                icon={Percent}
                 value={selectedDiscountTypeFilter}
-                onChange={e => setSelectedDiscountTypeFilter(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 transition-all cursor-pointer"
-              >
-                <option value="ALL">All Concessions</option>
-                <option value="FIXED">Fixed Discount (₹)</option>
-                <option value="PERCENT">Percentage OFF (%)</option>
-                <option value="NONE">No Direct Discount</option>
-              </select>
+                onChange={setSelectedDiscountTypeFilter}
+                className="w-full sm:w-auto sm:min-w-[205px]"
+                options={[
+                  { id: 'ALL', label: 'All Concessions' },
+                  { id: 'FIXED', label: 'Fixed Discount (₹)' },
+                  { id: 'PERCENT', label: 'Percentage OFF (%)' },
+                  { id: 'NONE', label: 'No Direct Discount' }
+                ]}
+              />
             </div>
 
             {/* RESET FILTERS & RESULTS COUNT */}

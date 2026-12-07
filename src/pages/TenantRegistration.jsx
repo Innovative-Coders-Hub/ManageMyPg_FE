@@ -32,7 +32,7 @@ import {
   Trash2,
   ImageIcon
 } from 'lucide-react'
-import { registerTenant, getPgDetailsById } from '../api/ownerAuth'
+import { registerTenant, getPublicPgDetailsById, sendRegistrationEmailOtp, verifyRegistrationEmailOtp } from '../api/ownerAuth'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
 
 const QUALIFICATIONS = [
@@ -87,6 +87,13 @@ export default function TenantRegistration() {
   const [pgDetails, setPgDetails] = useState(null)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
 
+  // Email OTP verification state
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpCode, setOtpCode] = useState('')
+  const [otpLoading, setOtpLoading] = useState(false)
+  const [verifyLoading, setVerifyLoading] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(false)
+
   // Document file states
   const [photoFile, setPhotoFile] = useState(null)         // File blob for payload
   const [photoPreview, setPhotoPreview] = useState(null)    // dataURL for cropper input
@@ -101,7 +108,7 @@ export default function TenantRegistration() {
   useEffect(() => {
     const fetchPgInfo = async () => {
       try {
-        const data = await getPgDetailsById(pgId)
+        const data = await getPublicPgDetailsById(pgId)
         setPgDetails(data)
       } catch (err) {
         console.error('Failed to fetch PG details', err)
@@ -161,6 +168,11 @@ export default function TenantRegistration() {
       return copy
     })
     if (path === 'email') {
+      if (otpSent || emailVerified) {
+        setOtpSent(false)
+        setOtpCode('')
+        setEmailVerified(false)
+      }
       let error = ''
       if (!value) error = 'Email is required'
       else if (!EMAIL_REGEX.test(value)) error = 'Invalid email format'
@@ -207,10 +219,68 @@ export default function TenantRegistration() {
     }
   }
 
+  const isEmailReadyForOtp = Boolean(
+    form.email &&
+    EMAIL_REGEX.test(form.email.trim()) &&
+    !errors.email
+  )
+
+  const handleSendEmailOtp = async () => {
+    if (!isEmailReadyForOtp) {
+      toast.error(errors.email || 'Please enter a valid email address')
+      return
+    }
+    setOtpLoading(true)
+    try {
+      const res = await sendRegistrationEmailOtp({
+        email: form.email.trim(),
+        userType: 'TENANT',
+        pgId,
+        pgName: pgDetails?.pgName,
+      })
+      setOtpSent(true)
+      toast.success(res?.message || 'Verification OTP sent to your email')
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          'Failed to send verification OTP'
+      )
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  const handleVerifyEmailOtp = async () => {
+    if (!otpCode.trim()) {
+      toast.error('Please enter the 6-digit OTP')
+      return
+    }
+    setVerifyLoading(true)
+    try {
+      const res = await verifyRegistrationEmailOtp({
+        email: form.email.trim(),
+        otp: otpCode.trim(),
+      })
+      setEmailVerified(true)
+      setOtpSent(false)
+      toast.success(res?.message || 'Email verified successfully!')
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          'Invalid or expired OTP'
+      )
+    } finally {
+      setVerifyLoading(false)
+    }
+  }
+
   const validateStep1 = () => {
     const e = {}
     if (!form.name) e.name = 'Required'
     if (!form.email) e.email = 'Required'
+    else if (!emailVerified) e.email = 'Please verify your email with OTP'
     if (!form.mobileNumber) e.mobileNumber = 'Required'
     if (!form.password) e.password = 'Required'
     if (!form.aadhaarNumber) e.aadhaarNumber = 'Required'
@@ -370,6 +440,63 @@ export default function TenantRegistration() {
             <AnimatePresence mode="wait">
               {step === 1 ? (
                 <motion.div key="step1" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6 sm:space-y-10">
+                  <SectionHeader icon={Mail} title="Email Verification" subtitle="Verify your email address first to unlock registration" />
+                  <div className="space-y-3 bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                      <div className="flex-1">
+                        <InputField
+                          label="Email Address"
+                          icon={Mail}
+                          value={form.email}
+                          onChange={v => updateField('email', v)}
+                          error={errors.email}
+                          placeholder="john@example.com"
+                        />
+                      </div>
+                      {isEmailReadyForOtp && !emailVerified && (
+                        <button
+                          type="button"
+                          onClick={handleSendEmailOtp}
+                          disabled={otpLoading}
+                          className="h-[46px] px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                          {otpLoading ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                        </button>
+                      )}
+                      {emailVerified && (
+                        <div className="h-[46px] px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0">
+                          <CheckCircle2 size={15} /> Verified
+                        </div>
+                      )}
+                    </div>
+
+                    {otpSent && !emailVerified && (
+                      <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                        <div className="relative flex-1">
+                          <ShieldCheck size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-500" />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="Enter 6-digit OTP"
+                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-indigo-300 bg-white text-sm font-mono tracking-widest text-slate-800 placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleVerifyEmailOtp}
+                          disabled={verifyLoading || otpCode.length < 6}
+                          className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                          {verifyLoading ? 'Verifying...' : 'Verify'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={`space-y-6 sm:space-y-10 transition-opacity ${!emailVerified ? 'opacity-50 pointer-events-none select-none' : ''}`}>
                   <SectionHeader icon={Camera} title="Profile Photo" subtitle="Required — your face must be clearly visible" />
                   {/* Photo Upload */}
                   <div className="flex flex-col items-center gap-3">
@@ -398,7 +525,6 @@ export default function TenantRegistration() {
                   <SectionHeader icon={User} title="Identity &amp; Security" subtitle="Your basic credentials and profile info" />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
                     <InputField label="Full Name" icon={User} value={form.name} onChange={v => updateField('name', v)} error={errors.name} placeholder="John Doe" />
-                    <InputField label="Email Address" icon={Mail} value={form.email} onChange={v => updateField('email', v)} error={errors.email} placeholder="john@example.com" />
                     <InputField label="Mobile Number" icon={Phone} numeric maxLength={10} value={form.mobileNumber} onChange={v => updateField('mobileNumber', v)} error={errors.mobileNumber} placeholder="9876543210" />
                     <InputField label="Password" icon={ShieldCheck} type="password" value={form.password} onChange={v => updateField('password', v)} error={errors.password} placeholder="Create a password" />
                     <InputField label="Emergency Contact" icon={Phone} numeric maxLength={10} value={form.parentNumber} onChange={v => updateField('parentNumber', v)} error={errors.parentNumber} placeholder="Emergency contact no." />
@@ -421,10 +547,11 @@ export default function TenantRegistration() {
                     <InputField label="Joining Date" icon={Calendar} type="date" min={today} value={form.dateOfJoining} onChange={v => updateField('dateOfJoining', v)} error={errors.dateOfJoining} />
                   </div>
                   <div className="flex justify-end pt-4 sm:pt-6">
-                    <button onClick={() => validateStep1() && setStep(2)} className="group flex items-center gap-2 px-6 sm:px-8 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl bg-indigo-600 text-white text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 cursor-pointer">
+                    <button disabled={!emailVerified} onClick={() => validateStep1() && setStep(2)} className="group flex items-center gap-2 px-6 sm:px-8 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl bg-indigo-600 text-white text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 disabled:opacity-50 cursor-pointer">
                       Next Step
                       <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
                     </button>
+                  </div>
                   </div>
                 </motion.div>
               ) : (

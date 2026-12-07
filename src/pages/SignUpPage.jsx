@@ -16,8 +16,13 @@ import {
   Sparkles,
   Rocket,
   Clock,
+  ShieldCheck,
+  Camera,
+  Upload,
+  Trash2,
 } from 'lucide-react'
-import { registerOwner } from '../api/ownerAuth'
+import { registerOwner, sendRegistrationEmailOtp, verifyRegistrationEmailOtp } from '../api/ownerAuth'
+import ProfileImageCropper from '../components/models/ProfileImageCropper'
 import SuccessPopup from '../components/SuccessPopup'
 import SEO from '../components/SEO'
 import LogoImg from '../assets/managemypg.png'
@@ -64,6 +69,22 @@ export default function SignUpPage() {
   const [passwordError, setPasswordError] = useState('')
   const [passwordMatch, setPasswordMatch] = useState(false)
 
+  // Email OTP verification state
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpCode, setOtpCode] = useState('')
+  const [otpLoading, setOtpLoading] = useState(false)
+  const [verifyLoading, setVerifyLoading] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(false)
+  const [otpMessage, setOtpMessage] = useState('')
+
+  // Profile image state (mandatory for owner creation)
+  const [photoFile, setPhotoFile] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState(null)
+  const [photoCropped, setPhotoCropped] = useState(null)
+  const [showCropper, setShowCropper] = useState(false)
+
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+
   useEffect(() => {
     if (showSuccess) {
       const timer = setTimeout(() => {
@@ -99,10 +120,113 @@ export default function SignUpPage() {
     }
   }
 
+  const handleEmailChange = (val) => {
+    setEmail(val)
+    if (otpSent || emailVerified) {
+      setOtpSent(false)
+      setOtpCode('')
+      setEmailVerified(false)
+      setOtpMessage('')
+    }
+    setApiError('')
+  }
+
+  const handleSendOtp = async () => {
+    if (!isValidEmail) {
+      setApiError('Please enter a valid email address')
+      return
+    }
+    setApiError('')
+    setOtpMessage('')
+    setOtpLoading(true)
+    try {
+      const res = await sendRegistrationEmailOtp({
+        email: email.trim(),
+        userType: 'OWNER',
+      })
+      setOtpSent(true)
+      setOtpMessage(res?.message || 'Verification OTP sent to your email')
+    } catch (err) {
+      setApiError(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          'Failed to send verification OTP'
+      )
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  const handleVerifyOtp = async () => {
+    if (!otpCode.trim()) {
+      setApiError('Please enter the OTP sent to your email')
+      return
+    }
+    setApiError('')
+    setOtpMessage('')
+    setVerifyLoading(true)
+    try {
+      const res = await verifyRegistrationEmailOtp({
+        email: email.trim(),
+        otp: otpCode.trim(),
+      })
+      setEmailVerified(true)
+      setOtpSent(false)
+      setOtpMessage(res?.message || 'Email verified successfully')
+    } catch (err) {
+      setApiError(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          'Invalid or expired OTP'
+      )
+    } finally {
+      setVerifyLoading(false)
+    }
+  }
+
+  const dataURLtoBlob = (dataURL) => {
+    const arr = dataURL.split(',')
+    const mime = arr[0].match(/:(.*?);/)[1]
+    const bstr = atob(arr[1])
+    let n = bstr.length
+    const u8arr = new Uint8Array(n)
+    while (n--) u8arr[n] = bstr.charCodeAt(n)
+    return new Blob([u8arr], { type: mime })
+  }
+
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      setPhotoPreview(reader.result)
+      setShowCropper(true)
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  const handleCropSave = (croppedDataURL) => {
+    setPhotoCropped(croppedDataURL)
+    const blob = dataURLtoBlob(croppedDataURL)
+    setPhotoFile(new File([blob], 'owner_profile.jpg', { type: 'image/jpeg' }))
+    setShowCropper(false)
+    setPhotoPreview(null)
+    setApiError('')
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setApiError('')
 
+    if (!emailVerified) {
+      setApiError('Please verify your email address first')
+      return
+    }
+    if (!photoFile) {
+      setApiError('Profile image is mandatory')
+      return
+    }
     if (!agree) {
       setApiError('Please accept Terms & Privacy')
       return
@@ -112,7 +236,10 @@ export default function SignUpPage() {
     setLoading(true)
     try {
       const payload = { username, fullName, email, phone, password }
-      const response = await registerOwner(payload)
+      const formData = new FormData()
+      formData.append('request', JSON.stringify(payload))
+      formData.append('file', photoFile)
+      const response = await registerOwner(formData)
       if (!response?.success) {
         setApiError(response?.message ?? 'Registration failed')
         return
@@ -270,6 +397,127 @@ export default function SignUpPage() {
             </AnimatePresence>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Step 1: Email Verification */}
+              <motion.div variants={itemVariants} className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
+                    Email Address
+                  </label>
+                  {emailVerified && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                      <CheckCircle2 size={12} /> Verified
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative group flex-1">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={15} />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => handleEmailChange(e.target.value)}
+                      placeholder="name@example.com"
+                      className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                      required
+                    />
+                  </div>
+                  {isValidEmail && !emailVerified && (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={otpLoading}
+                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black uppercase tracking-wider transition-all border border-indigo-400/40 disabled:opacity-50 cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+                    >
+                      {otpLoading ? <Loader2 size={14} className="animate-spin" /> : null}
+                      {otpSent ? 'Resend OTP' : 'Send OTP'}
+                    </button>
+                  )}
+                </div>
+
+                {otpSent && !emailVerified && (
+                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                    <div className="relative group flex-1">
+                      <ShieldCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-400" size={15} />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="Enter 6-digit OTP"
+                        className="w-full bg-white/[0.05] border border-indigo-400/40 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white tracking-widest font-mono placeholder:text-slate-500 placeholder:tracking-normal focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleVerifyOtp}
+                      disabled={verifyLoading || otpCode.length < 6}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider transition-all border border-emerald-400/40 disabled:opacity-50 cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+                    >
+                      {verifyLoading ? <Loader2 size={14} className="animate-spin" /> : null}
+                      Verify
+                    </button>
+                  </div>
+                )}
+
+                {otpMessage && (
+                  <p className="text-[11px] font-semibold text-emerald-400 ml-1">
+                    {otpMessage}
+                  </p>
+                )}
+                {!emailVerified && (
+                  <p className="text-[11px] text-slate-400 ml-1">
+                    Verify your email with OTP to unlock the remaining registration details.
+                  </p>
+                )}
+              </motion.div>
+
+              <div className={`space-y-3.5 transition-opacity ${!emailVerified ? 'opacity-50 pointer-events-none select-none' : ''}`}>
+              {/* Profile Photo (Mandatory) */}
+              <div className="flex items-center gap-4 p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="relative shrink-0">
+                  {photoCropped ? (
+                    <img
+                      src={photoCropped}
+                      alt="Owner Profile"
+                      className="h-14 w-14 rounded-full object-cover border-2 border-indigo-400"
+                    />
+                  ) : (
+                    <div className="h-14 w-14 rounded-full bg-white/[0.06] border border-dashed border-white/25 flex items-center justify-center text-slate-400">
+                      <Camera size={20} />
+                    </div>
+                  )}
+                  {photoCropped && (
+                    <button
+                      type="button"
+                      onClick={() => { setPhotoCropped(null); setPhotoFile(null) }}
+                      className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow cursor-pointer hover:bg-rose-600"
+                    >
+                      <Trash2 size={10} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.18em]">
+                    Profile Photo <span className="text-rose-400">*</span>
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {photoFile ? 'Photo ready for upload' : 'Required for owner verification'}
+                  </p>
+                </div>
+                <label className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-[11px] font-black uppercase tracking-wider hover:bg-indigo-500/30 transition-colors shrink-0">
+                  <Upload size={13} />
+                  {photoCropped ? 'Change' : 'Upload'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={!emailVerified}
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
               {/* Row 1: Username & Full Name */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <motion.div variants={itemVariants} className="space-y-1.5">
@@ -282,6 +530,7 @@ export default function SignUpPage() {
                       value={username}
                       onChange={(e) => setUserName(e.target.value)}
                       placeholder="shiva_k"
+                      disabled={!emailVerified}
                       className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                       required
                     />
@@ -298,6 +547,7 @@ export default function SignUpPage() {
                       value={fullName}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Shiva Krishna"
+                      disabled={!emailVerified}
                       className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                       required
                     />
@@ -305,42 +555,24 @@ export default function SignUpPage() {
                 </motion.div>
               </div>
 
-              {/* Row 2: Email & Phone Number */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <motion.div variants={itemVariants} className="space-y-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
-                    Email Address
-                  </label>
-                  <div className="relative group">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={15} />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@example.com"
-                      className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
-                      required
-                    />
-                  </div>
-                </motion.div>
-
-                <motion.div variants={itemVariants} className="space-y-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
-                    Phone Number
-                  </label>
-                  <div className="relative group">
-                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={15} />
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      placeholder="9000000000"
-                      className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
-                      required
-                    />
-                  </div>
-                </motion.div>
-              </div>
+              {/* Row 2: Phone Number */}
+              <motion.div variants={itemVariants} className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
+                  Phone Number
+                </label>
+                <div className="relative group">
+                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={15} />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="9000000000"
+                    disabled={!emailVerified}
+                    className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                    required
+                  />
+                </div>
+              </motion.div>
 
               {/* Row 3: Password & Confirm Password */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -435,7 +667,7 @@ export default function SignUpPage() {
                 variants={itemVariants}
                 whileHover={{ scale: 1.01, y: -1 }}
                 whileTap={{ scale: 0.98 }}
-                disabled={loading || !passwordMatch}
+                disabled={loading || !passwordMatch || !emailVerified}
                 className="w-full relative group overflow-hidden rounded-xl bg-indigo-600 py-3.5 px-6 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-500 shadow-xl shadow-indigo-950/60 border border-indigo-400/40 disabled:opacity-50 disabled:shadow-none cursor-pointer mt-1"
               >
                 <div className="relative z-10 flex items-center justify-center gap-2">
@@ -449,6 +681,7 @@ export default function SignUpPage() {
                   )}
                 </div>
               </motion.button>
+              </div>
             </form>
 
             {/* Footer Link */}
@@ -468,6 +701,16 @@ export default function SignUpPage() {
       </motion.div>
 
       {showSuccess && <SuccessPopup />}
+
+      <AnimatePresence>
+        {showCropper && photoPreview && (
+          <ProfileImageCropper
+            image={photoPreview}
+            onCancel={() => { setShowCropper(false); setPhotoPreview(null) }}
+            onSave={handleCropSave}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }
