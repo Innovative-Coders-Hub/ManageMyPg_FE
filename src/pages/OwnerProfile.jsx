@@ -24,7 +24,8 @@ import {
 import toast from 'react-hot-toast'
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
-import { getOwnerProfile, updateOwnerAddress, uploadOwnerProfileImage, deleteOwnerAccount } from '../api/ownerAuth'
+import { getOwnerProfile, updateOwnerAddress, uploadOwnerProfileImage } from '../api/ownerAuth'
+import { getOwnerDeletionEligibility, submitOwnerDeletionRequest, cancelOwnerDeletionRequest } from '../api/deletionRequests'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managemypg.com/managemypg'
@@ -47,6 +48,16 @@ export default function OwnerProfile({ mode = 'profile' }) {
   const [isPolicyViewOnly, setIsPolicyViewOnly] = useState(false)
   const [agreedToDelete, setAgreedToDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deletionReason, setDeletionReason] = useState('')
+  const [deletionEligibility, setDeletionEligibility] = useState(null)
+
+  useEffect(() => {
+    if (showDeleteModal && !isPolicyViewOnly) {
+      getOwnerDeletionEligibility()
+        .then((res) => setDeletionEligibility(res?.data?.data || null))
+        .catch(() => {})
+    }
+  }, [showDeleteModal, isPolicyViewOnly])
 
   const getFullImageUrl = (path) => {
     if (!path) return null
@@ -200,14 +211,22 @@ export default function OwnerProfile({ mode = 'profile' }) {
 
   async function handleDeleteAccount() {
     if (!agreedToDelete) return
+    if (deletionReason.trim().length < 10) {
+      toast.error('Please enter a reason for deletion (at least 10 characters).')
+      return
+    }
     setDeleting(true)
     try {
-      await deleteOwnerAccount()
-      toast.success('Account deleted successfully')
-      localStorage.clear()
-      window.location.href = '/manage/mypg/signin'
+      await submitOwnerDeletionRequest(deletionReason.trim())
+      toast.success('Account deletion request submitted for admin review.')
+      setShowDeleteModal(false)
+      setDeletionReason('')
+      setAgreedToDelete(false)
+      const res = await getOwnerDeletionEligibility()
+      setDeletionEligibility(res?.data?.data || null)
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to delete account')
+      toast.error(err?.response?.data?.message || 'Failed to submit deletion request')
+    } finally {
       setDeleting(false)
     }
   }
@@ -579,11 +598,70 @@ export default function OwnerProfile({ mode = 'profile' }) {
                     <p>Upon account deletion, profile photos, personal identification information, and access credentials will be permanently erased.</p>
                   </section>
                   {!isPolicyViewOnly && (
-                    <div className="p-4 bg-rose-50 rounded-xl border border-rose-100 flex items-start gap-3 mt-4 text-rose-900">
-                      <AlertTriangle className="text-rose-600 shrink-0 mt-0.5" size={18} />
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-tight">Warning: Irreversible Action</p>
-                        <p className="text-[10px] font-bold text-rose-700 mt-0.5">Deleting your account is permanent. All your data across all PGs will be permanently removed.</p>
+                    <div className="space-y-3 mt-4">
+                      {deletionEligibility?.latestRequest && (
+                        <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs space-y-1">
+                          <p className="font-black text-indigo-900 uppercase">
+                            Latest Request Status: {deletionEligibility.latestRequest.status}
+                          </p>
+                          {deletionEligibility.latestRequest.reviewRemarks && (
+                            <p className="text-indigo-800">
+                              Admin Remarks: {deletionEligibility.latestRequest.reviewRemarks}
+                            </p>
+                          )}
+                          {deletionEligibility.latestRequest.retentionNotes && (
+                            <p className="text-emerald-800">
+                              Retention Notes: {deletionEligibility.latestRequest.retentionNotes}
+                            </p>
+                          )}
+                          {['PENDING', 'UNDER_REVIEW', 'ACTION_REQUIRED'].includes(deletionEligibility.latestRequest.status) && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await cancelOwnerDeletionRequest(deletionEligibility.latestRequest.id)
+                                  toast.success('Deletion request cancelled.')
+                                  const res = await getOwnerDeletionEligibility()
+                                  setDeletionEligibility(res?.data?.data || null)
+                                } catch (err) {
+                                  toast.error(err?.response?.data?.message || 'Failed to cancel request')
+                                }
+                              }}
+                              className="mt-2 px-3 py-1.5 rounded-lg bg-white border border-indigo-300 text-indigo-700 text-[10px] font-black uppercase tracking-wider hover:bg-indigo-100"
+                            >
+                              Cancel Active Request
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {deletionEligibility && !deletionEligibility.canRequest ? (
+                        <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-bold">
+                          {deletionEligibility.blockingReasons?.join(' ')}
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
+                            Reason for Account Deletion (Required, min 10 chars)
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={deletionReason}
+                            onChange={(e) => setDeletionReason(e.target.value)}
+                            placeholder="Please explain why you want to delete your owner account..."
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                          />
+                        </div>
+                      )}
+
+                      <div className="p-4 bg-rose-50 rounded-xl border border-rose-100 flex items-start gap-3 text-rose-900">
+                        <AlertTriangle className="text-rose-600 shrink-0 mt-0.5" size={18} />
+                        <div>
+                          <p className="text-xs font-black uppercase tracking-tight">Admin Review Required</p>
+                          <p className="text-[10px] font-bold text-rose-700 mt-0.5">
+                            Your request will be reviewed by an administrator. You will be notified via email and mobile push once approved or rejected.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -614,12 +692,17 @@ export default function OwnerProfile({ mode = 'profile' }) {
                   </button>
                   {!isPolicyViewOnly && (
                     <button
-                      disabled={!agreedToDelete || deleting}
+                      disabled={
+                        !agreedToDelete ||
+                        deleting ||
+                        deletionReason.trim().length < 10 ||
+                        (deletionEligibility && !deletionEligibility.canRequest)
+                      }
                       onClick={handleDeleteAccount}
                       className="flex-[1.5] bg-rose-600 text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md hover:bg-rose-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {deleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
-                      {deleting ? 'Deleting Account...' : 'Confirm Permanent Deletion'}
+                      {deleting ? 'Submitting Request...' : 'Submit Deletion Request'}
                     </button>
                   )}
                 </div>

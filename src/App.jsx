@@ -20,6 +20,9 @@ const AdminLogin = lazy(() => import('./pages/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const AdminOwnersList = lazy(() => import('./pages/AdminOwnersList'))
 const AdminOwnerDetails = lazy(() => import('./pages/AdminOwnerDetails'))
+const AdminDeletionRequests = lazy(() => import('./pages/AdminDeletionRequests'))
+const TenantDeletionRequests = lazy(() => import('./pages/TenantDeletionRequests'))
+const AccountDeletionPolicy = lazy(() => import('./pages/AccountDeletionPolicy'))
 const AdminHeader = lazy(() => import('./components/AdminHeader'))
 const Home = lazy(() => import('./pages/Home'))
 const MyPgs = lazy(() => import('./pages/MyPgs'))
@@ -246,6 +249,9 @@ const hideSidebar =
               <Route path="/admin/owners" element={<RequireAdmin><AdminOwnersList /></RequireAdmin>} />
               <Route path="/admin/owner-details" element={<RequireAdmin><AdminOwnerDetails /></RequireAdmin>} />
               <Route path="/admin/owner/:id" element={<RequireAdmin><AdminOwnerDetails /></RequireAdmin>} />
+              <Route path="/admin/deletion-requests" element={<RequireAdmin><AdminDeletionRequests /></RequireAdmin>} />
+              <Route path="/tenant-deletion-requests" element={<RequireOwner><TenantDeletionRequests /></RequireOwner>} />
+              <Route path="/account-deletion" element={<AccountDeletionPolicy />} />
               <Route path="/home" element={<RequireOwner><Home /></RequireOwner>} />
               <Route path="/my-pgs" element={<RequireOwner><MyPgs /></RequireOwner>} />
               <Route path="/pg-details" element={<RequireOwner><PgDetail /></RequireOwner>} />

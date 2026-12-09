@@ -26,6 +26,7 @@ import {
   dueStatus
 } from "../components/utills/billingUtils"
 import { numberToWords } from '../components/utills/numberUtils'
+import { formatRoomName } from '../components/utills/stringUtils'
 import { printRentReceipt } from '../components/PrintRentReceipt'
 import QuickAssignModal from '../components/models/QuickAssignModal'
 import TenantModal from '../components/models/TenantModal'
@@ -392,7 +393,7 @@ export default function BedDetail() {
     <div className="min-h-screen bg-[#F8FAFC] pb-24">
       <SEO
         title={`Bed ${bed.bedName} | ${bed.roomName}`}
-        description={`Details for Bed ${bed.bedName} in Room ${bed.roomName} at ${bed.pgName || 'ManageMyPg'}. View resident info, payment history, and bed status.`}
+        description={`Details for Bed ${bed.bedName} in ${formatRoomName(bed.roomName)} at ${bed.pgName || 'ManageMyPg'}. View resident info, payment history, and bed status.`}
         canonical={`/bed/${bedId}`}
       />
 
@@ -432,7 +433,7 @@ export default function BedDetail() {
                   Bed {bed.bedName} <span className="text-slate-400 font-bold text-base md:text-lg">({bed.roomName})</span>
                 </h1>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate mt-0.5">
-                  {bed.floorName} • Room {bed.roomName} • Space {bed.bedName}
+                  {bed.floorName} • {formatRoomName(bed.roomName)} • Space {bed.bedName}
                 </p>
               </div>
             </div>
@@ -746,7 +747,7 @@ export default function BedDetail() {
                                             },
                                             pg: pgInfo,
                                             owner: ownerInfo,
-                                            tenant: { name: current.name, mobile: current.mobileNumber },
+                                            tenant: { name: current.name, mobile: current.mobileNumber, dateOfJoining: current.dateOfJoining },
                                             bed: { roomName: bed.roomName, bedName: bed.bedName },
                                             billing: {
                                               period: { from: p.from, to: p.to },
@@ -853,14 +854,15 @@ export default function BedDetail() {
               pending: payload.pending,
               modeOfPayment: payload.modeOfPayment,
               paidDate: payload.paidDate,
-              remarks: payload.remarks
+              remarks: payload.remarks,
+              referralCode: payload.referralCode || null
             }
             await markRentAsPaid(current.id, requestBody)
             setPaymentModalOpen(false)
             toast.success('Payment recorded successfully!')
             fetchBed(true)
           } catch (err) {
-            toast.error('Failed to record payment')
+            toast.error(err?.response?.data?.message || 'Failed to record payment')
           }
         }}
       />

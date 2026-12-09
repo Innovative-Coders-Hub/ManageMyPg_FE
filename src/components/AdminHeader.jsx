@@ -28,6 +28,7 @@ export default function AdminHeader() {
 
   const isDashboard = pathname === '/admin/dashboard'
   const isOwners = pathname.startsWith('/admin/owner')
+  const isDeletionRequests = pathname.startsWith('/admin/deletion-requests')
 
   async function signOut() {
     try {
@@ -43,6 +44,7 @@ export default function AdminHeader() {
   const navItems = [
     { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard, active: isDashboard },
     { label: 'All Owners', to: '/admin/owners', icon: Users, active: isOwners },
+    { label: 'Deletion Requests', to: '/admin/deletion-requests', icon: ShieldCheck, active: isDeletionRequests },
   ]
 
   return (

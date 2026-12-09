@@ -1,29 +1,40 @@
 /**
  * Automatically resizes and compresses an image file on the client side before upload.
- * Reduces large 5MB-25MB photos to ~100KB-400KB JPEGs.
- * Sanitizes and truncates file names to short clean identifiers to prevent backend filename path length errors.
- *
- * @param {File|Blob} file - Original File or Blob object
- * @param {Object} options - Compression options
- * @param {number} [options.maxWidth=1200] - Max width in pixels
- * @param {number} [options.maxHeight=1200] - Max height in pixels
- * @param {number} [options.quality=0.75] - JPEG compression quality (0.1 to 1.0)
- * @param {string} [options.outputType='image/jpeg'] - Output MIME type
- * @param {string} [options.fileName] - Custom short file name (e.g., 'promo_banner.jpg')
- * @returns {Promise<File|Blob>} Compressed File or Blob object
+ * Iteratively reduces quality and dimensions so the output stays under maxSizeKB (default 800 KB,
+ * safely below the backend's 1 MB multipart file limit).
  */
+export const MAX_UPLOAD_SIZE_BYTES = 1024 * 1024 // 1 MB backend limit
+export const MAX_UPLOAD_SIZE_LABEL = '1 MB'
+
+function buildCleanFilename(file, fileName) {
+  if (fileName) return fileName
+  const baseName = file?.name
+    ? file.name.replace(/\.[^/.]+$/, '').substring(0, 15).replace(/[^a-zA-Z0-9_-]/g, '_')
+    : 'image'
+  return `${baseName || 'image'}.jpg`
+}
+
+function canvasToBlob(canvas, outputType, quality) {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), outputType, quality)
+  })
+}
+
 export async function compressImage(file, options = {}) {
   if (!file || !file.type || !file.type.startsWith('image/')) {
-    return file // Return unchanged if not an image
+    return file
   }
 
   const {
     maxWidth = 1200,
     maxHeight = 1200,
     quality = 0.75,
+    maxSizeKB = 800,
     outputType = 'image/jpeg',
     fileName = null
   } = options
+
+  const maxBytes = maxSizeKB * 1024
 
   return new Promise((resolve) => {
     const reader = new FileReader()
@@ -31,20 +42,15 @@ export async function compressImage(file, options = {}) {
     reader.onload = (e) => {
       const img = new Image()
 
-      img.onload = () => {
+      img.onload = async () => {
         let { width, height } = img
 
-        // If image is already smaller than max bounds and under 400KB, sanitize filename and return
-        if (width <= maxWidth && height <= maxHeight && file.size && file.size < 400 * 1024) {
-          const cleanName = fileName || (file.name
-            ? file.name.replace(/\.[^/.]+$/, "").substring(0, 15).replace(/[^a-zA-Z0-9_-]/g, "_") + ".jpg"
-            : "image.jpg")
-          const renamedFile = new File([file], cleanName, { type: file.type, lastModified: Date.now() })
-          resolve(renamedFile)
+        if (width <= maxWidth && height <= maxHeight && file.size && file.size <= Math.min(400 * 1024, maxBytes)) {
+          const cleanName = buildCleanFilename(file, fileName)
+          resolve(new File([file], cleanName, { type: file.type, lastModified: Date.now() }))
           return
         }
 
-        // Calculate aspect ratio preserving dimensions
         if (width > maxWidth || height > maxHeight) {
           if (width / height > maxWidth / maxHeight) {
             height = Math.round((height * maxWidth) / width)
@@ -55,38 +61,41 @@ export async function compressImage(file, options = {}) {
           }
         }
 
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
+        let currentWidth = width
+        let currentHeight = height
+        let bestBlob = null
 
-        const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, width, height)
+        // Step down quality, then scale down dimensions if still larger than maxBytes
+        for (let scalePass = 0; scalePass < 3; scalePass++) {
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.max(1, currentWidth)
+          canvas.height = Math.max(1, currentHeight)
+          const ctx = canvas.getContext('2d')
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              resolve(file)
-              return
+          const qualities = [quality, Math.min(quality, 0.6), 0.45, 0.3]
+          for (const q of qualities) {
+            const blob = await canvasToBlob(canvas, outputType, q)
+            if (blob) {
+              bestBlob = blob
+              if (blob.size <= maxBytes) {
+                const cleanName = buildCleanFilename(file, fileName)
+                resolve(new File([blob], cleanName, { type: outputType, lastModified: Date.now() }))
+                return
+              }
             }
+          }
 
-            // Create a short, clean, safe filename (e.g. promo_banner.jpg or category_banner.jpg)
-            let cleanName = fileName
-            if (!cleanName) {
-              const baseName = file.name
-                ? file.name.replace(/\.[^/.]+$/, "").substring(0, 15).replace(/[^a-zA-Z0-9_-]/g, "_")
-                : "image"
-              cleanName = `${baseName || 'image'}.jpg`
-            }
+          currentWidth = Math.round(currentWidth * 0.75)
+          currentHeight = Math.round(currentHeight * 0.75)
+        }
 
-            const compressedFile = new File([blob], cleanName, {
-              type: outputType,
-              lastModified: Date.now()
-            })
-            resolve(compressedFile)
-          },
-          outputType,
-          quality
-        )
+        if (bestBlob) {
+          const cleanName = buildCleanFilename(file, fileName)
+          resolve(new File([bestBlob], cleanName, { type: outputType, lastModified: Date.now() }))
+        } else {
+          resolve(file)
+        }
       }
 
       img.onerror = () => resolve(file)
@@ -96,4 +105,28 @@ export async function compressImage(file, options = {}) {
     reader.onerror = () => resolve(file)
     reader.readAsDataURL(file)
   })
+}
+
+export async function prepareUploadFile(file, { allowPdf = false, maxSizeBytes = MAX_UPLOAD_SIZE_BYTES, compressOptions = {} } = {}) {
+  if (!file) return null
+
+  const isImage = Boolean(file.type && file.type.startsWith('image/'))
+  const isPdf = file.type === 'application/pdf' || file.name?.toLowerCase().endsWith('.pdf')
+
+  if (isImage) {
+    const compressed = await compressImage(file, { maxSizeKB: 800, ...compressOptions })
+    if (compressed.size > maxSizeBytes) {
+      throw new Error(`Compressed image still exceeds ${MAX_UPLOAD_SIZE_LABEL}. Please choose a smaller image.`)
+    }
+    return compressed
+  }
+
+  if (allowPdf && isPdf) {
+    if (file.size > maxSizeBytes) {
+      throw new Error(`PDF exceeds maximum accepted size of ${MAX_UPLOAD_SIZE_LABEL}. Please upload a smaller PDF or an image.`)
+    }
+    return file
+  }
+
+  throw new Error(allowPdf ? 'Unsupported file format. Accepted: JPG, PNG, PDF.' : 'Unsupported file format. Accepted: JPG, PNG.')
 }

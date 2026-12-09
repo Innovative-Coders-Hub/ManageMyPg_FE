@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import SEO from '../components/SEO'
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
+import { getFullImageUrl } from '../api/api'
 import {
   getOwnerComplaints,
   updateComplaintStatus,
@@ -31,7 +32,8 @@ import {
   ChevronRight,
   Loader2,
   ShieldCheck,
-  FileText
+  FileText,
+  Image as ImageIcon
 } from 'lucide-react'
 
 /* =====================================================
@@ -577,6 +579,32 @@ export default function OwnerComplaints() {
                       <StatusBadge status={selectedComplaint.status} />
                     </div>
                     <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">{selectedComplaint.title}</h4>
+                    {selectedComplaint.description && (
+                      <p className="text-xs font-medium text-slate-600 leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        {selectedComplaint.description}
+                      </p>
+                    )}
+
+                    {selectedComplaint.complaintImageUrl && (
+                      <div className="space-y-1.5 pt-1">
+                        <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                          <ImageIcon size={12} /> Attached Issue Photo
+                        </span>
+                        <a
+                          href={getFullImageUrl(selectedComplaint.complaintImageUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-indigo-300 transition-colors p-1.5"
+                          title="Click to view full image"
+                        >
+                          <img
+                            src={getFullImageUrl(selectedComplaint.complaintImageUrl)}
+                            alt={selectedComplaint.title}
+                            className="max-h-56 w-full object-contain rounded-lg"
+                          />
+                        </a>
+                      </div>
+                    )}
                     
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs font-bold text-slate-900">
                       <div>

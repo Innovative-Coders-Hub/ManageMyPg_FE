@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageHeader from '../components/PageHeader'
 import SEO from '../components/SEO'
+import { formatRoomName } from '../components/utills/stringUtils'
 import {
   createFloor,
   getFloorsByPg,
@@ -129,7 +130,7 @@ const RoomCard = React.memo(React.forwardRef(({ room, onAddBed, onDeleteBed, onT
         <div>
           <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
             <DoorOpen size={16} className="text-indigo-600 shrink-0" />
-            Room {room.number}
+            {formatRoomName(room.number)}
           </h4>
           <div className="flex gap-1.5 mt-2">
             <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${room.ac ? 'bg-indigo-50 text-indigo-600 border-indigo-100' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
@@ -1084,7 +1085,7 @@ export default function PgDetail() {
                       </div>
                       <div className="flex-1 p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
                         <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Room Unit</span>
-                        <span className="text-xs font-black text-indigo-600 uppercase">Room {showAddBed.roomNumber}</span>
+                        <span className="text-xs font-black text-indigo-600 uppercase">{formatRoomName(showAddBed.roomNumber)}</span>
                       </div>
                     </div>
                   </div>
@@ -1345,7 +1346,7 @@ export default function PgDetail() {
                       <span>Current Asset Location</span>
                     </div>
                     <div className="text-xs font-black text-slate-900 uppercase tracking-tight">
-                      Bed {transferBedTarget.bedName} • {transferBedTarget.floorNumber} • Room {transferBedTarget.roomNumber}
+                      Bed {transferBedTarget.bedName} • {transferBedTarget.floorNumber} • {formatRoomName(transferBedTarget.roomNumber)}
                     </div>
                   </div>
 
@@ -1379,7 +1380,7 @@ export default function PgDetail() {
                           value={transferForm.targetRoomId || ''}
                           options={(pg.floors.find(f => f.id === transferForm.targetFloorId)?.rooms || []).map(r => ({
                             id: r.id,
-                            label: `ROOM ${String(r.number).toUpperCase()}`
+                            label: formatRoomName(r.number).toUpperCase()
                           }))}
                           onChange={(roomId) => {
                             setTransferForm(prev => ({ ...prev, targetRoomId: roomId }));

@@ -1,5 +1,6 @@
 
 import api from './api'
+import { compressImage, prepareUploadFile } from '../components/utills/imageCompressor'
 
 // ---------- AUTH ----------
 export const registerOwner = async (payload) => {
@@ -139,6 +140,28 @@ export async function uploadTenantProfileImage(file) {
   return res.data
 }
 
+export async function uploadTenantKycDocuments({ photo, aadhaar }) {
+  const formData = new FormData()
+  if (photo) {
+    const preparedPhoto = await prepareUploadFile(photo, {
+      allowPdf: false,
+      compressOptions: { maxWidth: 1000, maxHeight: 1000, maxSizeKB: 800 }
+    })
+    formData.append('photo', preparedPhoto)
+  }
+  if (aadhaar) {
+    const preparedAadhaar = await prepareUploadFile(aadhaar, {
+      allowPdf: true,
+      compressOptions: { maxWidth: 1400, maxHeight: 1400, maxSizeKB: 800 }
+    })
+    formData.append('aadhaar', preparedAadhaar)
+  }
+  const res = await api.post('/mmp/tenants/documents/kyc', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return res.data
+}
+
 // ---------- PG ----------
 
 export async function createPg(body) {
@@ -240,6 +263,28 @@ export async function getUnassignedTenants(pgId) {
   return res.data
 }
 
+export async function downloadBulkTenantTemplate(pgId) {
+  if (!pgId) {
+    throw new Error('pgId is required to download bulk tenant template')
+  }
+  const res = await api.get(`/mmp/tenants/pg/${pgId}/bulk-template`, {
+    responseType: 'blob'
+  })
+  return res.data
+}
+
+export async function bulkUploadTenants(pgId, file) {
+  if (!pgId) {
+    throw new Error('pgId is required to upload tenants')
+  }
+  const formData = new FormData()
+  formData.append('file', file)
+  const res = await api.post(`/mmp/tenants/pg/${pgId}/bulk-upload`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return res.data
+}
+
 export async function assignTenantToBed(bedId, tenantId) {
   let actualBedId = bedId
   let actualTenantId = tenantId
@@ -306,16 +351,32 @@ export async function getTenantComplaints(page = 0, size = 5) {
 }
 
 /**
- * Create complaint (JSON only)
+ * Create complaint (JSON or multipart/form-data when optional image is attached)
  */
 export async function createComplaint(payload) {
-  const res = await api.post('/mmp/complaints', {
+  const requestBody = {
     pgId: payload.pgId,
     title: payload.title,
     description: payload.description || null,
     category: payload.category,
     complaintImageUrl: payload.complaintImageUrl || null
-  })
+  }
+
+  if (payload.image) {
+    const preparedImage = await prepareUploadFile(payload.image, {
+      allowPdf: false,
+      compressOptions: { maxWidth: 1400, maxHeight: 1400, maxSizeKB: 800 }
+    })
+    const formData = new FormData()
+    formData.append('request', JSON.stringify(requestBody))
+    formData.append('image', preparedImage)
+    const res = await api.post('/mmp/complaints', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    return res.data
+  }
+
+  const res = await api.post('/mmp/complaints', requestBody)
   return res.data
 }
 

@@ -17,13 +17,18 @@ import {
   User,
   Calendar,
   MoreVertical,
-  Activity
+  Activity,
+  Image as ImageIcon,
+  Upload
 } from 'lucide-react'
 import CustomDropdown from './CustomDropdown'
 import {
   getTenantComplaints,
   createComplaint
 } from '../api/ownerAuth'
+import { getFullImageUrl } from '../api/api'
+import { MAX_UPLOAD_SIZE_LABEL } from './utills/imageCompressor'
+import toast from 'react-hot-toast'
 
 const COMPLAINT_CATEGORIES = [
   'ELECTRICAL',
@@ -58,6 +63,8 @@ export default function TenantComplaints({ pgId }) {
     description: '',
     category: ''
   })
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(null)
 
   useEffect(() => {
     fetchComplaints(page)
@@ -79,6 +86,24 @@ export default function TenantComplaints({ pgId }) {
     setForm(prev => ({ ...prev, [name]: value }))
   }
 
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0] || null
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file (JPG, PNG).')
+      e.target.value = ''
+      return
+    }
+    setImageFile(file)
+    setImagePreview(URL.createObjectURL(file))
+  }
+
+  const clearImage = () => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview)
+    setImageFile(null)
+    setImagePreview(null)
+  }
+
   const submit = async () => {
     if (!form.title || !form.category) {
       return
@@ -91,12 +116,17 @@ export default function TenantComplaints({ pgId }) {
         title: form.title,
         description: form.description || null,
         category: form.category,
-        complaintImageUrl: null
+        complaintImageUrl: null,
+        image: imageFile
       })
 
       setComplaints(prev => [created, ...prev])
       setForm({ title: '', description: '', category: '' })
+      clearImage()
       setShowForm(false)
+      toast.success('Support request submitted')
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to submit request')
     } finally {
       setSubmitting(false)
     }
@@ -172,6 +202,31 @@ export default function TenantComplaints({ pgId }) {
                     onChange={onChange}
                     className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition-all placeholder:text-slate-400 resize-none"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                    Attach Photo (Optional)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer transition-colors">
+                      <Upload size={14} />
+                      <span>{imageFile ? 'Change Image' : 'Upload Image'}</span>
+                      <input type="file" hidden accept="image/*" onChange={handleImageChange} />
+                    </label>
+                    {imagePreview && (
+                      <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1.5 pr-2.5">
+                        <img src={imagePreview} alt="Preview" className="h-10 w-10 rounded-lg object-cover" />
+                        <span className="text-[11px] font-semibold text-slate-600 max-w-[140px] truncate">{imageFile?.name}</span>
+                        <button type="button" onClick={clearImage} className="text-slate-400 hover:text-rose-600 cursor-pointer">
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[10.5px] font-medium text-slate-400 ml-1">
+                    Accepted: JPG, PNG • Max {MAX_UPLOAD_SIZE_LABEL} (large images are auto-compressed)
+                  </p>
                 </div>
 
                 <div className="flex justify-end">
@@ -366,6 +421,27 @@ export default function TenantComplaints({ pgId }) {
                     "{selectedComplaint.description || 'No additional details provided for this request.'}"
                   </div>
                 </div>
+
+                {selectedComplaint.complaintImageUrl && (
+                  <div className="space-y-2">
+                    <h4 className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                      <ImageIcon size={13} />
+                      Attached Image
+                    </h4>
+                    <a
+                      href={getFullImageUrl(selectedComplaint.complaintImageUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block bg-white border border-slate-200/80 rounded-xl p-2 hover:border-indigo-300 transition-colors"
+                    >
+                      <img
+                        src={getFullImageUrl(selectedComplaint.complaintImageUrl)}
+                        alt={selectedComplaint.title}
+                        className="max-h-56 w-full object-contain rounded-lg"
+                      />
+                    </a>
+                  </div>
+                )}
 
                 {selectedComplaint.resolutionNotes && (
                   <div className="space-y-2">

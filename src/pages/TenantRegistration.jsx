@@ -130,6 +130,7 @@ export default function TenantRegistration() {
     vehicleNumber: '',
     parentNumber: '',
     workCompany: '',
+    referredByMobile: '',
     dateOfBirth: '',
     bloodGroup: '',
     monthlyRent: '',
@@ -288,6 +289,9 @@ export default function TenantRegistration() {
     if (!form.dateOfBirth) e.dateOfBirth = 'Required'
     if (!form.qualification) e.qualification = 'Required'
     if (!form.parentNumber) e.parentNumber = 'Required'
+    if (form.referredByMobile && !/^[6-9]\d{9}$/.test(form.referredByMobile)) {
+      e.referredByMobile = 'Enter valid 10-digit mobile'
+    }
     if (!form.workCompany) e.workCompany = 'Required'
     if (!form.dateOfJoining) e.dateOfJoining = 'Required'
     if (!form.joiningType) e.joiningType = 'Required'
@@ -528,6 +532,7 @@ export default function TenantRegistration() {
                     <InputField label="Mobile Number" icon={Phone} numeric maxLength={10} value={form.mobileNumber} onChange={v => updateField('mobileNumber', v)} error={errors.mobileNumber} placeholder="9876543210" />
                     <InputField label="Password" icon={ShieldCheck} type="password" value={form.password} onChange={v => updateField('password', v)} error={errors.password} placeholder="Create a password" />
                     <InputField label="Emergency Contact" icon={Phone} numeric maxLength={10} value={form.parentNumber} onChange={v => updateField('parentNumber', v)} error={errors.parentNumber} placeholder="Emergency contact no." />
+                    <InputField label="Referred By (Mobile - Optional)" icon={Users} numeric maxLength={10} value={form.referredByMobile} onChange={v => updateField('referredByMobile', v)} error={errors.referredByMobile} placeholder="Referrer mobile no." />
                     <InputField label="Aadhaar ID" icon={Fingerprint} numeric maxLength={12} value={form.aadhaarNumber} onChange={v => updateField('aadhaarNumber', v)} error={errors.aadhaarNumber} placeholder="12-digit number" />
                     <InputField label="Son/Daughter Of" icon={User} value={form.sonOf} onChange={v => updateField('sonOf', v)} error={errors.sonOf} placeholder="Parent/Guardian Name" />
                     <InputField label="Work/Company" icon={Briefcase} value={form.workCompany} onChange={v => updateField('workCompany', v)} error={errors.workCompany} placeholder="Employer name" />

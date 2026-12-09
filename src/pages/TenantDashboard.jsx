@@ -33,14 +33,19 @@ import {
   Sparkles,
   Percent,
   Copy,
-  Check
+  Check,
+  Upload,
+  Lock,
+  Eye
 } from 'lucide-react'
-import { getTenantDetails, ownerLogout, uploadTenantProfileImage } from '../api/ownerAuth'
+import { getTenantDetails, ownerLogout, uploadTenantProfileImage, uploadTenantKycDocuments } from '../api/ownerAuth'
+import { getTenantDeletionEligibility, submitTenantDeletionRequest, cancelTenantDeletionRequest } from '../api/deletionRequests'
 import { getActivePromotionsForPg } from '../api/promotions'
 import { getFullImageUrl } from '../api/api'
 import TenantComplaints from '../components/TenantComplaints'
 import TenantHeader from '../components/TenantHeader'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
+import { MAX_UPLOAD_SIZE_BYTES, MAX_UPLOAD_SIZE_LABEL } from '../components/utills/imageCompressor'
 
 /* =======================
    Animation Variants
@@ -104,6 +109,11 @@ export default function TenantDashboard() {
   const [error, setError] = useState(null)
   const [rawImage, setRawImage] = useState(null)
   const [showViewModal, setShowViewModal] = useState(false)
+  const [kycModalOpen, setKycModalOpen] = useState(false)
+  const [kycPhotoFile, setKycPhotoFile] = useState(null)
+  const [kycAadhaarFile, setKycAadhaarFile] = useState(null)
+  const [kycUploading, setKycUploading] = useState(false)
+  const [previewDoc, setPreviewDoc] = useState(null)
   const [activePromotions, setActivePromotions] = useState([])
   const [copiedCodeId, setCopiedCodeId] = useState(null)
   const navigate = useNavigate()
@@ -138,7 +148,18 @@ export default function TenantDashboard() {
           throw new Error('Tenant ID not found')
         }
         const data = await getTenantDetails(tenantId)
-        setTenant(data.tenantDetails || data)
+        const loaded = data.tenantDetails || data
+        setTenant(loaded)
+        const loadedHasPhoto = Boolean(
+          loaded?.profileImageUrl ||
+          loaded?.documents?.some(d => String(d.type).toUpperCase() === 'PHOTO')
+        )
+        const loadedHasAadhaar = Boolean(
+          loaded?.documents?.some(d => String(d.type).toUpperCase() === 'AADHAAR')
+        )
+        if (!loadedHasPhoto || !loadedHasAadhaar) {
+          setKycModalOpen(true)
+        }
       } catch (e) {
         console.error(e)
         setError('Failed to load dashboard. Please sign in again.')
@@ -148,6 +169,42 @@ export default function TenantDashboard() {
     }
     fetchTenant()
   }, [])
+
+  const [deletionModalOpen, setDeletionModalOpen] = useState(false)
+  const [deletionEligibility, setDeletionEligibility] = useState(null)
+  const [deletionReason, setDeletionReason] = useState('')
+  const [agreedTenantDelete, setAgreedTenantDelete] = useState(false)
+  const [submittingDeletion, setSubmittingDeletion] = useState(false)
+
+  const refreshDeletionEligibility = async () => {
+    try {
+      const res = await getTenantDeletionEligibility()
+      setDeletionEligibility(res?.data?.data || null)
+    } catch {
+      // non-fatal
+    }
+  }
+
+  const handleTenantDeletionSubmit = async () => {
+    if (!agreedTenantDelete) return
+    if (deletionReason.trim().length < 10) {
+      toast.error('Please enter a reason (at least 10 characters).')
+      return
+    }
+    setSubmittingDeletion(true)
+    try {
+      await submitTenantDeletionRequest(deletionReason.trim())
+      toast.success('Deletion request submitted for PG owner review.')
+      setDeletionModalOpen(false)
+      setDeletionReason('')
+      setAgreedTenantDelete(false)
+      refreshDeletionEligibility()
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to submit deletion request')
+    } finally {
+      setSubmittingDeletion(false)
+    }
+  }
 
   const handleLogout = async () => {
     try {
@@ -191,6 +248,47 @@ export default function TenantDashboard() {
 
   const rents = useMemo(() => tenant?.rentResponse || [], [tenant])
   const address = useMemo(() => tenant?.address || {}, [tenant])
+
+  const hasPhoto = useMemo(() => Boolean(
+    tenant?.profileImageUrl ||
+    tenant?.documents?.some(d => String(d.type).toUpperCase() === 'PHOTO')
+  ), [tenant])
+
+  const hasAadhaar = useMemo(() => Boolean(
+    tenant?.documents?.some(d => String(d.type).toUpperCase() === 'AADHAAR')
+  ), [tenant])
+
+  const missingKycDocs = !hasPhoto || !hasAadhaar
+
+  const handleKycSubmit = async (e) => {
+    e.preventDefault()
+    if ((!hasPhoto && !kycPhotoFile) && (!hasAadhaar && !kycAadhaarFile)) {
+      toast.error('Please select at least one missing document to upload.')
+      return
+    }
+    try {
+      setKycUploading(true)
+      const updated = await uploadTenantKycDocuments({
+        photo: !hasPhoto ? kycPhotoFile : null,
+        aadhaar: !hasAadhaar ? kycAadhaarFile : null
+      })
+      setTenant(updated)
+      setKycPhotoFile(null)
+      setKycAadhaarFile(null)
+      toast.success('KYC documents uploaded successfully!')
+      const stillMissing = !(
+        (updated?.profileImageUrl || updated?.documents?.some(d => String(d.type).toUpperCase() === 'PHOTO')) &&
+        updated?.documents?.some(d => String(d.type).toUpperCase() === 'AADHAAR')
+      )
+      if (!stillMissing) {
+        setKycModalOpen(false)
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to upload KYC documents.')
+    } finally {
+      setKycUploading(false)
+    }
+  }
 
   const stats = useMemo(() => {
     if (!tenant) return {}
@@ -287,10 +385,12 @@ export default function TenantDashboard() {
                       {tenant.name?.charAt(0) || 'T'}
                     </div>
                   </div>
-                  <label className="absolute -bottom-1 -right-1 bg-indigo-600 text-white p-1.5 rounded-lg cursor-pointer shadow-md hover:bg-indigo-500 transition-colors" title="Change Photo">
-                    <Camera size={12} />
-                    <input type="file" hidden accept="image/*" onChange={handleImageChange} />
-                  </label>
+                  {!hasPhoto && (
+                    <label className="absolute -bottom-1 -right-1 bg-indigo-600 text-white p-1.5 rounded-lg cursor-pointer shadow-md hover:bg-indigo-500 transition-colors" title="Upload Photo">
+                      <Camera size={12} />
+                      <input type="file" hidden accept="image/*" onChange={handleImageChange} />
+                    </label>
+                  )}
                 </div>
 
                 <div className="min-w-0">
@@ -521,6 +621,44 @@ export default function TenantDashboard() {
             />
           </div>
 
+          {missingKycDocs && (
+            <motion.div
+              variants={itemVariants}
+              className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3.5">
+                <div className="h-11 w-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <AlertCircle size={22} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 text-[9px] font-black uppercase tracking-widest">
+                      Priority Action Required
+                    </span>
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                      Complete Your KYC Document Upload
+                    </h3>
+                  </div>
+                  <p className="text-xs font-semibold text-slate-700 mt-1">
+                    Missing:{' '}
+                    <span className="font-black text-amber-900">
+                      {[!hasPhoto && 'Profile Photo', !hasAadhaar && 'Aadhaar Photo'].filter(Boolean).join(' & ')}
+                    </span>
+                    . Please upload on priority. Once submitted, documents are locked and cannot be edited.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKycModalOpen(true)}
+                className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-black uppercase tracking-wider hover:bg-amber-700 transition-all shadow-sm cursor-pointer"
+              >
+                <Upload size={15} />
+                Upload Now
+              </button>
+            </motion.div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
             {/* Left Column: Profile & Stay */}
@@ -583,32 +721,167 @@ export default function TenantDashboard() {
                 </div>
               </motion.div>
 
+              {/* Account Deletion Card */}
+              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-rose-200/80 shadow-xs p-5 space-y-3">
+                <h3 className="font-black text-rose-700 uppercase tracking-tight text-xs flex items-center gap-2">
+                  <AlertCircle size={16} className="text-rose-600" />
+                  Account Deletion
+                </h3>
+                <p className="text-[11px] font-medium text-slate-600 leading-relaxed">
+                  Vacated tenants with zero pending dues can request account deletion. Your PG owner will review and approve/reject the request.
+                </p>
+                {deletionEligibility?.latestRequest && (
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
+                    <span className="font-black text-slate-800">Status: {deletionEligibility.latestRequest.status}</span>
+                    {deletionEligibility.latestRequest.reviewRemarks && (
+                      <p className="text-slate-600 mt-0.5">Remarks: {deletionEligibility.latestRequest.reviewRemarks}</p>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    refreshDeletionEligibility()
+                    setDeletionModalOpen(true)
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Request Account Deletion
+                </button>
+              </motion.div>
+
               {/* Verified Documents Card */}
-              {tenant.documents && tenant.documents.length > 0 && (
-                <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
+              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
+                <div className="flex items-center justify-between">
                   <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
                     <ShieldCheck size={16} className="text-indigo-600" />
                     Uploaded ID & Documents
                   </h3>
+                  {!missingKycDocs && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black uppercase tracking-wider">
+                      <Lock size={10} /> Locked
+                    </span>
+                  )}
+                </div>
+                {tenant.documents && tenant.documents.length > 0 ? (
                   <div className="grid grid-cols-1 gap-2">
                     {tenant.documents.map(doc => (
-                      <a
+                      <button
+                        type="button"
                         key={doc.id}
-                        href={getFullImageUrl(doc.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/50 hover:border-indigo-200 transition-all border border-slate-100 group"
+                        onClick={() => setPreviewDoc(doc)}
+                        className="w-full text-left flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/50 hover:border-indigo-200 transition-all border border-slate-100 group cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
                           <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center text-slate-400 group-hover:text-indigo-600 shadow-2xs transition-colors">
                             <FileText size={16} />
                           </div>
-                          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">{doc.type}</span>
+                          <div>
+                            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">{doc.type}</span>
+                            <span className="text-[10px] font-semibold text-slate-400">Click to view</span>
+                          </div>
                         </div>
-                        <ChevronRight size={14} className="text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                      </a>
+                        <Eye size={15} className="text-slate-400 group-hover:text-indigo-600 transition-colors" />
+                      </button>
                     ))}
                   </div>
+                ) : (
+                  <p className="text-xs font-medium text-slate-500">
+                    No documents uploaded yet. Please upload your Photo and Aadhaar on priority.
+                  </p>
+                )}
+              </motion.div>
+
+              {/* Referral & Rewards Card (Only shown when referredBy or referredTenants exist) */}
+              {(tenant.referredBy || (tenant.referredTenants && tenant.referredTenants.length > 0)) && (
+                <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                  <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
+                    <Sparkles size={16} className="text-indigo-600" />
+                    Referral &amp; Rewards
+                  </h3>
+
+                  {tenant.referredBy && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">
+                        Referred By
+                      </span>
+                      <div className="text-xs font-black text-slate-900">
+                        {tenant.referredBy.name}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {tenant.referredBy.mobileNumber}
+                        {tenant.referredBy.pgName ? ` • ${tenant.referredBy.pgName}` : ''}
+                      </div>
+                    </div>
+                  )}
+
+                  {tenant.referredTenants && tenant.referredTenants.length > 0 && (
+                    <div className="space-y-2.5">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">
+                        Whom I Have Referred ({tenant.referredTenants.length})
+                      </span>
+                      <div className="space-y-2">
+                        {tenant.referredTenants.map((ref) => (
+                          <div
+                            key={ref.referredTenantId}
+                            className="rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-2"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-xs font-black text-slate-900 truncate">
+                                  {ref.referredTenantName}
+                                </div>
+                                <div className="text-[10px] font-semibold text-slate-500">
+                                  {ref.referredTenantMobile}
+                                  {ref.referredDate ? ` • Joined ${dayjs(ref.referredDate).format('DD MMM YYYY')}` : ''}
+                                </div>
+                              </div>
+                              {ref.referralCode && (
+                                <span className={`shrink-0 px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${
+                                  ref.redeemed
+                                    ? 'bg-slate-100 text-slate-500 border-slate-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}>
+                                  {ref.redeemed ? `Redeemed (${ref.redeemedMonth})` : 'Available'}
+                                </span>
+                              )}
+                            </div>
+
+                            {ref.referralCode && (
+                              <div className="flex items-center justify-between gap-2 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5">
+                                <div className="text-[10px] font-bold text-slate-600">
+                                  Code: <span className="font-black text-indigo-700">{ref.referralCode}</span>
+                                  {ref.discountValue != null && (
+                                    <span className="ml-1.5 text-emerald-700 font-black">
+                                      ({ref.discountType === 'PERCENT' ? `${ref.discountValue}%` : `₹${ref.discountValue}`} OFF)
+                                    </span>
+                                  )}
+                                  {ref.eligibleFromMonth && !ref.redeemed && (
+                                    <span className="block text-[9px] text-slate-400">
+                                      Eligible from {ref.eligibleFromMonth}
+                                    </span>
+                                  )}
+                                </div>
+                                {!ref.redeemed && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(ref.referralCode)
+                                      toast.success(`Copied ${ref.referralCode}`)
+                                    }}
+                                    className="p-1.5 rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                                    title="Copy Referral Code"
+                                  >
+                                    <Copy size={12} />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </motion.div>
               )}
 
@@ -707,6 +980,192 @@ export default function TenantDashboard() {
         />
       )}
 
+      {/* PRIORITY KYC UPLOAD MODAL */}
+      <AnimatePresence>
+        {kycModalOpen && missingKycDocs && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
+            >
+              <div className="px-6 py-4 border-b border-slate-200 bg-amber-50 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <AlertCircle size={20} className="text-amber-600" />
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                      Priority KYC Document Upload
+                    </h3>
+                    <p className="text-[11px] font-semibold text-amber-800">
+                      Once uploaded, documents are locked and cannot be edited.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !kycUploading && setKycModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-amber-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleKycSubmit} className="p-6 space-y-4">
+                <div className="rounded-2xl border border-slate-200 p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-800 uppercase">Profile Photo</span>
+                    {hasPhoto ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                        <Lock size={10} /> Uploaded
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-black text-rose-600 uppercase">Required</span>
+                    )}
+                  </div>
+                  {!hasPhoto && (
+                    <div className="space-y-1.5">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null
+                          if (file && !file.type.startsWith('image/')) {
+                            toast.error('Please select a valid image file (JPG, PNG).')
+                            e.target.value = ''
+                            setKycPhotoFile(null)
+                            return
+                          }
+                          setKycPhotoFile(file)
+                        }}
+                        className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                      />
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Accepted: JPG, PNG • Max {MAX_UPLOAD_SIZE_LABEL} (large images are auto-compressed)
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-800 uppercase">Aadhaar Photo / Card</span>
+                    {hasAadhaar ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                        <Lock size={10} /> Uploaded
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-black text-rose-600 uppercase">Required</span>
+                    )}
+                  </div>
+                  {!hasAadhaar && (
+                    <div className="space-y-1.5">
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null
+                          if (file && (file.type === 'application/pdf' || file.name?.toLowerCase().endsWith('.pdf')) && file.size > MAX_UPLOAD_SIZE_BYTES) {
+                            toast.error(`PDF exceeds ${MAX_UPLOAD_SIZE_LABEL}. Please upload a smaller PDF or an image.`)
+                            e.target.value = ''
+                            setKycAadhaarFile(null)
+                            return
+                          }
+                          setKycAadhaarFile(file)
+                        }}
+                        className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                      />
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Accepted: JPG, PNG, PDF • Max {MAX_UPLOAD_SIZE_LABEL} (images auto-compressed; PDFs must be under {MAX_UPLOAD_SIZE_LABEL})
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={kycUploading}
+                    onClick={() => setKycModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Later
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={kycUploading || (!kycPhotoFile && !kycAadhaarFile)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black uppercase tracking-wider hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    <Upload size={14} />
+                    {kycUploading ? 'Uploading...' : 'Submit Documents'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* READ-ONLY DOCUMENT PREVIEW MODAL */}
+      <AnimatePresence>
+        {previewDoc && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[115] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setPreviewDoc(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck size={18} className="text-indigo-600" />
+                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                    {previewDoc.type} Document
+                  </h3>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-black uppercase">
+                    <Lock size={10} /> View Only
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="p-6 flex flex-col items-center justify-center bg-slate-50 max-h-[75vh] overflow-auto">
+                {String(previewDoc.url || '').toLowerCase().endsWith('.pdf') ? (
+                  <iframe
+                    src={getFullImageUrl(previewDoc.url)}
+                    title={previewDoc.type}
+                    className="w-full h-[60vh] rounded-xl border border-slate-200 bg-white"
+                  />
+                ) : (
+                  <img
+                    src={getFullImageUrl(previewDoc.url)}
+                    alt={previewDoc.type}
+                    className="max-h-[60vh] rounded-xl object-contain border border-slate-200 bg-white shadow-sm"
+                  />
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* PHOTO PREVIEW MODAL */}
       <AnimatePresence>
         {showViewModal && (
@@ -758,19 +1217,21 @@ export default function TenantDashboard() {
                 </div>
 
                 <div className="grid grid-cols-1 w-full gap-2.5">
-                  <label className="flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-black text-[9.5px] uppercase tracking-widest hover:bg-indigo-700 transition-all cursor-pointer shadow-md active:scale-95">
-                    <Camera size={15} />
-                    Change Photo
-                    <input
-                      type="file"
-                      hidden
-                      accept="image/*"
-                      onChange={(e) => {
-                        setShowViewModal(false)
-                        handleImageChange(e)
-                      }}
-                    />
-                  </label>
+                  {!hasPhoto && (
+                    <label className="flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-black text-[9.5px] uppercase tracking-widest hover:bg-indigo-700 transition-all cursor-pointer shadow-md active:scale-95">
+                      <Camera size={15} />
+                      Upload Photo
+                      <input
+                        type="file"
+                        hidden
+                        accept="image/*"
+                        onChange={(e) => {
+                          setShowViewModal(false)
+                          handleImageChange(e)
+                        }}
+                      />
+                    </label>
+                  )}
                   <button
                     onClick={() => setShowViewModal(false)}
                     className="flex items-center justify-center gap-2 px-5 py-3 bg-slate-100 text-slate-600 rounded-xl font-black text-[9.5px] uppercase tracking-widest hover:bg-slate-200 transition-all cursor-pointer"
@@ -783,6 +1244,132 @@ export default function TenantDashboard() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* TENANT ACCOUNT DELETION MODAL */}
+      {deletionModalOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm"
+            onClick={() => !submittingDeletion && setDeletionModalOpen(false)}
+          />
+          <div className="relative z-10 max-w-lg w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
+              <h3 className="text-sm font-black text-rose-900 uppercase tracking-tight">
+                Tenant Account Deletion Policy &amp; Request
+              </h3>
+              <button
+                type="button"
+                disabled={submittingDeletion}
+                onClick={() => setDeletionModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto text-xs text-slate-700">
+              <div className="space-y-1.5">
+                <p className="font-black text-slate-900 uppercase tracking-wider text-[11px]">Eligibility Circumstances</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>You must have vacated the PG and have no active bed assignment.</li>
+                  <li>All pending rent/dues must be cleared (₹0 pending balance).</li>
+                  <li>Your request requires review and approval from the PG Owner.</li>
+                </ul>
+              </div>
+              <div className="space-y-1">
+                <p className="font-black text-slate-900 uppercase tracking-wider text-[11px]">Data Handling</p>
+                <p>
+                  Upon approval, your login access, push tokens, profile photo, and KYC documents are removed. Rent and bed history are retained for legal/accounting compliance.
+                </p>
+              </div>
+
+              {deletionEligibility?.latestRequest && (
+                <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1">
+                  <p className="font-black text-indigo-900 uppercase">
+                    Latest Request: {deletionEligibility.latestRequest.status}
+                  </p>
+                  {deletionEligibility.latestRequest.reviewRemarks && (
+                    <p className="text-indigo-800">Owner Remarks: {deletionEligibility.latestRequest.reviewRemarks}</p>
+                  )}
+                  {deletionEligibility.latestRequest.retentionNotes && (
+                    <p className="text-emerald-800">Retention Notes: {deletionEligibility.latestRequest.retentionNotes}</p>
+                  )}
+                  {['PENDING', 'UNDER_REVIEW', 'ACTION_REQUIRED'].includes(deletionEligibility.latestRequest.status) && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await cancelTenantDeletionRequest(deletionEligibility.latestRequest.id)
+                          toast.success('Deletion request cancelled.')
+                          refreshDeletionEligibility()
+                        } catch (err) {
+                          toast.error(err?.response?.data?.message || 'Failed to cancel request')
+                        }
+                      }}
+                      className="mt-1 px-3 py-1.5 rounded-lg bg-white border border-indigo-300 text-indigo-700 text-[10px] font-black uppercase tracking-wider hover:bg-indigo-100"
+                    >
+                      Cancel Active Request
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {deletionEligibility && !deletionEligibility.canRequest ? (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold">
+                  {deletionEligibility.blockingReasons?.join(' ')}
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
+                      Reason for Deletion (Required, min 10 chars)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={deletionReason}
+                      onChange={(e) => setDeletionReason(e.target.value)}
+                      placeholder="Explain why you are requesting account deletion..."
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    />
+                  </div>
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={agreedTenantDelete}
+                      onChange={(e) => setAgreedTenantDelete(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-rose-600"
+                    />
+                    <span className="text-[11px] font-bold text-slate-700">
+                      I have read the Tenant Account Deletion Policy and wish to submit this request to the PG owner.
+                    </span>
+                  </label>
+                </>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex gap-2">
+              <button
+                type="button"
+                disabled={submittingDeletion}
+                onClick={() => setDeletionModalOpen(false)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100"
+              >
+                Close
+              </button>
+              {(!deletionEligibility || deletionEligibility.canRequest) && (
+                <button
+                  type="button"
+                  disabled={!agreedTenantDelete || deletionReason.trim().length < 10 || submittingDeletion}
+                  onClick={handleTenantDeletionSubmit}
+                  className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase tracking-wider disabled:opacity-50"
+                >
+                  {submittingDeletion ? 'Submitting...' : 'Submit Request'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SAVING OVERLAY */}
       {saving && (

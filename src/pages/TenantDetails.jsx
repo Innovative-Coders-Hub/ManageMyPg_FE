@@ -176,7 +176,8 @@ export default function TenantDetails() {
       owner: ownerInfo,
       tenant: {
         name: tenant.name,
-        mobile: tenant.mobileNumber
+        mobile: tenant.mobileNumber,
+        dateOfJoining: tenant.dateOfJoining
       },
       bed: {
         roomName: tenant.roomName || 'N/A',

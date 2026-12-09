@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { getFloorsRoomsWithBeds, transferTenantFromBed } from '../api/ownerAuth'
 import CustomDropdown from '../components/CustomDropdown'
+import { formatRoomName } from '../components/utills/stringUtils'
 import BedAvailableImg from '../assets/bed_availabe.png'
 import toast from 'react-hot-toast'
 
@@ -206,7 +207,7 @@ export default function TenantTransfer() {
                   <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Current Space</p>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-black text-white uppercase">{transferData.floorName} • Room {transferData.roomName}</p>
+                      <p className="text-xs font-black text-white uppercase">{transferData.floorName} • {formatRoomName(transferData.roomName)}</p>
                       <p className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider mt-0.5">Space {transferData.bedName}</p>
                     </div>
                     <div className="h-9 w-9 rounded-xl bg-indigo-500/20 text-indigo-400 font-black text-xs flex items-center justify-center border border-indigo-500/30">
@@ -430,7 +431,7 @@ export default function TenantTransfer() {
             <div className="flex items-center gap-2 text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
               <span className="text-[8px] font-black uppercase text-slate-400">From</span>
               <span className="text-xs font-black text-slate-900 uppercase">
-                {transferData.floorName} • Room {transferData.roomName} • Space {transferData.bedName}
+                {transferData.floorName} • {formatRoomName(transferData.roomName)} • Space {transferData.bedName}
               </span>
             </div>
 
@@ -444,7 +445,7 @@ export default function TenantTransfer() {
               <span className="text-[8px] font-black uppercase text-slate-400">To</span>
               <span className="text-xs font-black uppercase">
                 {selectedBedObj
-                  ? `${selectedFloorObj?.name || 'Floor'} • Room ${selectedRoomObj?.name || 'Room'} • Space ${selectedBedObj.name}`
+                  ? `${selectedFloorObj?.name || 'Floor'} • ${formatRoomName(selectedRoomObj?.name)} • Space ${selectedBedObj.name}`
                   : 'Select Target Bed'}
               </span>
             </div>
