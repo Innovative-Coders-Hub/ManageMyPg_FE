@@ -23,8 +23,27 @@ function formatAddress(addr) {
   if (!addr) return ''
   if (typeof addr === 'string') return addr
   if (typeof addr === 'object') {
-    const parts = [addr.address, addr.city, addr.state, addr.pincode].filter(Boolean)
-    return parts.join(', ')
+    const pin = addr.pinCode || addr.pincode || addr.zipCode
+    const baseParts = [
+      addr.address,
+      addr.areaLocality,
+      addr.city,
+      addr.district,
+      addr.state,
+      addr.country
+    ]
+      .map(p => (typeof p === 'string' ? p.trim() : ''))
+      .filter(Boolean)
+
+    const uniqueParts = baseParts.filter(
+      (part, idx) => baseParts.findIndex(p => p.toLowerCase() === part.toLowerCase()) === idx
+    )
+
+    const formatted = uniqueParts.join(', ')
+    if (pin && String(pin).trim()) {
+      return formatted ? `${formatted} - ${String(pin).trim()}` : String(pin).trim()
+    }
+    return formatted
   }
   return ''
 }
@@ -103,8 +122,26 @@ export function downloadRentReceiptPDF(receiptData = {}) {
   )
 
   const issuedDate = receipt?.issuedAt ? dayjs(receipt.issuedAt).format('DD MMM YYYY') : dayjs().format('DD MMM YYYY')
-  const periodFrom = billing?.period?.from ? dayjs(billing.period.from).format('DD MMM YYYY') : '-'
-  const periodTo = billing?.period?.to ? dayjs(billing.period.to).format('DD MMM YYYY') : '-'
+  const paidAtRaw = billing?.payment?.paidAt || receipt?.issuedAt
+  const paidDate = paidAtRaw && dayjs(paidAtRaw).isValid() ? dayjs(paidAtRaw).format('DD MMM YYYY') : '-'
+
+  let periodStart = billing?.period?.from && dayjs(billing.period.from).isValid()
+    ? dayjs(billing.period.from)
+    : null
+  if (tenant?.dateOfJoining && dayjs(tenant.dateOfJoining).isValid()) {
+    const joinD = dayjs(tenant.dateOfJoining)
+    if (periodStart) {
+      const targetDay = Math.min(joinD.date(), periodStart.daysInMonth())
+      periodStart = periodStart.date(targetDay)
+    } else {
+      periodStart = joinD
+    }
+  }
+  const periodFrom = periodStart ? periodStart.format('DD MMM YYYY') : '-'
+  const periodTo = periodStart
+    ? periodStart.add(30, 'day').format('DD MMM YYYY')
+    : (billing?.period?.to ? dayjs(billing.period.to).format('DD MMM YYYY') : '-')
+
   const amountPaid = Number(billing?.amount?.paid) || 0
   const paymentMode = billing?.payment?.mode || 'CASH'
   const roomBed = `${bed?.roomName || '-'} / ${bed?.bedName || '-'}`
@@ -130,7 +167,12 @@ export function downloadRentReceiptPDF(receiptData = {}) {
   const emeraldGreen = [16, 185, 129]
   const mutedSlate = [100, 116, 139]
 
-  let y = 14
+  // 4-sided outer receipt border (A5: 148mm x 210mm)
+  doc.setDrawColor(203, 213, 225)
+  doc.setLineWidth(0.6)
+  doc.roundedRect(6, 6, 136, 198, 2, 2, 'S')
+
+  let y = 15
 
   // 1. RENT RECEIPT TITLE (Font size reduced 40% from 13pt to 8pt)
   doc.setFont('helvetica', 'bold')
@@ -148,18 +190,16 @@ export function downloadRentReceiptPDF(receiptData = {}) {
 
   y += 4.5
 
-  // 3. ADDRESS (Reduced size: font size 6.5pt, muted slate color)
+  // 3. COMPLETE ADDRESS WITH PINCODE
   if (pgAddress) {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(6.5)
     doc.setTextColor(...mutedSlate)
-    const splitAddr = doc.splitTextToSize(pgAddress, 124)
-    doc.text(splitAddr[0], 74, y, { align: 'center' })
-    y += 3.5
-    if (splitAddr.length > 1) {
-      doc.text(splitAddr[1], 74, y, { align: 'center' })
+    const splitAddr = doc.splitTextToSize(pgAddress, 122)
+    splitAddr.slice(0, 3).forEach(line => {
+      doc.text(line, 74, y, { align: 'center' })
       y += 3.5
-    }
+    })
   }
 
   if (pgPhone) {
@@ -196,6 +236,7 @@ export function downloadRentReceiptPDF(receiptData = {}) {
     ['Received From', tenantName],
     ['Room / Bed Space', roomBed],
     ['Billing Period', `${periodFrom} to ${periodTo}`],
+    ['Paid Date', paidDate],
     ['Payment Mode', paymentMode],
     ['Payment Status', 'PAID / CLEARED']
   ]
@@ -247,8 +288,14 @@ export function downloadRentReceiptPDF(receiptData = {}) {
     y += 5
   }
 
-  // 7. SIGNATURES AREA
-  y += 12
+  // 7. SIGNATURES AREA (Names above the signature line)
+  y += 14
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...darkSlate)
+  doc.text(tenantName, 36.5, y - 2.5, { align: 'center' })
+  doc.text(ownerName, 111.5, y - 2.5, { align: 'center' })
+
   doc.setDrawColor(203, 213, 225)
   doc.setLineWidth(0.3)
   doc.line(18, y, 55, y)
@@ -256,18 +303,15 @@ export function downloadRentReceiptPDF(receiptData = {}) {
 
   doc.setFontSize(7.5)
   doc.setFont('helvetica', 'bold')
-  doc.setTextColor(...darkSlate)
+  doc.setTextColor(...mutedSlate)
   doc.text('Tenant Signature', 36.5, y + 4, { align: 'center' })
-  doc.text(tenantName, 36.5, y + 8, { align: 'center' })
-
   doc.text('Authorized Signature', 111.5, y + 4, { align: 'center' })
-  doc.text(ownerName, 111.5, y + 8, { align: 'center' })
 
   // System Footer Note
   doc.setFontSize(6.5)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(148, 163, 184)
-  doc.text('* Official computer-generated receipt issued by ManageMyPg System.', 74, 200, { align: 'center' })
+  doc.text('* Official computer-generated receipt issued by ManageMyPg System.', 74, 198, { align: 'center' })
 
   doc.save(filename)
 }

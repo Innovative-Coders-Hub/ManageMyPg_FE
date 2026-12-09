@@ -30,10 +30,12 @@ import {
   Sparkles,
   LayoutGrid,
   List,
-  ChevronRight
+  ChevronRight,
+  FileSpreadsheet
 } from 'lucide-react'
 import { getAllTenants, getAllPgs } from '../api/ownerAuth'
 import CustomDropdown from '../components/CustomDropdown'
+import BulkTenantUploadModal from '../components/models/BulkTenantUploadModal'
 
 /* =====================================================
    WHATSAPP ICON SVG
@@ -160,6 +162,22 @@ export default function Tenants() {
     newlyJoined: false
   })
   const [searchQuery, setSearchQuery] = useState('')
+  const [bulkModalOpen, setBulkModalOpen] = useState(false)
+
+  const selectedPgName = useMemo(
+    () => pgs.find(p => p.id === pgId)?.pgName || '',
+    [pgs, pgId]
+  )
+
+  const refreshTenants = async () => {
+    if (!pgId) return
+    try {
+      const data = await getAllTenants(pgId)
+      setTenantsRaw(Array.isArray(data) ? data : [])
+    } catch (e) {
+      console.error('Failed to refresh tenants:', e)
+    }
+  }
 
   useEffect(() => {
     async function init() {
@@ -228,11 +246,14 @@ export default function Tenants() {
 
       if (!searchQuery.trim()) return true
 
-      const query = searchQuery.toLowerCase()
+      const query = searchQuery.trim().toLowerCase()
+      const digitsQuery = query.replace(/\D/g, '')
       return (
         (t.name || '').toLowerCase().includes(query) ||
         (t.email || '').toLowerCase().includes(query) ||
-        (t.phone || '').includes(query)
+        (t.phone || '').toLowerCase().includes(query) ||
+        (t.bedId || '').toLowerCase().includes(query) ||
+        (digitsQuery.length > 0 && String(t.phone || '').replace(/\D/g, '').includes(digitsQuery))
       )
     })
   }, [tenants, filters, searchQuery])
@@ -361,6 +382,18 @@ export default function Tenants() {
                 activeClass="bg-indigo-600 border-indigo-500 text-white"
               />
             </div>
+
+            {/* BULK UPLOAD BUTTON */}
+            <button
+              type="button"
+              onClick={() => setBulkModalOpen(true)}
+              disabled={!pgId}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+              title="Bulk import existing tenants via Excel"
+            >
+              <FileSpreadsheet size={14} />
+              <span>Bulk Upload</span>
+            </button>
 
             {/* VIEW MODE TOGGLE BUTTONS */}
             <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
@@ -664,6 +697,14 @@ export default function Tenants() {
           </AnimatePresence>
         </div>
       </div>
+
+      <BulkTenantUploadModal
+        isOpen={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        pgId={pgId}
+        pgName={selectedPgName}
+        onUploadSuccess={refreshTenants}
+      />
     </div>
   )
 }

@@ -10,7 +10,8 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  IndianRupee
+  IndianRupee,
+  Tag
 } from 'lucide-react'
 import dayjs from 'dayjs'
 import CustomDropdown from '../CustomDropdown'
@@ -35,6 +36,7 @@ export default function PaymentModal({
   const [rent, setRent] = useState(defaultRent || 0)
   const [amountPaid, setAmountPaid] = useState(defaultRent || 0)
   const [note, setNote] = useState('')
+  const [referralCode, setReferralCode] = useState('')
   const [advance, setAdvance] = useState(0)
   const [saving, setSaving] = useState(false)
 
@@ -49,6 +51,7 @@ export default function PaymentModal({
       setAdvance(existingAdvance)
     }
     setNote('')
+    setReferralCode('')
 
     if (period?.__existing) {
       const p = period.__existing
@@ -73,7 +76,8 @@ export default function PaymentModal({
         pending: Number(pending) || 0,
         modeOfPayment: mode,
         paidDate: dayjs().format('YYYY-MM-DD'),
-        remarks: note || null
+        remarks: note || null,
+        referralCode: referralCode.trim() || null
       })
     } finally {
       setSaving(false)
@@ -226,6 +230,27 @@ export default function PaymentModal({
                     ₹{pending.toLocaleString()}
                   </span>
                 </div>
+
+                {/* Referral Code (Optional) */}
+                {!period?.__existing && (
+                  <div className="relative group">
+                    <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
+                      Referral Code (Optional)
+                    </label>
+                    <div className="relative flex items-center">
+                      <div className="absolute left-3.5 text-indigo-600 pointer-events-none">
+                        <Tag size={15} />
+                      </div>
+                      <input
+                        type="text"
+                        value={referralCode}
+                        onChange={e => setReferralCode(e.target.value.toUpperCase())}
+                        placeholder="Enter earned referral code"
+                        className="w-full bg-slate-50/80 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* Remarks Field */}
                 <div className="relative group">
