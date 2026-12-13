@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import SEO from '../components/SEO'
 import {
   Lock,
@@ -21,30 +20,6 @@ import { ownerLogin, clearOwnerAuthCache } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
 import PgSignIn from '../assets/pg-signin.jpg'
-import AnimatedCounter from '../components/AnimatedCounter'
-
-const containerVariants = {
-  hidden: { opacity: 0, y: 16, scale: 0.98 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      duration: 0.55,
-      ease: [0.22, 1, 0.36, 1],
-      staggerChildren: 0.06,
-    },
-  },
-}
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
-  },
-}
 
 export default function SignInPage() {
   const navigate = useNavigate()
@@ -66,11 +41,15 @@ export default function SignInPage() {
     setLoading(true)
 
     try {
-      const data = await ownerLogin({ email: email.trim(), password })
+      const loginResponse = await ownerLogin({ email: email.trim(), password })
+      const data = loginResponse?.data ?? loginResponse
+      if (!data?.accessToken) {
+        throw new Error('Login response did not include an access token. Please try again.')
+      }
 
       const isBlocked = data.isBlocked === true || data.isBlocked === 'true'
       const isApproved = data.isApproved === true || data.isApproved === 'true'
-      const role = data.role
+      const role = typeof data.role === 'string' ? data.role.toUpperCase() : ''
       const businessName = data.pgName || ''
 
       if (isBlocked) {
@@ -83,9 +62,14 @@ export default function SignInPage() {
         return
       }
 
+      if (!['OWNER', 'TENANT'].includes(role)) {
+        throw new Error('This account type cannot sign in through this page.')
+      }
+
       clearOwnerAuthCache()
       localStorage.setItem('accessToken', data.accessToken)
-      localStorage.setItem('refreshToken', data.refreshToken)
+      if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken)
+      else localStorage.removeItem('refreshToken')
       localStorage.setItem('tokenType', data.tokenType || 'Bearer')
       localStorage.setItem('role', role)
 
@@ -144,12 +128,7 @@ export default function SignInPage() {
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-purple-600/20 rounded-full blur-[130px]" />
       </div>
 
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="w-full max-w-5xl relative z-10"
-      >
+      <div className="w-full max-w-5xl relative z-10">
         <div className="grid lg:grid-cols-12 rounded-3xl border border-white/15 bg-white/[0.04] backdrop-blur-2xl shadow-[0_32px_80px_-20px_rgba(0,0,0,0.75)] overflow-hidden">
           {/* Left Visual Showcase Panel (Desktop) */}
           <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 overflow-hidden bg-slate-950">
@@ -201,7 +180,7 @@ export default function SignInPage() {
                   Rent Tracked
                 </div>
                 <p className="text-lg font-black text-white">
-                  <AnimatedCounter to={245000} prefix="₹" suffix="+" />
+                  ₹2,45,000+
                 </p>
               </div>
               <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">
@@ -210,7 +189,7 @@ export default function SignInPage() {
                   Occupancy
                 </div>
                 <p className="text-lg font-black text-white">
-                  <AnimatedCounter to={94} suffix="% Live" />
+                  94% Live
                 </p>
               </div>
             </div>
@@ -236,7 +215,7 @@ export default function SignInPage() {
             </div>
 
             {/* Header */}
-            <motion.div variants={itemVariants} className="mb-6">
+            <div className="mb-6">
               <div className="flex items-center gap-3 mb-4 lg:hidden">
                 <div className="h-11 w-11 rounded-xl bg-white p-0.5 shadow-lg overflow-hidden flex items-center justify-center border border-white/20 shrink-0">
                   <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
@@ -257,26 +236,19 @@ export default function SignInPage() {
               <p className="mt-1.5 text-slate-400 text-xs sm:text-sm font-medium">
                 Sign in to access your PG management portal
               </p>
-            </motion.div>
+            </div>
 
             {/* Error Message */}
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center gap-2.5 text-rose-200"
-                >
-                  <AlertCircle size={16} className="shrink-0 text-rose-400" />
-                  <span className="text-xs font-bold tracking-tight">{error}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {error && (
+              <div className="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center gap-2.5 text-rose-200">
+                <AlertCircle size={16} className="shrink-0 text-rose-400" />
+                <span className="text-xs font-bold tracking-tight">{error}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email or Mobile Field */}
-              <motion.div variants={itemVariants} className="space-y-1.5">
+              <div className="space-y-1.5">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
                   Email or Mobile Number
                 </label>
@@ -295,10 +267,10 @@ export default function SignInPage() {
                     required
                   />
                 </div>
-              </motion.div>
+              </div>
 
               {/* Password Field */}
-              <motion.div variants={itemVariants} className="space-y-1.5">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between ml-1">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
                     Password
@@ -341,15 +313,12 @@ export default function SignInPage() {
                     Forgot Password?
                   </Link>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Submit Button */}
-              <motion.button
-                variants={itemVariants}
-                whileHover={{ scale: 1.01, y: -1 }}
-                whileTap={{ scale: 0.98 }}
+              <button
                 disabled={loading}
-                className="w-full relative group overflow-hidden rounded-xl bg-indigo-600 py-3.5 px-6 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-500 shadow-xl shadow-indigo-950/60 border border-indigo-400/40 disabled:opacity-50 disabled:shadow-none cursor-pointer mt-2"
+                className="w-full relative group overflow-hidden rounded-xl bg-indigo-600 py-3.5 px-6 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-500 hover:-translate-y-px active:scale-[0.98] shadow-xl shadow-indigo-950/60 border border-indigo-400/40 disabled:opacity-50 disabled:shadow-none cursor-pointer mt-2"
               >
                 <div className="relative z-10 flex items-center justify-center gap-2">
                   {loading ? (
@@ -361,11 +330,11 @@ export default function SignInPage() {
                     </>
                   )}
                 </div>
-              </motion.button>
+              </button>
             </form>
 
             {/* New to platform */}
-            <motion.div variants={itemVariants} className="mt-6 pt-5 border-t border-white/10 text-center">
+            <div className="mt-6 pt-5 border-t border-white/10 text-center">
               <p className="text-slate-400 text-xs font-semibold">
                 New to ManageMyPg?{' '}
                 <Link
@@ -375,10 +344,10 @@ export default function SignInPage() {
                   Create Account
                 </Link>
               </p>
-            </motion.div>
+            </div>
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   )
 }

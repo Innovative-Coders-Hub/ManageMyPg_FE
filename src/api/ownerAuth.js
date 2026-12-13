@@ -1,6 +1,17 @@
 
 import api from './api'
 import { compressImage, prepareUploadFile } from '../components/utills/imageCompressor'
+import { clearOwnerAuthCache } from './ownerDashboardApi'
+
+export {
+  clearOwnerAuthCache,
+  getAllPgs,
+  getOwnerDashboard,
+  getOwnerProfile,
+  ownerLogout
+} from './ownerDashboardApi'
+export { createPg, updatePgPricing, uploadPgTerms } from './ownerPgApi'
+export { getAllTenants, getTenantDetails, getPgRentStatus } from './ownerRentApi'
 
 // ---------- AUTH ----------
 export const registerOwner = async (payload) => {
@@ -34,11 +45,6 @@ export async function ownerLogin({ email, password }) {
         "Invalid email/mobile or password",
     }
   }
-}
-
-export const ownerLogout = () => {
-  clearOwnerAuthCache()
-  return api.post('/api/auth/logout')
 }
 
 // ---------- FORGOT PASSWORD ----------
@@ -77,44 +83,6 @@ export async function changePassword(currentPassword, newPassword, confirmPasswo
 export async function verifyChangePassword(otp) {
   const res = await api.post('/api/auth/verify-change-password', { otp })
   return res.data
-}
-
-// ---------- PROFILE & PG REQUEST DEDUPLICATION ----------
-let ownerProfilePromise = null
-let ownerProfileCache = null
-let ownerProfileTimestamp = 0
-
-let allPgsPromise = null
-let allPgsCache = null
-let allPgsTimestamp = 0
-
-export function clearOwnerAuthCache() {
-  ownerProfileCache = null
-  ownerProfileTimestamp = 0
-  allPgsCache = null
-  allPgsTimestamp = 0
-}
-
-// ---------- PROFILE ----------
-
-export async function getOwnerProfile(forceRefresh = false) {
-  const now = Date.now()
-  if (!forceRefresh && ownerProfileCache && (now - ownerProfileTimestamp < 10000)) {
-    return ownerProfileCache
-  }
-  if (!forceRefresh && ownerProfilePromise) {
-    return ownerProfilePromise
-  }
-  ownerProfilePromise = api.get('/mmp/owner/ownerProfile')
-    .then(res => {
-      ownerProfileCache = res.data
-      ownerProfileTimestamp = Date.now()
-      return res.data
-    })
-    .finally(() => {
-      ownerProfilePromise = null
-    })
-  return ownerProfilePromise
 }
 
 export async function updateOwnerAddress(address) {
@@ -164,32 +132,6 @@ export async function uploadTenantKycDocuments({ photo, aadhaar }) {
 
 // ---------- PG ----------
 
-export async function createPg(body) {
-  const res = await api.post('/mmp/pg/create', body)
-  clearOwnerAuthCache()
-  return res.data
-}
-
-export async function getAllPgs(forceRefresh = false) {
-  const now = Date.now()
-  if (!forceRefresh && allPgsCache && (now - allPgsTimestamp < 10000)) {
-    return allPgsCache
-  }
-  if (!forceRefresh && allPgsPromise) {
-    return allPgsPromise
-  }
-  allPgsPromise = api.get('/mmp/pg/getAll/pgs')
-    .then(res => {
-      allPgsCache = res.data
-      allPgsTimestamp = Date.now()
-      return res.data
-    })
-    .finally(() => {
-      allPgsPromise = null
-    })
-  return allPgsPromise
-}
-
 export async function getPgDetailsById(id) {
   if (!id) {
     throw new Error('PG id is required')
@@ -203,18 +145,6 @@ export async function getPublicPgDetailsById(id) {
     throw new Error('PG id is required')
   }
   const res = await api.get(`/mmp/pg/public/${id}`)
-  return res.data
-}
-
-export async function updatePgPricing(pgId, payload) {
-  const res = await api.put(`/mmp/pg/${pgId}/pricing`, payload)
-  return res.data
-}
-
-export async function uploadPgTerms(pgId, file) {
-  const formData = new FormData()
-  formData.append('file', file)
-  const res = await api.post(`/mmp/pg/${pgId}/terms`, formData)
   return res.data
 }
 
@@ -244,14 +174,6 @@ export async function getBedDetails(bedId) {
 
 export async function registerTenant(formData) {
   const res = await api.post('/mmp/tenants/register', formData)
-  return res.data
-}
-
-export async function getAllTenants(pgId) {
-  if (!pgId) {
-    throw new Error('pgId is required to fetch tenants')
-  }
-  const res = await api.get(`/mmp/tenants/pg/${pgId}`)
   return res.data
 }
 
@@ -294,16 +216,6 @@ export async function assignTenantToBed(bedId, tenantId) {
   }
   const res = await api.post(`/mmp/beds/${actualBedId}/assign/${actualTenantId}`)
   return res.data
-}
-
-export async function getTenantDetails(tenantId) {
-  try {
-    const res = await api.get(`/mmp/tenants/${tenantId}`)
-    return res.data
-  } catch (e) {
-    console.error('Failed to fetch tenant details', e)
-    throw e
-  }
 }
 
 export async function approveTenant(tenantId) {
@@ -418,31 +330,6 @@ export async function transferBed(bedId, payload) {
   return api.put(`/mmp/beds/${bedId}/transfer`, payload)
 }
 
-// ---------- DASHBOARD & ANALYTICS ----------
-let ownerDashboardPromise = null
-
-export async function getOwnerDashboard() {
-  if (ownerDashboardPromise) {
-    return ownerDashboardPromise
-  }
-  ownerDashboardPromise = api.get('/mmp/owner/dashboard')
-    .then(res => res.data)
-    .finally(() => {
-      ownerDashboardPromise = null
-    })
-  return ownerDashboardPromise
-}
-
-export async function getRevenueTrends(pgId) {
-  const res = await api.get(`/mmp/owner/revenue-trends`, { params: { pgId } })
-  return res.data
-}
-
-export async function getRealTimeAlerts(pgId) {
-  const res = await api.get(`/mmp/owner/alerts`, { params: { pgId } })
-  return res.data
-}
-
 // ---------- BOOKINGS ----------
 
 export async function getBedAvailability(pgId) {
@@ -534,13 +421,6 @@ export async function deleteOwnerAccount() {
 }
 
 // ---------- RENTS ----------
-
-export async function getPgRentStatus(pgId, month, year) {
-  const res = await api.get(`/mmp/owner/pg-rent-status/${pgId}`, {
-    params: { month, year }
-  })
-  return res.data
-}
 
 // ---------- EXPENSES ----------
 

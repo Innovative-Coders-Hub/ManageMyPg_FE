@@ -50,7 +50,7 @@ api.interceptors.response.use(
       currentPath.startsWith('/privacy-policy') ||
       currentPath.startsWith('/terms-and-conditions')
 
-    if ((status === 401 || status === 403) && !isLoginRequest && !isPublicRoute) {
+    if (status === 401 && !isLoginRequest && !isPublicRoute) {
       const isAdmin = localStorage.getItem('isAdmin') === 'true' || currentPath.startsWith('/admin') || currentPath.startsWith('/application/administrator')
       localStorage.clear()
       window.location.href = isAdmin ? '/application/administrator/login' : '/manage/mypg/signin'

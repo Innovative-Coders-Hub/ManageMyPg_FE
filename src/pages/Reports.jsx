@@ -29,7 +29,7 @@ import {
   Building,
   CheckCircle2
 } from "lucide-react"
-import { getAllPgs, getOwnerDashboard, getRevenueTrends } from "../api/ownerAuth"
+import { getAllPgs, getOwnerDashboard } from "../api/ownerAuth"
 
 /* =====================================================
    SUB-COMPONENTS

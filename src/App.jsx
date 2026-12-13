@@ -3,8 +3,6 @@ import React, { useState, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 
-import { ownerLogout } from './api/ownerAuth'
-
 import PageLoader from './components/PageLoader'
 import useRouteLoader from './hooks/useRouteLoader'
 import { Toaster } from 'react-hot-toast'
@@ -90,6 +88,32 @@ function Header() {
   )
 }
 
+function ComplaintsRouteFallback() {
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="shrink-0">
+              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+                Service Resolution Desk
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+                Complaints Desk
+              </h1>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="h-[68px] rounded-xl bg-slate-100 animate-pulse" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ScrollToHash() {
   const { hash } = useLocation()
   React.useEffect(() => {
@@ -132,6 +156,7 @@ export default function App() {
   '/forgot-password',
   '/application/administrator/login',
   '/privacy-policy',
+  '/account-deletion',
   '/terms-and-conditions'
 ]
 
@@ -203,12 +228,14 @@ const hideSidebar =
         <div className="min-h-screen flex overflow-x-hidden w-full max-w-full">
           {/* Sidebar hidden on landing and auth pages */}
           {!hideSidebar && (
-            <SidebarFresh
-              collapsed={collapsed}
-              setCollapsed={setCollapsed}
-              mobileOpen={mobileOpen}
-              setMobileOpen={setMobileOpen}
-            />
+            <Suspense fallback={null}>
+              <SidebarFresh
+                collapsed={collapsed}
+                setCollapsed={setCollapsed}
+                mobileOpen={mobileOpen}
+                setMobileOpen={setMobileOpen}
+              />
+            </Suspense>
           )}
 
           <main className={cx(
@@ -265,7 +292,13 @@ const hideSidebar =
               <Route path="/rents" element={<RequireOwner><ManageRents /></RequireOwner>} />
               <Route path="/expenses" element={<RequireOwner><Expenses /></RequireOwner>} />
               <Route path="/bookings" element={<RequireOwner><Bookings /></RequireOwner>} />
-              <Route path="/complaints" element={<RequireOwner><OwnerComplaints /></RequireOwner>} />
+              <Route path="/complaints" element={
+                <RequireOwner>
+                  <Suspense fallback={<ComplaintsRouteFallback />}>
+                    <OwnerComplaints />
+                  </Suspense>
+                </RequireOwner>
+              } />
               <Route path="/ownerProfile" element={<RequireOwner><OwnerProfile mode="profile" /></RequireOwner>} />
               <Route path="/owner/onboarding" element={<RequireOwner><OwnerProfile mode="onboarding" /></RequireOwner>} />
               <Route path="/mmp/register/:pgId" element={<TenantRegistration />} />

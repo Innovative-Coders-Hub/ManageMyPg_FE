@@ -1,0 +1,75 @@
+import api from './api'
+
+let ownerProfilePromise = null
+let ownerProfileCache = null
+let ownerProfileTimestamp = 0
+
+let allPgsPromise = null
+let allPgsCache = null
+let allPgsTimestamp = 0
+
+let ownerDashboardPromise = null
+
+export function clearOwnerAuthCache() {
+  ownerProfileCache = null
+  ownerProfileTimestamp = 0
+  allPgsCache = null
+  allPgsTimestamp = 0
+}
+
+export const ownerLogout = () => {
+  clearOwnerAuthCache()
+  return api.post('/api/auth/logout')
+}
+
+export async function getOwnerProfile(forceRefresh = false) {
+  const now = Date.now()
+  if (!forceRefresh && ownerProfileCache && now - ownerProfileTimestamp < 10000) {
+    return ownerProfileCache
+  }
+  if (!forceRefresh && ownerProfilePromise) {
+    return ownerProfilePromise
+  }
+  ownerProfilePromise = api.get('/mmp/owner/ownerProfile')
+    .then(res => {
+      ownerProfileCache = res.data
+      ownerProfileTimestamp = Date.now()
+      return res.data
+    })
+    .finally(() => {
+      ownerProfilePromise = null
+    })
+  return ownerProfilePromise
+}
+
+export async function getAllPgs(forceRefresh = false) {
+  const now = Date.now()
+  if (!forceRefresh && allPgsCache && now - allPgsTimestamp < 10000) {
+    return allPgsCache
+  }
+  if (!forceRefresh && allPgsPromise) {
+    return allPgsPromise
+  }
+  allPgsPromise = api.get('/mmp/pg/getAll/pgs')
+    .then(res => {
+      allPgsCache = res.data
+      allPgsTimestamp = Date.now()
+      return res.data
+    })
+    .finally(() => {
+      allPgsPromise = null
+    })
+  return allPgsPromise
+}
+
+export async function getOwnerDashboard() {
+  if (ownerDashboardPromise) {
+    return ownerDashboardPromise
+  }
+  ownerDashboardPromise = api.get('/mmp/owner/dashboard')
+    .then(res => res.data)
+    .finally(() => {
+      ownerDashboardPromise = null
+    })
+  return ownerDashboardPromise
+}

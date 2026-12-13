@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 
 /**
@@ -85,14 +84,8 @@ export default function CustomDropdown({
         />
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: direction === 'up' ? -12 : 12, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: direction === 'up' ? -8 : 8, scale: 0.95 }}
-            className={`absolute z-[110] left-0 right-0 ${direction === 'up' ? 'bottom-full mb-4' : 'top-full mt-2'} bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-64 overflow-y-auto py-2`}
-          >
+      {isOpen && (
+        <div className={`absolute z-[110] left-0 right-0 ${direction === 'up' ? 'bottom-full mb-4' : 'top-full mt-2'} bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-64 overflow-y-auto py-2`}>
             {showAll && (
               <button
                 type="button"
@@ -122,9 +115,8 @@ export default function CustomDropdown({
                 </button>
               )
             })}
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   )
 }

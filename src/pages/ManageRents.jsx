@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
-import { motion, AnimatePresence } from 'framer-motion'
 import SEO from '../components/SEO'
 import {
   IndianRupee,
@@ -12,7 +11,6 @@ import {
   AlertCircle,
   ArrowRight,
   Download,
-  Loader2,
   Users,
   RefreshCw,
   Calendar,
@@ -28,7 +26,8 @@ import {
   CreditCard,
   Check
 } from 'lucide-react'
-import { getAllPgs, getPgRentStatus, getAllTenants, getTenantDetails } from '../api/ownerAuth'
+import { getAllPgs } from '../api/ownerDashboardApi'
+import { getPgRentStatus, getAllTenants, getTenantDetails } from '../api/ownerRentApi'
 import toast from 'react-hot-toast'
 import CustomDropdown from '../components/CustomDropdown'
 
@@ -138,9 +137,10 @@ function FilterTab({ label, count, active, onClick, color = 'indigo' }) {
 ===================================================== */
 export default function ManageRents() {
   const navigate = useNavigate()
-  const { activePgId, setActivePgId, setActiveTenantId } = useAppScope()
+  const { activePgId, setActivePgId } = useAppScope()
   const [pgs, setPgs] = useState([])
   const [selectedPg, setSelectedPg] = useState(null)
+  const [pgsLoading, setPgsLoading] = useState(true)
   const [loading, setLoading] = useState(false)
   const [rentData, setRentData] = useState([])
   const [filter, setFilter] = useState('ALL') // ALL, PAID, PARTIALLY_PAID, PENDING, OVERDUE
@@ -166,12 +166,14 @@ export default function ManageRents() {
   }, [])
 
   const loadPgs = async () => {
+    setPgsLoading(true)
     try {
       const data = await getAllPgs()
       setPgs(data || [])
       if (data && data.length > 0) {
         const found = data.find(p => p.id === activePgId)
         const target = found || data[0]
+        setLoading(true)
         setSelectedPg(target)
         if (!activePgId || activePgId !== target.id) {
           setActivePgId(target.id)
@@ -179,20 +181,22 @@ export default function ManageRents() {
       }
     } catch (err) {
       toast.error('Failed to load properties')
+    } finally {
+      setPgsLoading(false)
     }
   }
 
   const [tenantPhoneMap, setTenantPhoneMap] = useState({})
+  const [tenantPhoneMapPgId, setTenantPhoneMapPgId] = useState(null)
 
   useEffect(() => {
     if (selectedPg) {
       fetchRentStatus()
-      fetchTenantPhoneMap()
     }
   }, [selectedPg, month, year])
 
   const fetchTenantPhoneMap = async () => {
-    if (!selectedPg?.id) return
+    if (!selectedPg?.id) return {}
     try {
       const tenants = await getAllTenants(selectedPg.id)
       const map = {}
@@ -203,8 +207,11 @@ export default function ManageRents() {
         })
       }
       setTenantPhoneMap(map)
+      setTenantPhoneMapPgId(selectedPg.id)
+      return map
     } catch (err) {
       console.error('Failed to fetch tenants for phone lookup', err)
+      return {}
     }
   }
 
@@ -296,7 +303,10 @@ export default function ManageRents() {
 
     const tenantId = item.id || item.tenantId
     if (!rawPhone && tenantId) {
-      rawPhone = tenantPhoneMap[tenantId] || (item.tenantName ? tenantPhoneMap[item.tenantName.toLowerCase().trim()] : '')
+      const phoneMap = tenantPhoneMapPgId === selectedPg?.id
+        ? tenantPhoneMap
+        : await fetchTenantPhoneMap()
+      rawPhone = phoneMap[tenantId] || (item.tenantName ? phoneMap[item.tenantName.toLowerCase().trim()] : '')
     }
 
     if (!rawPhone && tenantId) {
@@ -341,7 +351,7 @@ export default function ManageRents() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] pb-16" aria-busy={pgsLoading || loading}>
       <SEO
         title="Rent Management - Revenue & Rent Collections"
         description="Monitor PG revenue, track rent collections, manage pending balances, and export financial reports."
@@ -531,10 +541,24 @@ export default function ManageRents() {
         </div>
 
         {/* RESULTS SECTION */}
-        {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-20 flex flex-col items-center justify-center shadow-sm">
-            <Loader2 className="animate-spin text-indigo-600 mb-3" size={36} />
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Syncing Revenue Records...</p>
+        {pgsLoading || loading ? (
+          <div role="status" aria-label="Loading rent records">
+            {viewMode === 'table' ? (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div className="h-12 bg-slate-100 animate-pulse" />
+                <div className="space-y-3 p-6">
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <div key={index} className="h-12 rounded-lg bg-slate-100 animate-pulse" />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <div key={index} className="h-48 rounded-2xl border border-slate-200/80 bg-white animate-pulse" />
+                ))}
+              </div>
+            )}
           </div>
         ) : filteredData.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-20 flex flex-col items-center justify-center text-center shadow-sm">
@@ -564,11 +588,9 @@ export default function ManageRents() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-900">
-                  <AnimatePresence mode="popLayout">
-                    {filteredData.map((item) => (
-                      <RentTableRow key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} />
-                    ))}
-                  </AnimatePresence>
+                  {filteredData.map((item) => (
+                    <RentTableRow key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} />
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -577,11 +599,9 @@ export default function ManageRents() {
 
           /* GRID CARDS VIEW MODE */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <AnimatePresence mode="popLayout">
-              {filteredData.map((item) => (
-                <RentCard key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} />
-              ))}
-            </AnimatePresence>
+            {filteredData.map((item) => (
+              <RentCard key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} />
+            ))}
           </div>
         )}
       </div>
@@ -610,12 +630,8 @@ const RentTableRow = React.forwardRef(({ item, navigate, onSendReminder, onOpenT
   }
 
   return (
-    <motion.tr
+    <tr
       ref={ref}
-      layout
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       className="hover:bg-slate-50/70 transition-all cursor-pointer group"
       onClick={() => onOpenTenant ? onOpenTenant(item.tenantId) : navigate('/tenant-details')}
     >
@@ -673,7 +689,7 @@ const RentTableRow = React.forwardRef(({ item, navigate, onSendReminder, onOpenT
           </div>
         </div>
       </td>
-    </motion.tr>
+    </tr>
   )
 })
 
@@ -698,12 +714,8 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
   }
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
       onClick={() => onOpenTenant ? onOpenTenant(item.tenantId) : navigate('/tenant-details')}
       className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
     >
@@ -768,6 +780,6 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 })

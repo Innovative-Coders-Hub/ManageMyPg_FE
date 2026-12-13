@@ -62,24 +62,32 @@ export default function AccountDeletionPolicy() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-black text-slate-900">3. Data Deleted vs. Retained</h2>
+            <h2 className="text-base font-black text-slate-900">3. Processing Timeline &amp; Data Deleted vs. Retained</h2>
             <p>
-              Upon approval, login access is permanently revoked, push notification tokens are cleared, uploaded KYC documents (Aadhaar, PAN, ID card) and profile photos are removed from active storage, and personal contact identifiers are anonymized. Rent ledgers, payment receipts, and bed occupancy history are retained where required for accounting, tax, audit, and dispute resolution.
+              Verified deletion requests are targeted for processing within seven (7) days, subject to eligibility checks and administrative/owner review. Account deactivation or blocking is distinct from account deletion: blocked or deactivated accounts retain user records until an approved deletion request is completed.
+            </p>
+            <p>
+              Upon completion, login access is permanently revoked, push notification (FCM) tokens are cleared, uploaded KYC documents (Aadhaar, PAN, ID card) and profile photos are deleted from active storage, and personal identifiers (name, email, phone, address, Aadhaar, DOB, qualification, employer, vehicle number) are anonymized. Historical rent ledgers, payment records, bed occupancy history, and deletion audit metadata may remain retained for accounting, tax, audit, security, and dispute-resolution compliance. Backup retention schedules are governed by operational infrastructure policies.
             </p>
           </section>
 
-          <section className="space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-5">
-            <h2 className="text-base font-black text-slate-900">4. External Web / Support Deletion Request</h2>
+          <section className="space-y-3 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <h2 className="text-base font-black text-slate-900">4. Request Deletion Without Signing In</h2>
             <p className="text-xs text-slate-600">
-              If you cannot sign in to the app or web portal, you can also initiate an account deletion request by emailing our support team from your registered email address:
+              If you cannot sign in to the mobile app or web portal, you can request account deletion by emailing our support team from your registered email address. Please include your <strong>Account Type (Owner or Tenant)</strong>, your <strong>registered email or mobile number</strong>, and your <strong>reason for deletion</strong>. For your security, do <strong>not</strong> include passwords, Aadhaar/PAN numbers, or identity document attachments.
             </p>
-            <a
-              href="mailto:support@managemypg.com?subject=Account%20Deletion%20Request"
-              className="inline-flex items-center gap-2 text-xs font-black text-indigo-600 hover:underline mt-1"
-            >
-              <Mail size={14} />
-              support@managemypg.com
-            </a>
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <a
+                href="mailto:support@managemypg.com?subject=Account%20Deletion%20Request&body=Account%20Type%20(Owner%2FTenant)%3A%0ARegistered%20Email%20or%20Mobile%3A%0AReason%20for%20Deletion%3A"
+                className="inline-flex items-center gap-2 text-xs font-black text-indigo-600 hover:underline"
+              >
+                <Mail size={14} />
+                support@managemypg.com
+              </a>
+              <Link to="/privacy-policy" className="text-xs font-bold text-slate-600 hover:text-indigo-600 underline">
+                View Privacy Policy
+              </Link>
+            </div>
           </section>
         </div>
       </div>
