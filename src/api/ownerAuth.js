@@ -37,12 +37,13 @@ export async function ownerLogin({ email, password, accountType }) {
     const res = await api.post('/api/auth/login', { email, password, accountType })
     return res.data
   } catch (err) {
+    const responseData = err?.response?.data
     throw {
       status: err?.response?.status,
-      code: err?.response?.data?.code,
+      code: responseData?.code || responseData?.errorCode,
       message:
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
+        (typeof responseData === 'string' ? responseData : responseData?.message) ||
+        responseData?.error ||
         "Invalid email/mobile or password",
     }
   }

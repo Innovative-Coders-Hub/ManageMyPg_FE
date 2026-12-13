@@ -115,7 +115,7 @@ export default function SignInPage() {
         setRequiresAccountType(true)
         setError('')
       } else if (err.status === 401) {
-        setError('Invalid email/mobile or password')
+        setError(err.message || 'Invalid email/mobile or password')
       } else if (err.status === 403) {
         setError('Your account has been blocked. Please contact support.')
       } else {
