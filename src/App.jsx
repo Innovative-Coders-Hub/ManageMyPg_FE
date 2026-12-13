@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-r
 import { Suspense, lazy } from 'react'
 
 import PageLoader from './components/PageLoader'
+import AnalyticsConsent from './components/AnalyticsConsent'
 import useRouteLoader from './hooks/useRouteLoader'
 import { Toaster } from 'react-hot-toast'
 import LogoImg from './assets/managemypg.png'
@@ -313,6 +314,7 @@ const hideSidebar =
           </main>
         </div>
       </Suspense>
+      <AnalyticsConsent />
     </>
   )
 }

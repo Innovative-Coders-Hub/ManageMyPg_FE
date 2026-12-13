@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom"
 import LogoImg from "../assets/managemypg.png"
 import { Mail, Phone, Shield, FileText, ArrowUpRight } from "lucide-react"
+import { useAnalyticsConsent } from "../context/AnalyticsConsentContext"
 
 export default function Footer() {
+  const { openPreferences } = useAnalyticsConsent()
+
   return (
     <footer className="bg-slate-950 text-slate-400 py-8 lg:py-10 border-t border-slate-800/80 relative overflow-hidden font-sans">
       {/* Unified subtle indigo-slate gradient */}
@@ -132,9 +135,18 @@ export default function Footer() {
           <p className="text-[9.5px] font-black text-slate-500 uppercase tracking-[0.2em]">
             © {new Date().getFullYear()} ManageMyPg. All rights reserved.
           </p>
-          <p className="text-[9.5px] font-black text-slate-500 uppercase tracking-[0.2em]">
-            Cloud PG Operating System
-          </p>
+          <div className="flex flex-col items-center gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={openPreferences}
+              className="text-xs font-bold text-slate-400 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+            >
+              Manage Cookie Preferences
+            </button>
+            <p className="text-[9.5px] font-black text-slate-500 uppercase tracking-[0.2em]">
+              Cloud PG Operating System
+            </p>
+          </div>
         </div>
       </div>
     </footer>
