@@ -32,13 +32,14 @@ export async function verifyRegistrationEmailOtp({ email, otp }) {
 //   return api.post(`/mmp/owner/create`, payload)
 //     .then(res => res.data)
 // }
-export async function ownerLogin({ email, password }) {
+export async function ownerLogin({ email, password, accountType }) {
   try {
-    const res = await api.post('/api/auth/login', { email, password })
+    const res = await api.post('/api/auth/login', { email, password, accountType })
     return res.data
   } catch (err) {
     throw {
       status: err?.response?.status,
+      code: err?.response?.data?.code,
       message:
         err?.response?.data?.message ||
         err?.response?.data?.error ||

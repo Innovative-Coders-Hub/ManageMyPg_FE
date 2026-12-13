@@ -29,6 +29,8 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [isCapsLock, setIsCapsLock] = useState(false)
+  const [requiresAccountType, setRequiresAccountType] = useState(false)
+  const [accountType, setAccountType] = useState('')
 
   const checkCapsLock = (e) => {
     if (e.getModifierState('CapsLock')) setIsCapsLock(true)
@@ -41,7 +43,16 @@ export default function SignInPage() {
     setLoading(true)
 
     try {
-      const loginResponse = await ownerLogin({ email: email.trim(), password })
+      if (requiresAccountType && !accountType) {
+        setError('Choose whether you are signing in as an owner or tenant.')
+        return
+      }
+
+      const loginResponse = await ownerLogin({
+        email: email.trim(),
+        password,
+        ...(accountType ? { accountType } : {})
+      })
       const data = loginResponse?.data ?? loginResponse
       if (!data?.accessToken) {
         throw new Error('Login response did not include an access token. Please try again.')
@@ -100,7 +111,10 @@ export default function SignInPage() {
         navigate('/tenant/dashboard', { replace: true })
       }
     } catch (err) {
-      if (err.status === 401) {
+      if (err.status === 409 && err.code === 'ACCOUNT_TYPE_REQUIRED') {
+        setRequiresAccountType(true)
+        setError('')
+      } else if (err.status === 401) {
         setError('Invalid email/mobile or password')
       } else if (err.status === 403) {
         setError('Your account has been blocked. Please contact support.')
@@ -261,13 +275,46 @@ export default function SignInPage() {
                     type="text"
                     autoComplete="username"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      setRequiresAccountType(false)
+                      setAccountType('')
+                      setError('')
+                    }}
                     placeholder="name@example.com or 9876543210"
                     className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                     required
                   />
                 </div>
               </div>
+
+              {requiresAccountType && (
+                <fieldset className="space-y-2">
+                  <legend className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                    Choose account type
+                  </legend>
+                  <div className="grid grid-cols-2 gap-3">
+                    {['OWNER', 'TENANT'].map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        aria-pressed={accountType === type}
+                        onClick={() => {
+                          setAccountType(type)
+                          setError('')
+                        }}
+                        className={`rounded-xl border px-4 py-2.5 text-xs font-black uppercase tracking-wider transition-colors ${
+                          accountType === type
+                            ? 'border-indigo-400 bg-indigo-500/20 text-white'
+                            : 'border-white/15 bg-white/[0.05] text-slate-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {type === 'OWNER' ? 'Owner' : 'Tenant'}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               {/* Password Field */}
               <div className="space-y-1.5">
