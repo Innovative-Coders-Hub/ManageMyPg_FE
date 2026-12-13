@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -18,10 +18,11 @@ import {
   ChevronRight,
   ChevronDown
 } from 'lucide-react'
-import { ownerLogout, getAllPgs, getOwnerProfile } from '../api/ownerAuth'
+import { ownerLogout, getAllPgs, getOwnerProfile } from '../api/ownerDashboardApi'
 import { useAppScope } from '../context/AppScopeContext'
-import ConfirmModal from '../components/ConfirmModal'
 import LogoImg from '../assets/managemypg.png'
+
+const ConfirmModal = lazy(() => import('../components/ConfirmModal'))
 
 /* ---------------- Nav Config ---------------- */
 const NAV = [
@@ -53,6 +54,7 @@ export default function Sidebar({
   const isTenantsRoute = location.pathname === '/tenants'
   const isWorkersRoute = location.pathname === '/workers'
   const isComplaintsRoute = location.pathname === '/complaints'
+  const needsPgOptions = isTenantsRoute || isWorkersRoute || isComplaintsRoute
 
   /* ---------- Collapse ---------- */
   const [internalCollapsed, setInternalCollapsed] = useState(() => {
@@ -90,25 +92,19 @@ export default function Sidebar({
   const [showTenantPgs, setShowTenantPgs] = useState(false)
   const [showWorkerPgs, setShowWorkerPgs] = useState(false)
   const [showComplaintPgs, setShowComplaintPgs] = useState(false)
-  const [businessName, setBusinessName] = useState('ManageMyPg')
+  const [businessName, setBusinessName] = useState(() => {
+    try {
+      return localStorage.getItem('businessName') || 'ManageMyPg'
+    } catch {
+      return 'ManageMyPg'
+    }
+  })
 
   useEffect(() => {
-    if (isComplaintsRoute && !selectedPgId && pgs && pgs.length > 0) {
+    if (needsPgOptions && !selectedPgId && pgs.length > 0) {
       setActivePgId(pgs[0].id)
     }
-  }, [isComplaintsRoute, selectedPgId, pgs])
-
-  useEffect(() => {
-    if (isTenantsRoute && !selectedPgId && pgs && pgs.length > 0) {
-      setActivePgId(pgs[0].id)
-    }
-  }, [isTenantsRoute, selectedPgId, pgs])
-
-  useEffect(() => {
-    if (isWorkersRoute && !selectedPgId && pgs && pgs.length > 0) {
-      setActivePgId(pgs[0].id)
-    }
-  }, [isWorkersRoute, selectedPgId, pgs])
+  }, [needsPgOptions, selectedPgId, pgs, setActivePgId])
 
   useEffect(() => {
     const syncName = () => {
@@ -117,59 +113,91 @@ export default function Sidebar({
         setBusinessName(name)
       }
     }
-    syncName()
     window.addEventListener('businessNameUpdated', syncName)
     return () => window.removeEventListener('businessNameUpdated', syncName)
   }, [])
 
-  /* ---------- Load Sidebar Data ---------- */
+  /* ---------- Load PG options only where the sidebar needs them ---------- */
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        if (pgs.length === 0) setLoadingPgs(true)
-        const isOwner = localStorage.getItem('isOwner') === 'true'
-        const isAdmin = localStorage.getItem('isAdmin') === 'true' && !isOwner
-        if (!isAdmin) {
-          const [pgsData, profileData] = await Promise.all([
-            getAllPgs().catch(() => []),
-            getOwnerProfile().catch(() => null)
-          ])
-          const normalizedPgs = Array.isArray(pgsData)
-            ? pgsData
-            : Array.isArray(pgsData?.data)
-              ? pgsData.data
-              : []
-          setPgs(normalizedPgs)
-          setProfile(profileData)
+    if (!needsPgOptions) return
 
-          if (profileData?.businessName) {
-            setBusinessName(profileData.businessName)
+    let cancelled = false
+    const loadPgOptions = async () => {
+      setLoadingPgs(true)
+      try {
+        const pgsData = await getAllPgs()
+        if (cancelled) return
+        const normalizedPgs = Array.isArray(pgsData)
+          ? pgsData
+          : Array.isArray(pgsData?.data)
+            ? pgsData.data
+            : []
+        setPgs(normalizedPgs)
+      } catch (error) {
+        if (!cancelled) console.error('Failed to load sidebar PG options', error)
+      } finally {
+        if (!cancelled) setLoadingPgs(false)
+      }
+    }
+    loadPgOptions()
+
+    return () => {
+      cancelled = true
+    }
+  }, [needsPgOptions])
+
+  /* ---------- Load profile details after the initial render ---------- */
+  useEffect(() => {
+    const isOwner = localStorage.getItem('isOwner') === 'true'
+    const isAdmin = localStorage.getItem('isAdmin') === 'true' && !isOwner
+    if (isAdmin) return
+
+    let cancelled = false
+    let timeoutId
+    let idleId = null
+
+    const loadProfile = async () => {
+      try {
+        const profileData = await getOwnerProfile()
+        if (cancelled) return
+        setProfile(profileData)
+
+        if (profileData?.businessName) {
+          setBusinessName(current => current === profileData.businessName ? current : profileData.businessName)
+          if (localStorage.getItem('businessName') !== profileData.businessName) {
             localStorage.setItem('businessName', profileData.businessName)
           }
         }
-      } finally {
-        setLoadingPgs(false)
+      } catch (error) {
+        if (!cancelled) console.error('Failed to load sidebar profile', error)
       }
     }
-    loadData()
-  }, [location.pathname])
+
+    if (window.requestIdleCallback) {
+      idleId = window.requestIdleCallback(loadProfile, { timeout: 1000 })
+    } else {
+      timeoutId = window.setTimeout(loadProfile, 250)
+    }
+
+    return () => {
+      cancelled = true
+      if (timeoutId) window.clearTimeout(timeoutId)
+      if (idleId !== null && window.cancelIdleCallback) window.cancelIdleCallback(idleId)
+    }
+  }, [])
 
   /* ---------- Auto-open submenus ---------- */
   useEffect(() => {
     if (isTenantsRoute) setShowTenantPgs(true)
-  }, [isTenantsRoute])
-
-  useEffect(() => {
     if (isWorkersRoute) setShowWorkerPgs(true)
-  }, [isWorkersRoute])
-
-  useEffect(() => {
     if (isComplaintsRoute) setShowComplaintPgs(true)
-  }, [isComplaintsRoute])
+  }, [isTenantsRoute, isWorkersRoute, isComplaintsRoute])
 
   /* ---------- Close mobile on resize ---------- */
   useEffect(() => {
-    if (window.innerWidth >= 768 && mobileOpen) setMobileOpen(false)
+    if (window.matchMedia('(min-width: 768px)').matches && mobileOpen) {
+      setMobileOpen(false)
+    }
   }, [mobileOpen, setMobileOpen])
 
   /* ================= NAV ITEM ================= */
@@ -495,25 +523,29 @@ export default function Sidebar({
         </div>
       </aside>
 
-      <ConfirmModal
-        open={showConfirm}
-        variant="logout"
-        title="Sign Out"
-        message="Are you sure you want to sign out of your ManageMyPg account?"
-        confirmText="Sign Out"
-        cancelText="Stay"
-        loading={loggingOut}
-        onCancel={() => setShowConfirm(false)}
-        onConfirm={async () => {
-          setLoggingOut(true)
-          try {
-            await ownerLogout()
-          } finally {
-            localStorage.clear()
-            window.location.replace('/manage/mypg/signin')
-          }
-        }}
-      />
+      {showConfirm && (
+        <Suspense fallback={null}>
+          <ConfirmModal
+            open={showConfirm}
+            variant="logout"
+            title="Sign Out"
+            message="Are you sure you want to sign out of your ManageMyPg account?"
+            confirmText="Sign Out"
+            cancelText="Stay"
+            loading={loggingOut}
+            onCancel={() => setShowConfirm(false)}
+            onConfirm={async () => {
+              setLoggingOut(true)
+              try {
+                await ownerLogout()
+              } finally {
+                localStorage.clear()
+                window.location.replace('/manage/mypg/signin')
+              }
+            }}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

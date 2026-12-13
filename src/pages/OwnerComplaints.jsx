@@ -1,8 +1,7 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
-import { motion, AnimatePresence } from 'framer-motion'
 import SEO from '../components/SEO'
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
@@ -35,6 +34,11 @@ import {
   FileText,
   Image as ImageIcon
 } from 'lucide-react'
+
+const MotionDiv = lazy(() => import('framer-motion').then(({ motion }) => ({ default: motion.div })))
+const LazyAnimatePresence = lazy(() =>
+  import('framer-motion').then(({ AnimatePresence }) => ({ default: AnimatePresence }))
+)
 
 /* =====================================================
    CONSTANTS & HELPERS
@@ -139,6 +143,7 @@ export default function OwnerComplaints() {
   const [totalPages, setTotalPages] = useState(0)
 
   const [selectedComplaint, setSelectedComplaint] = useState(null)
+  const [drawerMounted, setDrawerMounted] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const [resolutionNotes, setResolutionNotes] = useState('')
@@ -236,6 +241,7 @@ export default function OwnerComplaints() {
   /* ===================== MODAL HANDLERS ===================== */
   const openDetails = (c) => {
     setSelectedComplaint(c)
+    setDrawerMounted(true)
     setResolutionNotes(c.resolutionNotes || '')
     setStatus(c.status || 'OPEN')
   }
@@ -523,28 +529,30 @@ export default function OwnerComplaints() {
       </div>
 
       {/* Right Slide-Over Drawer - Ticket Details */}
-      <AnimatePresence>
-        {selectedComplaint && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
-            {/* Backdrop Overlay */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={closeDetails}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
-            />
+      {drawerMounted && (
+        <Suspense fallback={<div className="fixed inset-0 z-50 bg-slate-900/20" role="status" aria-label="Loading ticket details" />}>
+          <LazyAnimatePresence onExitComplete={() => setDrawerMounted(false)}>
+            {selectedComplaint && (
+              <div key={selectedComplaint.id} className="fixed inset-0 z-50 overflow-hidden">
+                {/* Backdrop Overlay */}
+                <MotionDiv
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={closeDetails}
+                  className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+                />
 
-            {/* Slide-Over Drawer Panel */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
-                onClick={e => e.stopPropagation()}
-              >
+                {/* Slide-Over Drawer Panel */}
+                <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+                  <MotionDiv
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                    className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                    onClick={e => e.stopPropagation()}
+                  >
                 {/* Drawer Header */}
                 <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -681,11 +689,13 @@ export default function OwnerComplaints() {
                     {saving ? 'Saving...' : 'Update Ticket'}
                   </button>
                 </div>
-              </motion.div>
-            </div>
-          </div>
-        )}
-      </AnimatePresence>
+                  </MotionDiv>
+                </div>
+              </div>
+            )}
+          </LazyAnimatePresence>
+        </Suspense>
+      )}
     </div>
   )
 }

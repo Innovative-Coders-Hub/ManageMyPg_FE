@@ -16,10 +16,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-utils': ['axios', 'dayjs', 'framer-motion', 'lucide-react'],
-          'vendor-charts': ['recharts'],
-          'vendor-pdf': ['jspdf']
+          'vendor-react': ['react', 'react-dom', 'react/jsx-runtime', 'react-router-dom'],
+          'vendor-utils': ['axios', 'dayjs'],
+          'vendor-icons': ['lucide-react'],
+          'vendor-charts': ['recharts']
         }
       }
     },

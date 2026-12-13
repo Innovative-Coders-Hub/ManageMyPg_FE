@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { motion, useScroll, useSpring } from 'framer-motion'
 import { Shield, Clock, Mail, Globe, Phone, FileText, ArrowLeft, ChevronRight, CheckCircle2 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
 import ScrollToTopButton from '../components/ScrollToTopButton'
 
@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
       id: 'sec-1',
       title: '1. Introduction',
       content:
-        'This Privacy Policy explains how ManageMyPG collects, uses, stores and protects personal information when you use our mobile application and related services. By creating an account or using the application, you agree to this Privacy Policy.',
+        'This Privacy Policy explains how ManageMyPG collects, uses, stores, and protects personal information when you use the ManageMyPG mobile application and web services. By creating an account or using ManageMyPG, you agree to this Privacy Policy.',
     },
     {
       id: 'sec-2',
@@ -31,37 +31,31 @@ export default function PrivacyPolicy() {
           <li className="flex items-start gap-2.5">
             <CheckCircle2 size={16} className="text-indigo-400 shrink-0 mt-0.5" />
             <span>
-              <strong className="text-white">Account Information:</strong> Name, email address, mobile number, encrypted password and profile photo.
+              <strong className="text-white">Personal Information:</strong> Name, username/user ID, email address, mobile number, residential/contact address and pincode, Aadhaar number, date of birth and age, qualification, work/company details, vehicle number, parent/guardian name and phone number, and profile photo.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
             <CheckCircle2 size={16} className="text-indigo-400 shrink-0 mt-0.5" />
             <span>
-              <strong className="text-white">PG Information:</strong> PG name, address, floors, rooms, beds, rent configuration and occupancy details.
+              <strong className="text-white">Health Information:</strong> Blood group collected during tenant registration for tenant records and emergency reference.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
             <CheckCircle2 size={16} className="text-indigo-400 shrink-0 mt-0.5" />
             <span>
-              <strong className="text-white">Tenant Information:</strong> Tenant name, contact details, emergency contact, address, rent details, payment records, complaint records and booking details.
+              <strong className="text-white">Accommodation &amp; Financial Records:</strong> PG name, property address, floors, rooms, beds, joining/checkout dates, rent amounts, advance amounts, pending dues, payment/rent history, bookings, and complaints. These are accommodation and rent tracking records; the mobile app does not collect bank card numbers or process payments through an integrated payment gateway.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
             <CheckCircle2 size={16} className="text-indigo-400 shrink-0 mt-0.5" />
             <span>
-              <strong className="text-white">Documents:</strong> Aadhaar, Passport, Driving Licence or other identity documents uploaded by authorized users.
+              <strong className="text-white">Photos, Files &amp; KYC Documents:</strong> Profile photos, optional complaint images, Aadhaar document images, and optional PAN or ID card documents uploaded during registration or profile management.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
             <CheckCircle2 size={16} className="text-indigo-400 shrink-0 mt-0.5" />
             <span>
-              <strong className="text-white">Technical Information:</strong> Device model, operating system, app version, IP address, login history and diagnostic logs.
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 size={16} className="text-indigo-400 shrink-0 mt-0.5" />
-            <span>
-              <strong className="text-white">Push Notification Token:</strong> Firebase Cloud Messaging (FCM) token to deliver important notifications.
+              <strong className="text-white">Device Identifiers &amp; Notifications:</strong> Firebase Cloud Messaging (FCM) device registration tokens and notification payloads used to deliver account, rent, approval, and deletion status updates.
             </span>
           </li>
         </ul>
@@ -73,15 +67,14 @@ export default function PrivacyPolicy() {
       content: (
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {[
-            'Create and manage user accounts.',
-            'Authenticate users securely.',
-            'Manage properties, rooms, beds and tenants.',
-            'Process rent and payment records.',
-            'Store uploaded documents.',
-            'Respond to support requests.',
-            'Improve application performance.',
-            'Detect fraud and unauthorized access.',
-            'Comply with applicable laws.',
+            'Account creation, approval review, and authentication.',
+            'Owner and Tenant role-based management.',
+            'PG, room, and bed allocation.',
+            'Rent, advance, dues, and payment-record tracking.',
+            'KYC and identity document verification by PG Owners.',
+            'Complaint handling and booking management.',
+            'Profile management and push notifications.',
+            'Account security, fraud prevention, and administrative review.',
           ].map((item, i) => (
             <li
               key={i}
@@ -96,16 +89,18 @@ export default function PrivacyPolicy() {
     },
     {
       id: 'sec-4',
-      title: '4. Information Sharing',
+      title: '4. Information Sharing & Access',
       content: (
         <div className="space-y-3">
-          <p>We do not sell your personal information. Information may be shared only:</p>
+          <p>
+            We do not sell your personal information. Access is scoped by role: PG Owners can view and manage only their own properties and assigned tenants, and Tenants can access only their own records. Information may be transferred or disclosed only:
+          </p>
           <ul className="space-y-2">
             {[
-              'With trusted infrastructure providers hosting the application.',
+              'To service providers supporting app infrastructure, email delivery, and push notifications (Firebase Cloud Messaging).',
+              'When you choose to open WhatsApp from the app via user-initiated links to contact support, PG Owners, or Tenants.',
               'When required by law or a lawful government request.',
-              'To protect the security, rights or safety of users or ManageMyPG.',
-              'With your consent.',
+              'To protect the security, rights, or safety of users or ManageMyPG.',
             ].map((item, i) => (
               <li key={i} className="flex items-start gap-2.5 text-slate-200 font-bold">
                 <ChevronRight size={14} className="text-indigo-400 shrink-0 mt-1" />
@@ -121,15 +116,15 @@ export default function PrivacyPolicy() {
       title: '5. Data Security',
       content: (
         <div className="space-y-3">
-          <p>We implement reasonable security measures including:</p>
+          <p>We implement technical and access controls to help protect user data, including:</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {[
-              'HTTPS (SSL/TLS) encrypted communication',
-              'Encrypted password storage',
-              'JWT based authentication',
-              'Role-based access control',
-              'Secure server and database access',
-              'Regular security updates',
+              'HTTPS/TLS encrypted API transport in production',
+              'Hashed password storage (BCrypt)',
+              'JWT-based authentication and token revocation',
+              'Role-based and PG-scoped backend authorization',
+              'Upload validation (type, size, and content checks)',
+              'Authenticated access controls on tenant KYC documents',
             ].map((sec, i) => (
               <div
                 key={i}
@@ -150,7 +145,7 @@ export default function PrivacyPolicy() {
       id: 'sec-6',
       title: '6. Data Retention',
       content:
-        'Account information is retained while your account remains active. Tenant and PG records are retained until deleted by the owner or account deletion request is completed, unless a longer retention period is required by law.',
+        'Account information is retained while your account remains active. Upon completed account deletion, personal identifiers, login credentials, FCM tokens, profile photos, and uploaded KYC documents are removed or anonymized. Historical rent ledgers, bed occupancy history, and deletion audit metadata may remain retained for accounting, tax, dispute-resolution, security, and legal compliance purposes. Backup retention schedules are governed by operational infrastructure policies.',
     },
     {
       id: 'sec-7',
@@ -196,21 +191,39 @@ export default function PrivacyPolicy() {
     },
     {
       id: 'sec-9',
-      title: '9. Third-Party Services',
-      content:
-        'ManageMyPG currently uses Firebase Cloud Messaging for push notifications and secure server infrastructure for hosting application data. Additional services may be added in future updates and this policy will be updated accordingly.',
+      title: '9. Third-Party Services & Integrations',
+      content: (
+        <ul className="space-y-2">
+          <li>
+            <strong className="text-white">Firebase Cloud Messaging (FCM):</strong> Used to register device tokens and deliver push notifications. ManageMyPG mobile does not include Firebase Analytics or crash-reporting SDKs in its direct app dependencies.
+          </li>
+          <li>
+            <strong className="text-white">Postal Pincode Lookup (api.postalpincode.in):</strong> When you enter a six-digit postal pincode in address forms, only that pincode is sent to retrieve locality and city suggestions.
+          </li>
+          <li>
+            <strong className="text-white">WhatsApp Deep Links:</strong> Users may choose to open WhatsApp (<code className="text-indigo-300">wa.me</code> / <code className="text-indigo-300">whatsapp://</code>) to contact support, tenants, bookings, or staff using the target mobile number (and pre-filled support greeting where applicable).
+          </li>
+        </ul>
+      ),
     },
     {
       id: 'sec-10',
       title: "10. Children's Privacy",
       content:
-        'ManageMyPG is intended for use by adults managing rental or PG properties. We do not knowingly collect personal information directly from children.',
+        'ManageMyPG is intended for use by adults managing or residing in PG/rental properties. We do not knowingly collect personal information directly from children.',
     },
     {
       id: 'sec-11',
       title: '11. Account Deletion',
-      content:
-        'Users may request deletion of their account by contacting support or using the account deletion option when available. After verification, personal information will be removed subject to legal and operational retention requirements.',
+      content: (
+        <span>
+          Registered Owners and Tenants may request account deletion inside the app or review our public{' '}
+          <Link to="/account-deletion" className="text-indigo-300 underline hover:text-indigo-200">
+            Account Deletion Policy
+          </Link>{' '}
+          for instructions on submitting a request via support. Upon completion, personal account data, profile photos, KYC documents, and FCM tokens are removed or anonymized, while historical rent, bed-occupancy, and audit records may remain retained as described in Section 6.
+        </span>
+      ),
     },
     {
       id: 'sec-12',
@@ -290,7 +303,7 @@ export default function PrivacyPolicy() {
               <div className="pt-2 flex flex-wrap items-center gap-4 text-slate-300 text-xs font-bold">
                 <div className="flex items-center gap-1.5 bg-white/[0.06] border border-white/15 px-3 py-1.5 rounded-xl">
                   <Clock size={14} className="text-indigo-300" />
-                  <span>Last Updated: June 30, 2026</span>
+                  <span>Effective &amp; Last Updated: December 13, 2026</span>
                 </div>
               </div>
             </div>
@@ -406,13 +419,19 @@ export default function PrivacyPolicy() {
                 If you have questions regarding this Privacy Policy, contact our dedicated privacy team:
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pl-0 sm:pl-4 pt-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pl-0 sm:pl-4 pt-1">
                 <ContactCard icon={Globe} label="Website" value="managemypg.com" href="https://managemypg.com" />
                 <ContactCard
                   icon={Mail}
-                  label="Email Support"
+                  label="Privacy & Support"
                   value="support@managemypg.com"
                   href="mailto:support@managemypg.com"
+                />
+                <ContactCard
+                  icon={Mail}
+                  label="Administrative Contact"
+                  value="admin@managemypg.com"
+                  href="mailto:admin@managemypg.com"
                 />
                 <ContactCard icon={Phone} label="Direct Helpline" value="+91 94937 77076" href="tel:9493777076" />
               </div>

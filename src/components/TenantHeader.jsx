@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -17,7 +17,8 @@ import LogoImg from '../assets/managemypg.png'
 
 import { getFullImageUrl } from '../api/api'
 import { ownerLogout } from '../api/ownerAuth'
-import ConfirmModal from './ConfirmModal'
+
+const ConfirmModal = lazy(() => import('./ConfirmModal'))
 
 export default function TenantHeader({ tenant }) {
   const navigate = useNavigate()
@@ -194,17 +195,21 @@ export default function TenantHeader({ tenant }) {
       </div>
     </header>
 
-    <ConfirmModal
-      open={showLogoutConfirm}
-      variant="logout"
-      title="Sign Out"
-      message="Are you sure you want to sign out of your ManageMyPg account?"
-      confirmText="Sign Out"
-      cancelText="Stay"
-      loading={loggingOut}
-      onCancel={() => setShowLogoutConfirm(false)}
-      onConfirm={signOut}
-    />
+    {showLogoutConfirm && (
+      <Suspense fallback={null}>
+        <ConfirmModal
+          open={showLogoutConfirm}
+          variant="logout"
+          title="Sign Out"
+          message="Are you sure you want to sign out of your ManageMyPg account?"
+          confirmText="Sign Out"
+          cancelText="Stay"
+          loading={loggingOut}
+          onCancel={() => setShowLogoutConfirm(false)}
+          onConfirm={signOut}
+        />
+      </Suspense>
+    )}
   </>
   )
 }

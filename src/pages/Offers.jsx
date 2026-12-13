@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react'
 import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import SEO from '../components/SEO'
@@ -40,6 +39,8 @@ import {
   RotateCcw,
   Copy
 } from 'lucide-react'
+
+const MotionDiv = lazy(() => import('framer-motion').then(({ motion }) => ({ default: motion.div })))
 
 /* =====================================================
    PROMOTION TYPES CONFIG
@@ -96,10 +97,12 @@ const PROMOTION_TYPES = [
 ]
 
 /* Preset Banner Gallery for Quick Image Selection */
+const PRIORITY_LCP_BANNER_URL = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1000&q=80'
+
 const PRESET_BANNERS = [
   { label: 'Diwali Celebration', url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1000&q=80' },
   { label: 'New Year Special', url: 'https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=1000&q=80' },
-  { label: 'Super Rent Sale', url: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1000&q=80' },
+  { label: 'Super Rent Sale', url: PRIORITY_LCP_BANNER_URL },
   { label: 'Luxury PG Living', url: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80' },
   { label: 'Referral Rewards', url: 'https://images.unsplash.com/photo-1556742049-0a670fc8a5d7?auto=format&fit=crop&w=1000&q=80' }
 ]
@@ -126,6 +129,31 @@ export default function Offers() {
   const [activeTab, setActiveTab] = useState('ALL') // ALL, ACTIVE, DRAFT, EXPIRED
 
   useEffect(() => {
+    const existingPreconnect = document.querySelector(
+      'link[rel="preconnect"][href="https://images.unsplash.com"]'
+    )
+    if (!existingPreconnect) {
+      const preconnect = document.createElement('link')
+      preconnect.rel = 'preconnect'
+      preconnect.href = 'https://images.unsplash.com'
+      document.head.appendChild(preconnect)
+    }
+
+    const existingImagePreload = Array.from(
+      document.querySelectorAll('link[rel="preload"][as="image"]')
+    ).some(link => link.href === PRIORITY_LCP_BANNER_URL)
+
+    if (!existingImagePreload) {
+      const imagePreload = document.createElement('link')
+      imagePreload.rel = 'preload'
+      imagePreload.as = 'image'
+      imagePreload.href = PRIORITY_LCP_BANNER_URL
+      imagePreload.setAttribute('fetchpriority', 'high')
+      document.head.appendChild(imagePreload)
+    }
+  }, [])
+
+  useEffect(() => {
     // Clear legacy mock data from local storage
     try {
       localStorage.removeItem('mmp_active_promotions')
@@ -144,7 +172,26 @@ export default function Offers() {
           })
         ])
         setPgs(Array.isArray(pgData) ? pgData : [])
-        setPromotions(Array.isArray(promoData) ? promoData : [])
+
+        const finalPromotions = Array.isArray(promoData) ? promoData : []
+        const firstBanner = finalPromotions.find(promo => promo.bannerUrl)
+        if (firstBanner) {
+          const imageUrl = getFullImageUrl(firstBanner.bannerUrl)
+          const existingPreload = Array.from(
+            document.querySelectorAll('link[rel="preload"][as="image"]')
+          ).some(link => link.href === imageUrl)
+
+          if (!existingPreload) {
+            const preload = document.createElement('link')
+            preload.rel = 'preload'
+            preload.as = 'image'
+            preload.href = imageUrl
+            preload.setAttribute('fetchpriority', 'high')
+            document.head.appendChild(preload)
+          }
+        }
+
+        setPromotions(finalPromotions)
       } catch (err) {
         console.error('Failed to load backend data:', err)
       } finally {
@@ -236,6 +283,8 @@ export default function Offers() {
   const isAnyFilterActive = useMemo(() => {
     return searchQuery.trim() !== '' || selectedTypeFilter !== 'ALL' || selectedPgFilter !== 'ALL' || selectedDiscountTypeFilter !== 'ALL'
   }, [searchQuery, selectedTypeFilter, selectedPgFilter, selectedDiscountTypeFilter])
+
+  const priorityBannerIndex = filteredPromotions.findIndex(promo => promo.bannerUrl)
 
   const handleResetFilters = () => {
     setSearchQuery('')
@@ -510,11 +559,8 @@ export default function Offers() {
 
         {/* PROMOTIONS CARDS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <AnimatePresence mode="popLayout">
-            {filteredPromotions.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
+          {filteredPromotions.length === 0 ? (
+              <div
                 className="col-span-full border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center bg-white"
               >
                 <div className="h-16 w-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-indigo-100">
@@ -532,19 +578,16 @@ export default function Offers() {
                 >
                   <Plus size={16} /> Launch First Campaign
                 </button>
-              </motion.div>
+              </div>
             ) : (
-              filteredPromotions.map(promo => {
+              filteredPromotions.map((promo, index) => {
                 const typeConfig = PROMOTION_TYPES.find(t => t.key === promo.type) || PROMOTION_TYPES[0]
                 const IconComponent = typeConfig.icon
+                const isPriorityBanner = index === priorityBannerIndex
 
                 return (
-                  <motion.div
+                  <div
                     key={promo.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.97 }}
                     className={`bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group relative ${
                       promo.computedStatus === 'EXPIRED' ? 'opacity-75 grayscale-20' : ''
                     }`}
@@ -559,6 +602,9 @@ export default function Offers() {
                           src={getFullImageUrl(promo.bannerUrl)}
                           alt={promo.title}
                           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading={isPriorityBanner ? 'eager' : 'lazy'}
+                          fetchPriority={isPriorityBanner ? 'high' : 'auto'}
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
@@ -749,17 +795,16 @@ export default function Offers() {
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 )
               })
             )}
-          </AnimatePresence>
         </div>
       </div>
 
       {/* SLIDE-OVER RIGHT DRAWER FOR PROMOTION CREATION & EDITING */}
-      <AnimatePresence>
-        {drawerOpen && (
+      {drawerOpen && (
+        <Suspense fallback={<div className="fixed inset-0 z-50 bg-slate-950/30" role="status" aria-label="Loading promotion form" />}>
           <OfferDrawer
             open={drawerOpen}
             initialData={editingPromo || drawerInitialData}
@@ -767,8 +812,8 @@ export default function Offers() {
             onClose={() => { setDrawerOpen(false); setEditingPromo(null); setDrawerInitialData(null) }}
             onSave={handleSavePromotion}
           />
-        )}
-      </AnimatePresence>
+        </Suspense>
+      )}
     </div>
   )
 }
@@ -831,12 +876,10 @@ function CustomDrawerSelect({ value, onChange, options, placeholder = "Select op
         <ChevronDown size={15} className={`text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180 text-indigo-600' : ''}`} />
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
+      {isOpen && (
+          <MotionDiv
             initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.15 }}
             className="absolute z-[150] left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-56 overflow-y-auto"
           >
@@ -862,9 +905,8 @@ function CustomDrawerSelect({ value, onChange, options, placeholder = "Select op
                 </button>
               )
             })}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </MotionDiv>
+      )}
     </div>
   )
 }
@@ -930,19 +972,17 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
-      <motion.div
+      <MotionDiv
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
         onClick={onClose}
         className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <motion.div
+        <MotionDiv
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
-          exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 250 }}
           className="w-screen max-w-xl bg-white shadow-2xl flex flex-col"
         >
@@ -1375,7 +1415,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
               </button>
             </div>
           </form>
-        </motion.div>
+        </MotionDiv>
       </div>
     </div>
   )

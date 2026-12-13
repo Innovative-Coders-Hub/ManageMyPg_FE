@@ -1,7 +1,6 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import SEO from '../components/SEO'
 import toast from 'react-hot-toast'
 import {
@@ -42,36 +41,19 @@ import { getTenantDetails, ownerLogout, uploadTenantProfileImage, uploadTenantKy
 import { getTenantDeletionEligibility, submitTenantDeletionRequest, cancelTenantDeletionRequest } from '../api/deletionRequests'
 import { getActivePromotionsForPg } from '../api/promotions'
 import { getFullImageUrl } from '../api/api'
-import TenantComplaints from '../components/TenantComplaints'
 import TenantHeader from '../components/TenantHeader'
-import ProfileImageCropper from '../components/models/ProfileImageCropper'
 import { MAX_UPLOAD_SIZE_BYTES, MAX_UPLOAD_SIZE_LABEL } from '../components/utills/imageCompressor'
 
-/* =======================
-   Animation Variants
-======================= */
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 }
-  }
-}
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-}
+const TenantComplaints = lazy(() => import('../components/TenantComplaints'))
+const ProfileImageCropper = lazy(() => import('../components/models/ProfileImageCropper'))
 
 /* =======================
    Sub-Components
 ======================= */
 
 const StatCard = ({ title, value, icon: Icon, gradient, subtitle, borderClass = "border-slate-200/80" }) => (
-  <motion.div
-    variants={itemVariants}
-    whileHover={{ y: -4 }}
-    className={`relative overflow-hidden rounded-2xl border ${borderClass} bg-white p-5 shadow-xs hover:shadow-xl hover:shadow-indigo-100/50 transition-all duration-300 group`}
+  <div
+    className={`relative overflow-hidden rounded-2xl border ${borderClass} bg-white p-5 shadow-xs hover:shadow-xl hover:shadow-indigo-100/50 hover:-translate-y-1 transition-all duration-300 group`}
   >
     <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${gradient} opacity-85`} />
     <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-[0.03] pointer-events-none`} />
@@ -87,7 +69,7 @@ const StatCard = ({ title, value, icon: Icon, gradient, subtitle, borderClass = 
         <Icon size={20} strokeWidth={2.3} />
       </div>
     </div>
-  </motion.div>
+  </div>
 )
 
 const InfoRow = ({ icon: Icon, label, value, color = "text-slate-900" }) => (
@@ -306,11 +288,29 @@ export default function TenantDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <div className="flex flex-col items-center gap-3">
-          <Activity className="h-9 w-9 text-indigo-600 animate-spin" />
-          <p className="text-slate-400 font-black text-[10px] uppercase tracking-widest">Loading your dashboard...</p>
-        </div>
+      <div className="min-h-screen bg-[#F8FAFC]" aria-busy="true">
+        <SEO
+          title="Tenant Dashboard"
+          description="View your stay details, payment history, and manage complaints."
+          canonical="/tenant-dashboard"
+        />
+        <div className="sticky top-0 z-[60] h-14 border-b border-slate-100 bg-white" />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" role="status" aria-label="Loading tenant dashboard">
+          <section className="rounded-3xl bg-gradient-to-r from-slate-950 via-indigo-950/90 to-slate-900 p-6 sm:p-8 text-white">
+            <p className="text-[10px] font-black text-indigo-300 uppercase tracking-widest">Resident Portal</p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight mt-2">Loading your dashboard...</h1>
+            <div className="mt-4 h-3 w-48 rounded bg-white/10 animate-pulse" />
+          </section>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="h-28 rounded-2xl border border-slate-200/80 bg-white animate-pulse" />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="h-80 rounded-2xl border border-slate-200/80 bg-white animate-pulse" />
+            <div className="lg:col-span-2 h-80 rounded-2xl border border-slate-200/80 bg-white animate-pulse" />
+          </div>
+        </main>
       </div>
     )
   }
@@ -346,12 +346,7 @@ export default function TenantDashboard() {
       />
       <TenantHeader tenant={tenant} />
 
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={containerVariants}
-        className="pb-20"
-      >
+      <div className="pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" id="overview">
           
           {/* HEADER HERO BANNER */}
@@ -622,8 +617,7 @@ export default function TenantDashboard() {
           </div>
 
           {missingKycDocs && (
-            <motion.div
-              variants={itemVariants}
+            <div
               className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="flex items-start gap-3.5">
@@ -656,7 +650,7 @@ export default function TenantDashboard() {
                 <Upload size={15} />
                 Upload Now
               </button>
-            </motion.div>
+            </div>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -665,7 +659,7 @@ export default function TenantDashboard() {
             <div className="lg:col-span-1 space-y-6" id="profile">
 
               {/* Personal Details Card */}
-              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
                     <User size={16} className="text-indigo-600" />
@@ -684,10 +678,10 @@ export default function TenantDashboard() {
                   <InfoRow icon={Briefcase} label="Education / Qualification" value={tenant.qualification} />
                   <InfoRow icon={User} label="Father / Guardian" value={tenant.sonOf} />
                 </div>
-              </motion.div>
+              </div>
 
               {/* Living Details Card */}
-              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
                     <Home size={16} className="text-indigo-600" />
@@ -708,10 +702,10 @@ export default function TenantDashboard() {
                   <InfoRow icon={Calendar} label="Vacate Date" value={tenant.dateOfVacate || 'Ongoing Stay'} />
                   <InfoRow icon={IndianRupee} label="Monthly Rent" value={`₹ ${tenant.monthlyRent}`} color="text-slate-900 font-extrabold" />
                 </div>
-              </motion.div>
+              </div>
 
               {/* Permanent Address Card */}
-              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
                 <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
                   <MapPin size={16} className="text-indigo-600" />
                   Permanent Address
@@ -719,10 +713,10 @@ export default function TenantDashboard() {
                 <div className="text-xs font-bold text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                   {address.address}, {address.areaLocality}, {address.city}, {address.state} - {address.pinCode}
                 </div>
-              </motion.div>
+              </div>
 
               {/* Account Deletion Card */}
-              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-rose-200/80 shadow-xs p-5 space-y-3">
+              <div className="bg-white rounded-2xl border border-rose-200/80 shadow-xs p-5 space-y-3">
                 <h3 className="font-black text-rose-700 uppercase tracking-tight text-xs flex items-center gap-2">
                   <AlertCircle size={16} className="text-rose-600" />
                   Account Deletion
@@ -748,10 +742,10 @@ export default function TenantDashboard() {
                 >
                   Request Account Deletion
                 </button>
-              </motion.div>
+              </div>
 
               {/* Verified Documents Card */}
-              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
                     <ShieldCheck size={16} className="text-indigo-600" />
@@ -790,11 +784,11 @@ export default function TenantDashboard() {
                     No documents uploaded yet. Please upload your Photo and Aadhaar on priority.
                   </p>
                 )}
-              </motion.div>
+              </div>
 
               {/* Referral & Rewards Card (Only shown when referredBy or referredTenants exist) */}
               {(tenant.referredBy || (tenant.referredTenants && tenant.referredTenants.length > 0)) && (
-                <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
                   <h3 className="font-black text-slate-900 uppercase tracking-tight text-xs flex items-center gap-2">
                     <Sparkles size={16} className="text-indigo-600" />
                     Referral &amp; Rewards
@@ -882,7 +876,7 @@ export default function TenantDashboard() {
                       </div>
                     </div>
                   )}
-                </motion.div>
+                </div>
               )}
 
             </div>
@@ -891,7 +885,7 @@ export default function TenantDashboard() {
             <div className="lg:col-span-2 space-y-8">
 
               {/* Payment Ledger History */}
-              <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" id="payments">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" id="payments">
                 <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white">
                   <div>
                     <h3 className="text-base font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
@@ -959,42 +953,35 @@ export default function TenantDashboard() {
                     </tbody>
                   </table>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Complaints Section */}
-              <motion.div variants={itemVariants} id="complaints">
-                <TenantComplaints tenantId={tenant.id} pgId={tenant.pgId} />
-              </motion.div>
+              <div id="complaints">
+                <Suspense fallback={<div className="h-48 rounded-2xl border border-slate-200/80 bg-white animate-pulse" aria-label="Loading complaints" />}>
+                  <TenantComplaints tenantId={tenant.id} pgId={tenant.pgId} />
+                </Suspense>
+              </div>
 
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* CROPPER OVERLAY */}
       {rawImage && (
-        <ProfileImageCropper
-          image={rawImage}
-          onCancel={() => setRawImage(null)}
-          onSave={handleCropSave}
-        />
+        <Suspense fallback={null}>
+          <ProfileImageCropper
+            image={rawImage}
+            onCancel={() => setRawImage(null)}
+            onSave={handleCropSave}
+          />
+        </Suspense>
       )}
 
       {/* PRIORITY KYC UPLOAD MODAL */}
-      <AnimatePresence>
-        {kycModalOpen && missingKycDocs && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
-            >
+      {kycModalOpen && missingKycDocs && (
+        <div className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200">
               <div className="px-6 py-4 border-b border-slate-200 bg-amber-50 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <AlertCircle size={20} className="text-amber-600" />
@@ -1106,28 +1093,20 @@ export default function TenantDashboard() {
                   </button>
                 </div>
               </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
 
       {/* READ-ONLY DOCUMENT PREVIEW MODAL */}
-      <AnimatePresence>
-        {previewDoc && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[115] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setPreviewDoc(null)}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-[115] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            className="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
+            onClick={e => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
-              onClick={e => e.stopPropagation()}
-            >
               <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={18} className="text-indigo-600" />
@@ -1161,28 +1140,20 @@ export default function TenantDashboard() {
                   />
                 )}
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
 
       {/* PHOTO PREVIEW MODAL */}
-      <AnimatePresence>
-        {showViewModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setShowViewModal(false)}
+      {showViewModal && (
+        <div
+          className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowViewModal(false)}
+        >
+          <div
+            className="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
+            onClick={e => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
-              onClick={e => e.stopPropagation()}
-            >
               <button
                 onClick={() => setShowViewModal(false)}
                 className="absolute top-5 right-5 p-2 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors text-slate-500 cursor-pointer z-10"
@@ -1240,10 +1211,9 @@ export default function TenantDashboard() {
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
 
       {/* TENANT ACCOUNT DELETION MODAL */}
       {deletionModalOpen && (

@@ -162,21 +162,39 @@ export default function Workers() {
   const [selectedFile, setSelectedFile] = useState(null)
 
   useEffect(() => {
+    let cancelled = false
+
     async function init() {
       try {
         const pgsData = await getAllPgs()
-        setPgs(pgsData || [])
+        if (cancelled) return
 
-        if (!pgId && pgsData && pgsData.length > 0) {
-          setActivePgId(pgsData[0].id)
+        const finalPgs = Array.isArray(pgsData)
+          ? pgsData
+          : Array.isArray(pgsData?.data)
+            ? pgsData.data
+            : []
+        setPgs(finalPgs)
+
+        if (!pgId && finalPgs.length > 0) {
+          setActivePgId(finalPgs[0].id)
           return
         }
+
+        if (!pgId) setLoading(false)
       } catch (e) {
-        console.error(e)
+        if (!cancelled) {
+          console.error('Failed to load worker property options', e)
+          if (!pgId) setLoading(false)
+        }
       }
     }
     init()
-  }, [pgId, setActivePgId])
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (pgId) fetchWorkers()
@@ -313,15 +331,6 @@ export default function Workers() {
     })
   }
 
-  if (loading && workers.length === 0) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-indigo-600" size={36} />
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Accessing Personnel Directory...</span>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-16">
       <SEO
@@ -434,35 +443,55 @@ export default function Workers() {
 
         {/* WORKERS GRID */}
         <div>
-          <AnimatePresence mode="popLayout">
-            {filteredWorkers.length === 0 ? (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white rounded-2xl border-2 border-dashed border-slate-200 py-24 text-center px-6 shadow-sm"
-              >
-                <div className="mx-auto w-20 h-20 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 mb-6 border border-slate-100">
-                  <Briefcase size={36} />
+          {loading && workers.length === 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" role="status" aria-label="Loading workers">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm h-56 animate-pulse">
+                  <div className="flex items-center gap-3.5 mb-5">
+                    <div className="h-12 w-12 rounded-2xl bg-slate-100" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-2/3 rounded bg-slate-100" />
+                      <div className="h-2.5 w-1/3 rounded bg-slate-100" />
+                    </div>
+                  </div>
+                  <div className="space-y-3 rounded-xl bg-slate-50 p-3">
+                    <div className="h-2.5 w-full rounded bg-slate-100" />
+                    <div className="h-2.5 w-4/5 rounded bg-slate-100" />
+                    <div className="h-2.5 w-3/4 rounded bg-slate-100" />
+                  </div>
                 </div>
-                <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">No Staff Members Found</h3>
-                <p className="mt-2 text-[10px] font-black text-slate-400 uppercase tracking-widest max-w-sm mx-auto">
-                  Try adjusting search or role filters, or add a new staff member.
-                </p>
-              </motion.div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredWorkers.map(worker => (
-                  <motion.div
-                    key={worker.id}
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    onClick={() => openEdit(worker)}
-                    className="group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
-                  >
+              ))}
+            </div>
+          ) : (
+            <AnimatePresence mode="popLayout">
+              {filteredWorkers.length === 0 ? (
+                <motion.div
+                  key="empty"
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="bg-white rounded-2xl border-2 border-dashed border-slate-200 py-24 text-center px-6 shadow-sm"
+                >
+                  <div className="mx-auto w-20 h-20 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 mb-6 border border-slate-100">
+                    <Briefcase size={36} />
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">No Staff Members Found</h3>
+                  <p className="mt-2 text-[10px] font-black text-slate-400 uppercase tracking-widest max-w-sm mx-auto">
+                    Try adjusting search or role filters, or add a new staff member.
+                  </p>
+                </motion.div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {filteredWorkers.map(worker => (
+                    <motion.div
+                      key={worker.id}
+                      layout
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      onClick={() => openEdit(worker)}
+                      className="group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
+                    >
                     <div>
                       {/* STATUS ACCENT TOP BAR */}
                       <div className={`absolute top-0 left-0 right-0 h-1.5 ${
@@ -551,11 +580,12 @@ export default function Workers() {
                         <Trash2 size={15} />
                       </button>
                     </div>
-                  </motion.div>
-                ))}
-              </div>
-            )}
-          </AnimatePresence>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </AnimatePresence>
+          )}
         </div>
       </div>
 

@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import toast from 'react-hot-toast'
-import { motion, AnimatePresence } from 'framer-motion'
-import { createPg, getAllPgs, updatePgPricing, uploadPgTerms } from '../api/ownerAuth'
+import { createPg, updatePgPricing, uploadPgTerms } from '../api/ownerPgApi'
+import { getAllPgs } from '../api/ownerDashboardApi'
 import { getFullImageUrl } from '../api/api'
-import PageHeader from '../components/PageHeader'
 import SEO from '../components/SEO'
 import {
   Plus,
@@ -37,23 +36,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 
-import CustomDropdown from '../components/CustomDropdown'
-
-/* =====================================================
-   ANIMATION VARIANTS
-===================================================== */
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 }
-  }
-}
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-}
+const CustomDropdown = lazy(() => import('../components/CustomDropdown'))
 
 /* =====================================================
    MAIN COMPONENT: MY PGS
@@ -459,56 +442,53 @@ export default function MyPgs() {
         {/* PG PROPERTIES GRID / LIST */}
         <div>
           {loading ? (
-            <div className="min-h-[400px] flex flex-col items-center justify-center gap-3">
-              <Loader2 className="animate-spin text-indigo-600" size={36} />
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading PG Portfolio...</span>
+            <div
+              className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6"
+              role="status"
+              aria-label="Loading PG properties"
+            >
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="h-72 rounded-2xl border border-slate-200/80 bg-white animate-pulse" />
+              ))}
             </div>
           ) : filteredPgs.length === 0 ? (
             <EmptyState onAdd={() => setShowCreate(true)} isSearch={Boolean(searchTerm || statusFilter !== 'ALL')} />
           ) : (
-            <motion.div
-              layout
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-              className={
+            <div className={
                 viewMode === 'GRID'
                   ? 'grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6'
                   : 'flex flex-col gap-4'
               }
             >
-              <AnimatePresence mode='popLayout'>
-                {filteredPgs.map((pg) =>
-                  viewMode === 'GRID' ? (
-                    <PgCard
-                      key={pg.id}
-                      pg={pg}
-                      onPricing={() => handleOpenPricing(pg)}
-                      onTerms={() => handleOpenTerms(pg)}
-                      onQr={() => setShowQrFor(pg.id)}
-                      onUnapproved={() => setPendingApprovalPg(pg)}
-                      onIncompleteSetup={() => setPendingSetupPg(pg)}
-                    />
-                  ) : (
-                    <PgListRow
-                      key={pg.id}
-                      pg={pg}
-                      onPricing={() => handleOpenPricing(pg)}
-                      onTerms={() => handleOpenTerms(pg)}
-                      onQr={() => setShowQrFor(pg.id)}
-                      onUnapproved={() => setPendingApprovalPg(pg)}
-                      onIncompleteSetup={() => setPendingSetupPg(pg)}
-                    />
-                  )
-                )}
-              </AnimatePresence>
-            </motion.div>
+              {filteredPgs.map((pg) =>
+                viewMode === 'GRID' ? (
+                  <PgCard
+                    key={pg.id}
+                    pg={pg}
+                    onPricing={() => handleOpenPricing(pg)}
+                    onTerms={() => handleOpenTerms(pg)}
+                    onQr={() => setShowQrFor(pg.id)}
+                    onUnapproved={() => setPendingApprovalPg(pg)}
+                    onIncompleteSetup={() => setPendingSetupPg(pg)}
+                  />
+                ) : (
+                  <PgListRow
+                    key={pg.id}
+                    pg={pg}
+                    onPricing={() => handleOpenPricing(pg)}
+                    onTerms={() => handleOpenTerms(pg)}
+                    onQr={() => setShowQrFor(pg.id)}
+                    onUnapproved={() => setPendingApprovalPg(pg)}
+                    onIncompleteSetup={() => setPendingSetupPg(pg)}
+                  />
+                )
+              )}
+            </div>
           )}
         </div>
       </div>
 
       {/* MODALS */}
-      <AnimatePresence>
         {/* INCOMPLETE SETUP NOTICE MODAL (APPROVED BUT MISSING RATES / T&C) */}
         {pendingSetupPg && (() => {
           const missingRates = !Array.isArray(pendingSetupPg.pricingList) || pendingSetupPg.pricingList.length === 0
@@ -594,26 +574,12 @@ export default function MyPgs() {
 
         {/* PRICING DRAWER */}
         {showPricingModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex justify-end overflow-hidden"
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+          <div className="fixed inset-0 z-[100] flex justify-end overflow-hidden">
+            <div
               onClick={() => setShowPricingModal(false)}
               className="absolute inset-0 bg-slate-950/45 backdrop-blur-sm"
             />
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200"
-            >
+            <div className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
               {/* DRAWER HEADER */}
               <div className="px-6 py-5 bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -823,8 +789,8 @@ export default function MyPgs() {
                   {updatingPricing ? <Loader2 className="animate-spin" size={16} /> : 'Save Rates'}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
 
         {/* TERMS & CONDITIONS MODAL */}
@@ -922,28 +888,19 @@ export default function MyPgs() {
             </div>
           </Modal>
         )}
-      </AnimatePresence>
 
       {/* Right Slide-Over Drawer - Add New PG Property */}
-      <AnimatePresence>
         {showCreate && (
           <div className="fixed inset-0 z-50 overflow-hidden">
             {/* Backdrop Overlay */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+            <div
               onClick={() => setShowCreate(false)}
               className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
             />
 
             {/* Slide-Over Drawer Panel */}
             <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+              <div
                 className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
                 onClick={e => e.stopPropagation()}
               >
@@ -1060,22 +1017,24 @@ export default function MyPgs() {
 
                       {/* 3. Locality Area THIRD - Upgraded CustomDropdown UI */}
                       {areas.length > 1 ? (
-                        <CustomDropdown
-                          label="Locality Area"
-                          value={area}
-                          options={[
-                            { id: '', label: 'Select Locality Area...' },
-                            ...areas.map(a => ({ id: a.Name, label: a.Name }))
-                          ]}
-                          onChange={(val) => {
-                            const a = areas.find(x => x.Name === val)
-                            setArea(val)
-                            if (a) setCity(a.Block || a.District)
-                          }}
-                          icon={MapPin}
-                          className="w-full"
-                          labelBg="bg-white"
-                        />
+                        <Suspense fallback={<div className="h-10 rounded-xl bg-slate-100 animate-pulse" />}>
+                          <CustomDropdown
+                            label="Locality Area"
+                            value={area}
+                            options={[
+                              { id: '', label: 'Select Locality Area...' },
+                              ...areas.map(a => ({ id: a.Name, label: a.Name }))
+                            ]}
+                            onChange={(val) => {
+                              const a = areas.find(x => x.Name === val)
+                              setArea(val)
+                              if (a) setCity(a.Block || a.District)
+                            }}
+                            icon={MapPin}
+                            className="w-full"
+                            labelBg="bg-white"
+                          />
+                        </Suspense>
                       ) : (
                         <FormInput
                           label="Area Locality"
@@ -1118,11 +1077,10 @@ export default function MyPgs() {
                     </button>
                   </div>
                 </form>
-              </motion.div>
+              </div>
             </div>
           </div>
         )}
-      </AnimatePresence>
     </div>
   )
 }
@@ -1162,10 +1120,8 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
   }
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      layout
-      variants={itemVariants}
       className="group rounded-2xl border border-indigo-200/80 hover:border-indigo-300 shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col justify-between bg-white"
     >
       {/* TOP 40% NAVBAR-MATCHED GRADIENT HEADER BAND */}
@@ -1260,7 +1216,7 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 })
 
@@ -1278,10 +1234,8 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
   }
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      layout
-      variants={itemVariants}
       className="group rounded-2xl border border-indigo-200/80 hover:border-indigo-300 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden bg-white flex flex-col lg:flex-row"
     >
       {/* LEFT 40% NAVBAR-MATCHED GRADIENT PANEL */}
@@ -1355,7 +1309,7 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 })
 
@@ -1389,9 +1343,7 @@ function ActionButton({ icon, label, onClick, disabled = false }) {
 
 function EmptyState({ onAdd, isSearch = false }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       className="bg-white rounded-2xl border-2 border-dashed border-slate-200 py-24 text-center px-6 shadow-sm"
     >
       <div className="mx-auto w-20 h-20 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 mb-6 border border-slate-100">
@@ -1413,28 +1365,21 @@ function EmptyState({ onAdd, isSearch = false }) {
           <Plus size={16} /> Add Your First PG
         </button>
       )}
-    </motion.div>
+    </div>
   )
 }
 
 const Modal = React.forwardRef(({ children, onClose, title, subtitle, icon, className = "max-w-2xl" }, ref) => {
   return (
-    <motion.div
+    <div
       ref={ref}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-hidden"
     >
-      <motion.div
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      <div
         className="absolute inset-0 bg-slate-950/40 backdrop-blur-md"
         onClick={onClose}
       />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
+      <div
         className={`relative w-full ${className} bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-200`}
       >
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
@@ -1454,8 +1399,8 @@ const Modal = React.forwardRef(({ children, onClose, title, subtitle, icon, clas
         <div className="p-6 overflow-y-auto custom-scrollbar">
           {children}
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   )
 })
 
