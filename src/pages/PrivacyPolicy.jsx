@@ -4,9 +4,11 @@ import { Shield, Clock, Mail, Globe, Phone, FileText, ArrowLeft, ChevronRight, C
 import { Link, useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
 import ScrollToTopButton from '../components/ScrollToTopButton'
+import { useAnalyticsConsent } from '../context/AnalyticsConsentContext'
 
 export default function PrivacyPolicy() {
   const navigate = useNavigate()
+  const { openPreferences } = useAnalyticsConsent()
   const [activeSection, setActiveSection] = useState(0)
 
   const { scrollYProgress } = useScroll()
@@ -193,17 +195,29 @@ export default function PrivacyPolicy() {
       id: 'sec-9',
       title: '9. Third-Party Services & Integrations',
       content: (
-        <ul className="space-y-2">
-          <li>
-            <strong className="text-white">Firebase Cloud Messaging (FCM):</strong> Used to register device tokens and deliver push notifications. ManageMyPG mobile does not include Firebase Analytics or crash-reporting SDKs in its direct app dependencies.
-          </li>
-          <li>
-            <strong className="text-white">Postal Pincode Lookup (api.postalpincode.in):</strong> When you enter a six-digit postal pincode in address forms, only that pincode is sent to retrieve locality and city suggestions.
-          </li>
-          <li>
-            <strong className="text-white">WhatsApp Deep Links:</strong> Users may choose to open WhatsApp (<code className="text-indigo-300">wa.me</code> / <code className="text-indigo-300">whatsapp://</code>) to contact support, tenants, bookings, or staff using the target mobile number (and pre-filled support greeting where applicable).
-          </li>
-        </ul>
+        <div className="space-y-3">
+          <ul className="space-y-2">
+            <li>
+              <strong className="text-white">Firebase Cloud Messaging (FCM):</strong> Used to register device tokens and deliver push notifications. ManageMyPG mobile does not include Firebase Analytics or crash-reporting SDKs in its direct app dependencies.
+            </li>
+            <li>
+              <strong className="text-white">Postal Pincode Lookup (api.postalpincode.in):</strong> When you enter a six-digit postal pincode in address forms, only that pincode is sent to retrieve locality and city suggestions.
+            </li>
+            <li>
+              <strong className="text-white">WhatsApp Deep Links:</strong> Users may choose to open WhatsApp (<code className="text-indigo-300">wa.me</code> / <code className="text-indigo-300">whatsapp://</code>) to contact support, tenants, bookings, or staff using the target mobile number (and pre-filled support greeting where applicable).
+            </li>
+            <li>
+              <strong className="text-white">Optional Website Analytics (Google Analytics 4):</strong> If you accept Analytics in your cookie preferences, Google provides usage statistics that help us understand website use and improve the website. This may include page views and browser, device, and session information. Google Analytics may use first-party Analytics cookies and similar identifiers. We save your choice in browser storage so it persists. Analytics page views use generalized page categories rather than account- or record-specific URLs, and we do not configure a user ID. You can reject or withdraw optional Analytics at any time through Manage Cookie Preferences. This website integration does not enable advertising storage or personalization. Website Analytics is separate from the Android application; the app opens this policy in an external browser and does not include Google Analytics.
+            </li>
+          </ul>
+          <button
+            type="button"
+            onClick={openPreferences}
+            className="rounded-lg border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-200 transition-colors hover:bg-indigo-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+          >
+            Manage Cookie Preferences
+          </button>
+        </div>
       ),
     },
     {

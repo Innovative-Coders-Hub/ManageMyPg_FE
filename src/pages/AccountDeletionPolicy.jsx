@@ -2,8 +2,11 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldAlert, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import SEO from '../components/SEO'
+import { useAnalyticsConsent } from '../context/AnalyticsConsentContext'
 
 export default function AccountDeletionPolicy() {
+  const { openPreferences } = useAnalyticsConsent()
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8">
       <SEO
@@ -87,6 +90,13 @@ export default function AccountDeletionPolicy() {
               <Link to="/privacy-policy" className="text-xs font-bold text-slate-600 hover:text-indigo-600 underline">
                 View Privacy Policy
               </Link>
+              <button
+                type="button"
+                onClick={openPreferences}
+                className="text-xs font-bold text-slate-600 underline hover:text-indigo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                Manage Cookie Preferences
+              </button>
             </div>
           </section>
         </div>
