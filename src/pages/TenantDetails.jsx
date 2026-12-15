@@ -44,7 +44,7 @@ const IMAGE_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managem
 
 export default function TenantDetails() {
   const { tenantId: routeTenantId } = useParams()
-  const { activeTenantId } = useAppScope()
+  const { activeTenantId, activePgId } = useAppScope()
   const tenantId = activeTenantId || routeTenantId
   const navigate = useNavigate()
   const [tenant, setTenant] = useState(null)
@@ -134,11 +134,13 @@ export default function TenantDetails() {
     }
   }
 
-  const handlePrintReceipt = async (rent) => {
-    if (!rent || rent.status === 'PARTIAL' || rent.status !== 'PAID') {
-      toast.error('Receipt download is only available for fully paid rent.')
+  const handlePrintReceipt = async (rent, specificReceipt = null) => {
+    if (!rent || rent.status !== 'PAID' || Number(rent.pending || 0) > 0) {
+      toast.error('Receipt download is only available after the full monthly rent is paid.')
       return
     }
+    const targetReceipt = specificReceipt || (Array.isArray(rent.receipts) && rent.receipts.length > 0 ? rent.receipts[0] : null)
+    const isHistorical = !targetReceipt || !targetReceipt.verificationUrl
     let pgInfo = {
       name: tenant.pgName,
       address: tenant.pgAddress,
@@ -148,9 +150,10 @@ export default function TenantDetails() {
       name: tenant.ownerName
     }
 
+    const pgIdForReceipt = tenant?.pgDetailsId || tenant?.pgId || activePgId
     try {
       const [pgRes, ownerRes] = await Promise.all([
-        tenant?.pgId ? getPgDetailsById(tenant.pgId).catch(() => null) : null,
+        pgIdForReceipt ? getPgDetailsById(pgIdForReceipt).catch(() => null) : null,
         getOwnerProfile().catch(() => null)
       ])
       if (pgRes) {
@@ -167,10 +170,16 @@ export default function TenantDetails() {
       console.error('Receipt API fetch error', e)
     }
 
+    const bedParts = (tenant.bedDetail || '').split('/').map(s => s.trim()).filter(Boolean)
+    const parsedRoomName = tenant.roomName || (bedParts.length >= 3 ? bedParts[1] : (bedParts.length === 2 ? bedParts[0] : ''))
+    const parsedBedName = bedParts.length >= 2 ? bedParts[bedParts.length - 1] : (tenant.bedDetail || '')
+
     const receiptData = {
       receipt: {
-        receiptNumber: `REC-${tenant.pgId || '00'}-${dayjs().format('YYYYMMDD')}-${Math.floor(Math.random() * 1000)}`,
-        issuedAt: rent.paidDate || new Date(),
+        receiptNumber: targetReceipt?.receiptNumber || '',
+        verificationUrl: targetReceipt?.verificationUrl || null,
+        isHistorical,
+        issuedAt: targetReceipt?.paidAt || rent.paidDate || new Date(),
       },
       pg: pgInfo,
       owner: ownerInfo,
@@ -180,26 +189,28 @@ export default function TenantDetails() {
         dateOfJoining: tenant.dateOfJoining
       },
       bed: {
-        roomName: tenant.roomName || 'N/A',
-        bedName: tenant.bedDetail || 'N/A'
+        roomName: parsedRoomName,
+        bedName: parsedBedName
       },
       billing: {
+        status: rent.status,
+        pending: rent.pending,
         period: {
-          from: rent.dueDate,
-          to: dayjs(rent.dueDate).endOf('month').toISOString()
+          from: targetReceipt?.billingPeriodFrom || rent.dueDate,
+          to: targetReceipt?.billingPeriodTo || dayjs(rent.dueDate).endOf('month').toISOString()
         },
         amount: {
-          paid: rent.paidAmount,
-          inWords: `${numberToWords(rent.paidAmount)} only`
+          paid: targetReceipt?.amountPaid ?? rent.paidAmount,
+          inWords: `${numberToWords(targetReceipt?.amountPaid ?? rent.paidAmount)} only`
         },
         payment: {
-          mode: rent.modeOfPayment || 'CASH',
-          paidAt: rent.paidDate
+          mode: targetReceipt?.paymentMode || rent.modeOfPayment || 'CASH',
+          paidAt: targetReceipt?.paidAt || rent.paidDate
         },
-        remarks: rent.remarks || ''
+        remarks: targetReceipt?.remarks || rent.remarks || ''
       }
     }
-    printRentReceipt(receiptData)
+    await printRentReceipt(receiptData)
   }
 
   if (loading) {
@@ -498,17 +509,32 @@ export default function TenantDetails() {
                             </span>
                           </td>
                           <td className="px-5 py-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              {rent.status === 'PAID' && (
-                                <button
-                                  onClick={() => handlePrintReceipt(rent)}
-                                  className="p-1.5 bg-slate-50 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all border border-slate-200 cursor-pointer shadow-xs"
-                                  title="Download Receipt"
-                                >
-                                  <Download size={14} />
-                                </button>
-                              )}
-                              {rent.status !== 'PAID' && (
+                            <div className="flex flex-col items-end gap-1.5">
+                              {rent.status === 'PAID' && Number(rent.pending || 0) <= 0 ? (
+                                Array.isArray(rent.receipts) && rent.receipts.length > 0 ? (
+                                  rent.receipts.map((r) => (
+                                    <button
+                                      key={r.id || r.receiptNumber}
+                                      onClick={() => handlePrintReceipt(rent, r)}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all border border-slate-200 cursor-pointer shadow-xs text-[9px] font-black uppercase tracking-wider"
+                                      title={`Download ${r.receiptNumber} (₹${Number(r.amountPaid || 0).toLocaleString()} • ${r.paymentMode || 'CASH'})`}
+                                    >
+                                      <Download size={12} />
+                                      <span>{r.receiptNumber}</span>
+                                      <span className="text-slate-400">• ₹{Number(r.amountPaid || 0).toLocaleString()}</span>
+                                    </button>
+                                  ))
+                                ) : (
+                                  <button
+                                    onClick={() => handlePrintReceipt(rent)}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg transition-all border border-amber-200 cursor-pointer shadow-xs text-[9px] font-black uppercase tracking-wider"
+                                    title="Download Historical Record (Pre-Verification)"
+                                  >
+                                    <Download size={12} />
+                                    <span>Historical Slip</span>
+                                  </button>
+                                )
+                              ) : (
                                 <button
                                   onClick={() => setSelectedRent(rent)}
                                   className="px-3 py-1 bg-indigo-600 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"

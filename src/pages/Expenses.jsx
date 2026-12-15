@@ -448,7 +448,7 @@ export default function Expenses() {
               </h1>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 flex-1">
               <TopStat
                 label="Total Outflow"
                 value={`₹${analytics?.totalExpenses?.toLocaleString() || 0}`}
@@ -463,13 +463,15 @@ export default function Expenses() {
                 colorClass="text-emerald-600"
                 bgClass="bg-emerald-50"
               />
-              <TopStat
-                label="Transactions"
-                value={analytics?.totalTransactions || 0}
-                icon={Clock}
-                colorClass="text-amber-600"
-                bgClass="bg-amber-50"
-              />
+              <div className="col-span-2 sm:col-span-1">
+                <TopStat
+                  label="Transactions"
+                  value={analytics?.totalTransactions || 0}
+                  icon={Clock}
+                  colorClass="text-amber-600"
+                  bgClass="bg-amber-50"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -479,7 +481,7 @@ export default function Expenses() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* CONTROLS TOOLBAR */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col lg:flex-row items-stretch gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col lg:flex-row items-stretch gap-4 overflow-hidden">
           <CustomDropdown
             label="Property Scope"
             value={pgId}
@@ -489,39 +491,39 @@ export default function Expenses() {
             className="w-full lg:w-64"
           />
 
-          <div className="flex flex-col sm:flex-row flex-1 gap-3">
-            <div className="relative flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 flex-1 gap-3 min-w-0">
+            <div className="relative min-w-0">
               <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">From Date</span>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
               />
             </div>
 
-            <div className="relative flex-1">
+            <div className="relative min-w-0">
               <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">To Date</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
               />
             </div>
           </div>
 
-          <div className="flex items-end gap-2.5">
+          <div className="flex items-stretch sm:items-end gap-2.5">
             <button
               onClick={handleExportExcel}
-              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200/80 text-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-2xs whitespace-nowrap"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200/80 text-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-2xs whitespace-nowrap"
             >
               <Download size={14} className="text-indigo-600" /> Export CSV
             </button>
 
             <button
               onClick={openAddModal}
-              className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-sm active:scale-95 whitespace-nowrap cursor-pointer"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-sm active:scale-95 whitespace-nowrap cursor-pointer"
             >
               <Plus size={15} /> Add Expense
             </button>

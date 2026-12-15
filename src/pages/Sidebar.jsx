@@ -16,7 +16,8 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
-  ChevronDown
+  ChevronDown,
+  Gift
 } from 'lucide-react'
 import { ownerLogout, getAllPgs, getOwnerProfile } from '../api/ownerDashboardApi'
 import { useAppScope } from '../context/AppScopeContext'
@@ -35,6 +36,7 @@ const NAV = [
   { to: '/expenses', label: 'Expenses', icon: Wallet, color: 'text-amber-400', activeColor: 'text-amber-600', bg: 'bg-amber-400/20' },
   { to: '/workers', label: 'Workers', icon: Briefcase, color: 'text-cyan-400', activeColor: 'text-cyan-600', bg: 'bg-cyan-400/20', hasSubmenu: true },
   { to: '/offers', label: 'Offers', icon: Tag, color: 'text-orange-400', activeColor: 'text-orange-600', bg: 'bg-orange-400/20' },
+  { to: '/referrals', label: 'Referrals', icon: Gift, color: 'text-emerald-400', activeColor: 'text-emerald-600', bg: 'bg-emerald-400/20' },
   { to: '/complaints', label: 'Complaints', icon: AlertCircle, color: 'text-red-400', activeColor: 'text-red-600', bg: 'bg-red-400/20', hasSubmenu: true },
   // { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
   { to: '/ownerProfile', label: 'Profile', icon: User, color: 'text-slate-400', activeColor: 'text-slate-600', bg: 'bg-slate-400/20' },
@@ -199,6 +201,10 @@ export default function Sidebar({
       setMobileOpen(false)
     }
   }, [mobileOpen, setMobileOpen])
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname, setMobileOpen])
 
   /* ================= NAV ITEM ================= */
   const NavItem = ({ to, label, Icon, color, activeColor, bg, hasSubmenu, adminOnly }) => {

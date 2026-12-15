@@ -106,19 +106,12 @@ function buildPaymentsFromRentResponse(rentResponse = []) {
       modeOfPayment: r.modeOfPayment,
       paidAt: r.paidDate,
       status: r.status,
+      receiptDownloadable: Boolean(r.receiptDownloadable),
+      historicalRecord: Boolean(r.historicalRecord),
+      receipts: Array.isArray(r.receipts) ? r.receipts : [],
     }
   })
   return map
-}
-
-function generateTempReceiptNumber({ pgId, periodKey }) {
-  const ym = dayjs().format('YYYYMM')
-  const hash = Math.abs(
-    `${pgId}-${periodKey}`.split('').reduce((sum, ch) => {
-      return sum + ch.charCodeAt(0)
-    }, 0)
-  )
-  return `PG-${pgId}-${ym}-${String(hash).slice(-4)}`
 }
 
 function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', borderClass = 'border-indigo-100', isAccent = false }) {
@@ -712,62 +705,78 @@ export default function BedDetail() {
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap justify-end">
                                 {paid ? (
                                   <>
-                                    {(!paid.pending || paid.pending <= 0) && paid.status !== 'PARTIAL' ? (
-                                      <button
-                                        onClick={async () => {
-                                          let pgInfo = { name: bed.pgName, address: bed.pgAddress, phone: bed.pgPhone }
-                                          let ownerInfo = { name: bed.ownerName }
+                                    {paid.status === 'PAID' && Number(paid.pending || 0) <= 0 ? (
+                                      (paid.receipts && paid.receipts.length > 0 ? paid.receipts : [null]).map((r, rIdx) => {
+                                        const isHist = !r || !r.verificationUrl
+                                        return (
+                                          <button
+                                            key={r?.id || r?.receiptNumber || `hist-${rIdx}`}
+                                            onClick={async () => {
+                                              let pgInfo = { name: bed.pgName, address: bed.pgAddress, phone: bed.pgPhone }
+                                              let ownerInfo = { name: bed.ownerName }
 
-                                          try {
-                                            const [pgRes, ownerRes] = await Promise.all([
-                                              bed?.pgId ? getPgDetailsById(bed.pgId).catch(() => null) : null,
-                                              getOwnerProfile().catch(() => null)
-                                            ])
-                                            if (pgRes) {
-                                              pgInfo = {
-                                                name: pgRes.pgName || pgRes.name || pgInfo.name,
-                                                address: pgRes.address || pgRes.fullAddress || pgInfo.address,
-                                                phone: pgRes.phone || pgRes.mobile || pgInfo.phone
+                                              try {
+                                                const [pgRes, ownerRes] = await Promise.all([
+                                                  bed?.pgId ? getPgDetailsById(bed.pgId).catch(() => null) : null,
+                                                  getOwnerProfile().catch(() => null)
+                                                ])
+                                                if (pgRes) {
+                                                  pgInfo = {
+                                                    name: pgRes.pgName || pgRes.name || pgInfo.name,
+                                                    address: pgRes.address || pgRes.fullAddress || pgInfo.address,
+                                                    phone: pgRes.phone || pgRes.mobile || pgInfo.phone
+                                                  }
+                                                }
+                                                if (ownerRes) {
+                                                  ownerInfo.name = ownerRes.fullName || ownerRes.businessName || ownerInfo.name
+                                                }
+                                              } catch (e) {
+                                                console.error('Receipt API fetch error', e)
                                               }
-                                            }
-                                            if (ownerRes) {
-                                              ownerInfo.name = ownerRes.fullName || ownerRes.businessName || ownerInfo.name
-                                            }
-                                          } catch (e) {
-                                            console.error('Receipt API fetch error', e)
-                                          }
 
-                                          const receiptData = {
-                                            receipt: {
-                                              receiptNumber: generateTempReceiptNumber({ pgId: bed.pgId, periodKey: p.key }),
-                                              issuedAt: paid.paidAt,
-                                            },
-                                            pg: pgInfo,
-                                            owner: ownerInfo,
-                                            tenant: { name: current.name, mobile: current.mobileNumber, dateOfJoining: current.dateOfJoining },
-                                            bed: { roomName: bed.roomName, bedName: bed.bedName },
-                                            billing: {
-                                              period: { from: p.from, to: p.to },
-                                              amount: { paid: paid.amountPaid, inWords: `${numberToWords(paid.amountPaid)} only` },
-                                              payment: { mode: paid.modeOfPayment || 'CASH', paidAt: paid.paidAt },
-                                              remarks: ''
-                                            }
-                                          }
-                                          printRentReceipt(receiptData)
-                                        }}
-                                        className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-50 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all border border-slate-200 cursor-pointer shadow-xs font-black text-[9px] uppercase tracking-wider"
-                                        title="Download Receipt"
-                                      >
-                                        <Download size={13} /> Download
-                                      </button>
+                                              const amt = r?.amountPaid ?? paid.amountPaid
+                                              const receiptData = {
+                                                receipt: {
+                                                  receiptNumber: r?.receiptNumber || '',
+                                                  verificationUrl: r?.verificationUrl || null,
+                                                  isHistorical: isHist,
+                                                  issuedAt: r?.paidAt || paid.paidAt,
+                                                },
+                                                pg: pgInfo,
+                                                owner: ownerInfo,
+                                                tenant: { name: current.name, mobile: current.mobileNumber, dateOfJoining: current.dateOfJoining },
+                                                bed: { roomName: bed.roomName, bedName: bed.bedName },
+                                                billing: {
+                                                  status: paid.status,
+                                                  pending: paid.pending,
+                                                  period: { from: r?.billingPeriodFrom || p.from, to: r?.billingPeriodTo || p.to },
+                                                  amount: { paid: amt, inWords: `${numberToWords(amt)} only` },
+                                                  payment: { mode: r?.paymentMode || paid.modeOfPayment || 'CASH', paidAt: r?.paidAt || paid.paidAt },
+                                                  remarks: r?.remarks || ''
+                                                }
+                                              }
+                                              await printRentReceipt(receiptData)
+                                            }}
+                                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition-all border cursor-pointer shadow-xs font-black text-[9px] uppercase tracking-wider ${
+                                              isHist
+                                                ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200'
+                                                : 'bg-slate-50 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border-slate-200'
+                                            }`}
+                                            title={isHist ? 'Download Historical Record (Pre-Verification)' : `Download ${r.receiptNumber} • ₹${Number(r.amountPaid || 0).toLocaleString()} • ${r.paymentMode || 'CASH'}`}
+                                          >
+                                            <Download size={13} />
+                                            {isHist ? 'Historical Slip' : `${r.receiptNumber} (₹${Number(r.amountPaid || 0).toLocaleString()})`}
+                                          </button>
+                                        )
+                                      })
                                     ) : (
                                       <button
                                         disabled
                                         className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 text-slate-400 rounded-lg border border-slate-200 cursor-not-allowed opacity-50 font-black text-[9px] uppercase tracking-wider"
-                                        title="Receipt download is only available for fully paid rent"
+                                        title="Receipt download is only available after the full monthly rent is paid"
                                       >
                                         <Download size={13} /> Download
                                       </button>

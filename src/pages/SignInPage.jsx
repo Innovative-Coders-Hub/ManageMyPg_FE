@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
 import {
   Lock,
@@ -23,6 +23,8 @@ import PgSignIn from '../assets/pg-signin.jpg'
 
 export default function SignInPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const redirectFrom = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : null
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -95,7 +97,7 @@ export default function SignInPage() {
         const hasAddress = Boolean(data.isAddress)
         if (hasAddress) {
           toast.success('Signed in successfully!')
-          navigate('/home', { replace: true })
+          navigate(redirectFrom || '/home', { replace: true })
         } else {
           toast.success('Welcome! Please complete your onboarding.')
           navigate('/owner/onboarding', { replace: true })

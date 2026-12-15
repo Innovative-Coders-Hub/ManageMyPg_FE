@@ -341,29 +341,31 @@ export default function OwnerComplaints() {
               className="w-full"
             />
 
-            <CustomDropdown
-              label="Category Filter"
-              value={filters.category}
-              options={[
-                { id: '', label: 'All Categories' },
-                ...CATEGORIES.map(c => ({ id: c, label: c }))
-              ]}
-              onChange={(val) => setFilters(prev => ({ ...prev, category: val }))}
-              icon={Tag}
-              className="w-full"
-            />
+            <div className="grid grid-cols-2 gap-3 lg:contents">
+              <CustomDropdown
+                label="Category Filter"
+                value={filters.category}
+                options={[
+                  { id: '', label: 'All Categories' },
+                  ...CATEGORIES.map(c => ({ id: c, label: c }))
+                ]}
+                onChange={(val) => setFilters(prev => ({ ...prev, category: val }))}
+                icon={Tag}
+                className="w-full min-w-0"
+              />
 
-            <CustomDropdown
-              label="Status Filter"
-              value={filters.status}
-              options={[
-                { id: '', label: 'All Statuses' },
-                ...STATUSES.map(s => ({ id: s, label: s }))
-              ]}
-              onChange={(val) => setFilters(prev => ({ ...prev, status: val }))}
-              icon={Activity}
-              className="w-full"
-            />
+              <CustomDropdown
+                label="Status Filter"
+                value={filters.status}
+                options={[
+                  { id: '', label: 'All Statuses' },
+                  ...STATUSES.map(s => ({ id: s, label: s }))
+                ]}
+                onChange={(val) => setFilters(prev => ({ ...prev, status: val }))}
+                icon={Activity}
+                className="w-full min-w-0"
+              />
+            </div>
 
             <div className="relative w-full">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -382,34 +384,34 @@ export default function OwnerComplaints() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-              <div className="relative">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-4 pt-2 border-t border-slate-100">
+            <div className="grid grid-cols-2 gap-3 w-full sm:w-auto min-w-0">
+              <div className="relative min-w-0">
                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">From Date</span>
                 <input
                   type="date"
                   name="fromDate"
                   value={filters.fromDate}
                   onChange={onFilterChange}
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                  className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
                 />
               </div>
 
-              <div className="relative">
+              <div className="relative min-w-0">
                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">To Date</span>
                 <input
                   type="date"
                   name="toDate"
                   value={filters.toDate}
                   onChange={onFilterChange}
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                  className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
                 />
               </div>
             </div>
 
             <button
               onClick={resetFilters}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all"
             >
               <RefreshCcw size={13} /> Reset Filters
             </button>
@@ -434,7 +436,52 @@ export default function OwnerComplaints() {
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* MOBILE CARD VIEW */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredComplaints.map((c) => (
+                <div
+                  key={c.id}
+                  onClick={() => openDetails(c)}
+                  className="p-4 space-y-3 active:bg-slate-50 cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-black text-sm text-slate-900 uppercase tracking-tight">
+                        {c.title}
+                      </div>
+                      <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
+                        Ref #{c.id?.slice(-6)} • {dayjs(c.createdDate).format('DD MMM YYYY')}
+                      </div>
+                    </div>
+                    <StatusBadge status={c.status} />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TenantAvatar name={c.tenantName} profileImageUrl={c.profileImageUrl} size="w-7 h-7" fontSize="text-[10px]" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-800 truncate">{c.tenantName}</div>
+                        <div className="text-[10px] font-bold text-slate-400 uppercase truncate">{c.pgName}</div>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[9px] font-black uppercase tracking-widest border border-slate-200/80">
+                      {c.category}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); openDetails(c); }}
+                    className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all"
+                  >
+                    Ticket Details
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* DESKTOP TABLE VIEW */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-900 border-b border-slate-800 text-[9px] font-black text-slate-300 uppercase tracking-widest">
@@ -632,14 +679,33 @@ export default function OwnerComplaints() {
                     <div className="min-w-0 flex-1">
                       <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Submitted By Resident</span>
                       <h4 className="text-xs font-black text-slate-900 uppercase truncate">{selectedComplaint.tenantName}</h4>
+                      {(selectedComplaint.floorName || selectedComplaint.roomName || selectedComplaint.bedName) && (
+                        <p className="text-[11px] font-bold text-indigo-600 mt-1 truncate">
+                          {[
+                            selectedComplaint.floorName,
+                            selectedComplaint.roomName ? `Room ${selectedComplaint.roomName}` : null,
+                            selectedComplaint.bedName ? `Bed ${selectedComplaint.bedName}` : null,
+                            selectedComplaint.roomType ? selectedComplaint.roomType.replace('_', ' ') : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   {/* RESOLUTION PROTOCOL NOTES */}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-3">
-                      Resolution & Action Log
-                    </h4>
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight">
+                        Resolution &amp; Action Log
+                      </h4>
+                      {selectedComplaint.status === 'COMPLETED' && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[9px] font-black uppercase text-emerald-700">
+                          Locked
+                        </span>
+                      )}
+                    </div>
 
                     <div className="relative group">
                       <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
@@ -648,22 +714,30 @@ export default function OwnerComplaints() {
                       <textarea
                         value={resolutionNotes}
                         onChange={e => setResolutionNotes(e.target.value)}
+                        readOnly={selectedComplaint.status === 'COMPLETED'}
+                        disabled={selectedComplaint.status === 'COMPLETED'}
                         rows={4}
-                        className="w-full bg-slate-50/80 border border-slate-200 rounded-xl p-3 pt-3.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all resize-none"
+                        className="w-full bg-slate-50/80 border border-slate-200 rounded-xl p-3 pt-3.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all resize-none disabled:opacity-60"
                         placeholder="Document resolution actions or work notes..."
                       />
                     </div>
 
-                    <div>
-                      <CustomDropdown
-                        label="Lifecycle Status"
-                        value={status}
-                        options={STATUSES.map(s => ({ id: s, label: s }))}
-                        onChange={setStatus}
-                        className="w-full"
-                        labelBg="bg-white"
-                      />
-                    </div>
+                    {selectedComplaint.status === 'COMPLETED' ? (
+                      <div className="rounded-xl bg-emerald-50/80 border border-emerald-200 px-3.5 py-2.5 text-[11px] font-bold text-emerald-800">
+                        This ticket is marked as COMPLETED and cannot be edited again.
+                      </div>
+                    ) : (
+                      <div>
+                        <CustomDropdown
+                          label="Lifecycle Status"
+                          value={status}
+                          options={STATUSES.map(s => ({ id: s, label: s }))}
+                          onChange={setStatus}
+                          className="w-full"
+                          labelBg="bg-white"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -674,20 +748,22 @@ export default function OwnerComplaints() {
                     onClick={closeDetails}
                     className="flex-1 py-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer text-center"
                   >
-                    Cancel
+                    {selectedComplaint.status === 'COMPLETED' ? 'Close' : 'Cancel'}
                   </button>
-                  <button
-                    onClick={saveUpdate}
-                    disabled={saving}
-                    className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
-                  >
-                    {saving ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 size={15} />
-                    )}
-                    {saving ? 'Saving...' : 'Update Ticket'}
-                  </button>
+                  {selectedComplaint.status !== 'COMPLETED' && (
+                    <button
+                      onClick={saveUpdate}
+                      disabled={saving}
+                      className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                    >
+                      {saving ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 size={15} />
+                      )}
+                      {saving ? 'Saving...' : 'Update Ticket'}
+                    </button>
+                  )}
                 </div>
                   </MotionDiv>
                 </div>

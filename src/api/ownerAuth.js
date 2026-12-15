@@ -466,3 +466,11 @@ export async function getMonthlyGraphData(pgId, months = 12) {
   })
   return res.data
 }
+
+// ---------- REFERRALS ----------
+export async function getPgReferralsByMonth(pgId, month) {
+  const res = await api.get(`/mmp/tenants/pg/${pgId}/referrals`, {
+    params: month ? { month } : {}
+  })
+  return res.data
+}

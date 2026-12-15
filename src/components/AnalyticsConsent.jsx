@@ -82,16 +82,6 @@ export default function AnalyticsConsent() {
         </section>
       )}
 
-      {consent !== 'unset' && pathname !== '/' && (
-        <button
-          type="button"
-          onClick={openPreferences}
-          className="fixed bottom-4 right-4 z-[70] rounded-full border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-lg transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          Manage Cookie Preferences
-        </button>
-      )}
-
       {preferencesOpen && (
         <section
           aria-label="Manage cookie preferences"
