@@ -287,15 +287,17 @@ export default function MyPgs() {
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <TopStat label="Properties" value={stats.total} icon={Building2} />
-              <TopStat label="Total Beds" value={stats.totalBeds} icon={Users} />
-              <TopStat label="Occupied" value={stats.filledBeds} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" />
-              <TopStat label="Occupancy" value={`${stats.occupancy}%`} icon={Percent} isAccent />
+            <div className="flex flex-col lg:flex-row lg:items-center gap-3 w-full lg:w-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1">
+                <TopStat label="Properties" value={stats.total} icon={Building2} />
+                <TopStat label="Total Beds" value={stats.totalBeds} icon={Users} />
+                <TopStat label="Occupied" value={stats.filledBeds} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" />
+                <TopStat label="Occupancy" value={`${stats.occupancy}%`} icon={Percent} isAccent />
+              </div>
 
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95 ml-2"
+                className="flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95 w-full lg:w-auto shrink-0 cursor-pointer"
               >
                 <Plus size={16} /> Add New PG
               </button>
@@ -1094,7 +1096,7 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
     bgClass = 'bg-indigo-600'
   }
   return (
-    <div className="bg-white p-3 px-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3 hover:shadow-md transition-all cursor-default min-w-[110px]">
+    <div className="w-full bg-white p-3 px-3.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3 hover:shadow-md transition-all cursor-default">
       <div className={`h-9 w-9 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
         {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4" strokeWidth={2.5} />}
       </div>

@@ -24,10 +24,12 @@ import {
   Sparkles,
   PieChart,
   CreditCard,
-  Check
+  Check,
+  ShieldCheck,
+  ShieldAlert
 } from 'lucide-react'
 import { getAllPgs } from '../api/ownerDashboardApi'
-import { getPgRentStatus, getAllTenants, getTenantDetails } from '../api/ownerRentApi'
+import { getPgRentStatus, getAllTenants, getTenantDetails, lookupPaymentReceipt } from '../api/ownerRentApi'
 import toast from 'react-hot-toast'
 import CustomDropdown from '../components/CustomDropdown'
 
@@ -137,7 +139,13 @@ function FilterTab({ label, count, active, onClick, color = 'indigo' }) {
 ===================================================== */
 export default function ManageRents() {
   const navigate = useNavigate()
-  const { activePgId, setActivePgId } = useAppScope()
+  const { activePgId, setActivePgId, setActiveTenantId } = useAppScope()
+
+  const handleOpenTenant = (tenantId) => {
+    if (!tenantId) return
+    setActiveTenantId(tenantId)
+    navigate(`/tenant/${tenantId}`)
+  }
   const [pgs, setPgs] = useState([])
   const [selectedPg, setSelectedPg] = useState(null)
   const [pgsLoading, setPgsLoading] = useState(true)
@@ -149,6 +157,27 @@ export default function ManageRents() {
 
   const [month, setMonth] = useState(new Date().getMonth() + 1)
   const [year, setYear] = useState(new Date().getFullYear())
+  const [receiptLookupId, setReceiptLookupId] = useState('')
+  const [receiptLookupLoading, setReceiptLookupLoading] = useState(false)
+  const [receiptLookupResult, setReceiptLookupResult] = useState(null)
+  const [receiptLookupError, setReceiptLookupError] = useState('')
+
+  const handleVerifyReceiptLookup = async (e) => {
+    e.preventDefault()
+    const trimmed = receiptLookupId.trim().toUpperCase()
+    if (!trimmed) return
+    setReceiptLookupLoading(true)
+    setReceiptLookupError('')
+    try {
+      const data = await lookupPaymentReceipt(trimmed)
+      setReceiptLookupResult(data)
+    } catch (err) {
+      setReceiptLookupResult(null)
+      setReceiptLookupError(err?.response?.data?.message || err?.message || 'Receipt verification failed.')
+    } finally {
+      setReceiptLookupLoading(false)
+    }
+  }
 
   const months = [
     { value: 1, label: 'January' }, { value: 2, label: 'February' },
@@ -540,6 +569,84 @@ export default function ManageRents() {
           </div>
         </div>
 
+        {/* OWNER RECEIPT ID VERIFICATION LOOKUP */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+          <form onSubmit={handleVerifyReceiptLookup} className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-700 shrink-0">
+              <ShieldCheck size={16} className="text-indigo-600" />
+              <span>Verify Receipt ID</span>
+            </div>
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={receiptLookupId}
+                onChange={(e) => setReceiptLookupId(e.target.value)}
+                placeholder="Enter Receipt ID (e.g. MMP-202612-7F3A9C)"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={receiptLookupLoading || !receiptLookupId.trim()}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                {receiptLookupLoading ? 'Verifying...' : 'Verify'}
+              </button>
+              {(receiptLookupResult || receiptLookupError) && (
+                <button
+                  type="button"
+                  onClick={() => { setReceiptLookupResult(null); setReceiptLookupError(''); setReceiptLookupId('') }}
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+                  title="Clear verification result"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          </form>
+
+          {receiptLookupError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-center gap-2">
+              <ShieldAlert size={16} className="shrink-0" />
+              <span>{receiptLookupError}</span>
+            </div>
+          )}
+
+          {receiptLookupResult && (
+            <div className={`p-3.5 rounded-xl border text-xs ${
+              receiptLookupResult.status === 'ACTIVE'
+                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                : receiptLookupResult.status === 'NOT_SETTLED'
+                ? 'bg-amber-50/70 border-amber-200 text-amber-900'
+                : 'bg-rose-50/70 border-rose-200 text-rose-900'
+            }`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-black uppercase tracking-wider">
+                  {receiptLookupResult.status}: {receiptLookupResult.message}
+                </span>
+                {receiptLookupResult.receiptNumber && (
+                  <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-900 font-black text-[10px]">
+                    {receiptLookupResult.receiptNumber}
+                  </span>
+                )}
+              </div>
+              {(receiptLookupResult.status === 'ACTIVE' || receiptLookupResult.status === 'VOIDED') && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 pt-2.5 border-t border-slate-200/60 text-[11px]">
+                  <div><span className="text-slate-500 block text-[9px] uppercase font-black">Tenant</span><span className="font-black">{receiptLookupResult.tenantName}</span></div>
+                  <div><span className="text-slate-500 block text-[9px] uppercase font-black">PG / Bed</span><span className="font-bold">{receiptLookupResult.pgName} • {receiptLookupResult.bedDetail || '-'}</span></div>
+                  <div><span className="text-slate-500 block text-[9px] uppercase font-black">Amount</span><span className="font-black">₹{Number(receiptLookupResult.amountPaid || 0).toLocaleString('en-IN')} ({receiptLookupResult.paymentMode})</span></div>
+                  <div><span className="text-slate-500 block text-[9px] uppercase font-black">Month</span><span className="font-bold">{receiptLookupResult.rentMonth}</span></div>
+                </div>
+              )}
+              {receiptLookupResult.status === 'VOIDED' && receiptLookupResult.voidReason && (
+                <div className="mt-2 text-[11px] font-bold">Void Reason: {receiptLookupResult.voidReason}</div>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* RESULTS SECTION */}
         {pgsLoading || loading ? (
           <div role="status" aria-label="Loading rent records">
@@ -589,7 +696,7 @@ export default function ManageRents() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-900">
                   {filteredData.map((item) => (
-                    <RentTableRow key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} />
+                    <RentTableRow key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} onOpenTenant={handleOpenTenant} />
                   ))}
                 </tbody>
               </table>
@@ -600,7 +707,7 @@ export default function ManageRents() {
           /* GRID CARDS VIEW MODE */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredData.map((item) => (
-              <RentCard key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} />
+              <RentCard key={item.id} item={item} navigate={navigate} onSendReminder={handleSendWhatsAppReminder} onOpenTenant={handleOpenTenant} />
             ))}
           </div>
         )}
@@ -633,7 +740,7 @@ const RentTableRow = React.forwardRef(({ item, navigate, onSendReminder, onOpenT
     <tr
       ref={ref}
       className="hover:bg-slate-50/70 transition-all cursor-pointer group"
-      onClick={() => onOpenTenant ? onOpenTenant(item.tenantId) : navigate('/tenant-details')}
+      onClick={() => onOpenTenant ? onOpenTenant(item.tenantId || item.id) : navigate('/tenant-details')}
     >
       <td className="px-6 py-4 whitespace-nowrap">
         <div className="flex items-center gap-3 text-left">
@@ -716,7 +823,7 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
   return (
     <div
       ref={ref}
-      onClick={() => onOpenTenant ? onOpenTenant(item.tenantId) : navigate('/tenant-details')}
+      onClick={() => onOpenTenant ? onOpenTenant(item.tenantId || item.id) : navigate('/tenant-details')}
       className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
     >
       <div>

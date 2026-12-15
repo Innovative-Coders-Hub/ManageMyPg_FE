@@ -33,6 +33,7 @@ const Tenants = lazy(() => import('./pages/Tenants'))
 const Offers = lazy(() => import('./pages/Offers'))
 const OwnerComplaints = lazy(() => import('./pages/OwnerComplaints'))
 const TenantDashboard = lazy(() => import('./pages/TenantDashboard'))
+const VerifyReceipt = lazy(() => import('./pages/VerifyReceipt'))
 const SidebarFresh = lazy(() => import('./pages/Sidebar'))
 const TenantTransfer = lazy(() => import('./pages/TenantTransfer'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
@@ -42,6 +43,7 @@ const Bookings = lazy(() => import('./pages/Bookings'))
 const Workers = lazy(() => import('./pages/Workers'))
 const ManageRents = lazy(() => import('./pages/ManageRents'))
 const Expenses = lazy(() => import('./pages/Expenses'))
+const Referrals = lazy(() => import('./pages/Referrals'))
 const ForgotPasswordScreen = lazy(() => import('./pages/ForgotPasswordScreen'))
 const ChangePasswordScreen = lazy(() => import('./pages/ChangePasswordScreen'))
 
@@ -116,12 +118,19 @@ function ComplaintsRouteFallback() {
 }
 
 function ScrollToHash() {
-  const { hash } = useLocation()
+  const { pathname, hash } = useLocation()
   React.useEffect(() => {
-    if (!hash) return
-    const el = document.querySelector(hash)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [hash])
+    if (hash) {
+      const el = document.querySelector(hash)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [pathname, hash])
   return null
 }
 
@@ -292,6 +301,7 @@ const hideSidebar =
               <Route path="/workers" element={<RequireOwner><Workers /></RequireOwner>} />
               <Route path="/rents" element={<RequireOwner><ManageRents /></RequireOwner>} />
               <Route path="/expenses" element={<RequireOwner><Expenses /></RequireOwner>} />
+              <Route path="/referrals" element={<RequireOwner><Referrals /></RequireOwner>} />
               <Route path="/bookings" element={<RequireOwner><Bookings /></RequireOwner>} />
               <Route path="/complaints" element={
                 <RequireOwner>
@@ -309,6 +319,7 @@ const hideSidebar =
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
               <Route path="/tenant-details" element={<RequireOwner><TenantDetails /></RequireOwner>} />
               <Route path="/tenant/:tenantId" element={<RequireOwner><TenantDetails /></RequireOwner>} />
+              <Route path="/verify-receipt" element={<RequireOwner><VerifyReceipt /></RequireOwner>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
@@ -328,11 +339,11 @@ function RequireAdmin({ children }){
 }
 
 function RequireOwner({ children }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true'
 
   if (!isOwner) {
-    return <Navigate to="/manage/mypg/signin" state={{ from: pathname }} replace />
+    return <Navigate to="/manage/mypg/signin" state={{ from: `${pathname}${search || ''}` }} replace />
   }
 
   return children

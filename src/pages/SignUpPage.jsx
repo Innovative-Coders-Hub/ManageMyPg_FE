@@ -22,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { registerOwner, sendRegistrationEmailOtp, verifyRegistrationEmailOtp } from '../api/ownerAuth'
+import { isStrictValidEmail, validateRegistrationEmail } from '../utils/emailValidator'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
 import SuccessPopup from '../components/SuccessPopup'
 import SEO from '../components/SEO'
@@ -83,7 +84,7 @@ export default function SignUpPage() {
   const [photoCropped, setPhotoCropped] = useState(null)
   const [showCropper, setShowCropper] = useState(false)
 
-  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const isValidEmail = isStrictValidEmail(email)
 
   useEffect(() => {
     if (showSuccess) {
@@ -132,8 +133,9 @@ export default function SignUpPage() {
   }
 
   const handleSendOtp = async () => {
-    if (!isValidEmail) {
-      setApiError('Please enter a valid email address')
+    const emailErr = validateRegistrationEmail(email)
+    if (emailErr) {
+      setApiError(emailErr)
       return
     }
     setApiError('')
@@ -416,7 +418,7 @@ export default function SignUpPage() {
                       type="email"
                       value={email}
                       onChange={(e) => handleEmailChange(e.target.value)}
-                      placeholder="name@example.com"
+                      placeholder="name@company.com"
                       className="w-full bg-white/[0.05] border border-white/15 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                       required
                     />
@@ -433,6 +435,12 @@ export default function SignUpPage() {
                     </button>
                   )}
                 </div>
+
+                {!emailVerified && email.includes('@') && email.includes('.') && !isValidEmail && (
+                  <p className="text-[11px] font-semibold text-rose-400 ml-1">
+                    {validateRegistrationEmail(email)}
+                  </p>
+                )}
 
                 {otpSent && !emailVerified && (
                   <div className="flex flex-col sm:flex-row gap-2 pt-1">

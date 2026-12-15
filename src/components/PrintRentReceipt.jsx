@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import dayjs from 'dayjs'
+import QRCode from 'qrcode'
 
 function numberToWords(num) {
   const n = Math.floor(Number(num) || 0)
@@ -77,8 +78,15 @@ function getValidString(...vals) {
  * Generates and downloads an executive PDF Rent Receipt
  * Filename format: Rent_Receipt_<TenantName>_<Month>_<Year>.pdf
  */
-export function downloadRentReceiptPDF(receiptData = {}) {
+export async function downloadRentReceiptPDF(receiptData = {}) {
   const { receipt, pg, owner, tenant, bed, billing } = receiptData
+  const isHistorical = Boolean(receipt?.isHistorical) || !receipt?.verificationUrl
+  const receiptNumber = getValidString(receipt?.receiptNumber, '')
+  const verificationUrl = !isHistorical ? getValidString(receipt?.verificationUrl, '') : null
+
+  if (receipt?.downloadable === false || (billing?.status && billing.status !== 'PAID') || Number(billing?.pending || 0) > 0) {
+    throw new Error('Receipt download is only available after the full monthly rent is paid.')
+  }
 
   const tenantName = getValidString(tenant?.name, 'Resident')
   const pgName = getValidString(
@@ -144,7 +152,8 @@ export function downloadRentReceiptPDF(receiptData = {}) {
 
   const amountPaid = Number(billing?.amount?.paid) || 0
   const paymentMode = billing?.payment?.mode || 'CASH'
-  const roomBed = `${bed?.roomName || '-'} / ${bed?.bedName || '-'}`
+  const roomBedParts = [getValidString(bed?.roomName), getValidString(bed?.bedName)].filter(Boolean)
+  const roomBed = roomBedParts.length ? roomBedParts.join(' / ') : '-'
   const amountInWords = billing?.amount?.inWords || numberToWords(amountPaid)
 
   // Extract Month & Year for File Name
@@ -219,10 +228,18 @@ export function downloadRentReceiptPDF(receiptData = {}) {
 
   y += 6
 
-  // 4. DATE OF ISSUE (Right aligned)
+  // 4. RECEIPT ID / HISTORICAL BADGE & DATE OF ISSUE
+  doc.setFontSize(7.5)
+  doc.setFont('helvetica', 'bold')
+  if (receiptNumber && !isHistorical) {
+    doc.setTextColor(...indigoPrimary)
+    doc.text(`Receipt ID: ${receiptNumber}`, 12, y)
+  } else {
+    doc.setTextColor(180, 83, 9)
+    doc.text('Historical Record (Pre-Verification)', 12, y)
+  }
   doc.setTextColor(...darkSlate)
   doc.setFontSize(8)
-  doc.setFont('helvetica', 'bold')
   doc.text(`Date of Issue: ${issuedDate}`, 136, y, { align: 'right' })
 
   y += 3
@@ -307,17 +324,58 @@ export function downloadRentReceiptPDF(receiptData = {}) {
   doc.text('Tenant Signature', 36.5, y + 4, { align: 'center' })
   doc.text('Authorized Signature', 111.5, y + 4, { align: 'center' })
 
+  // 8. VERIFICATION QR / HISTORICAL NOTICE
+  if (verificationUrl && receiptNumber) {
+    try {
+      const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+        width: 240,
+        margin: 1,
+        color: { dark: '#0F172A', light: '#FFFFFF' }
+      })
+      const boxY = Math.max(y + 10, 162)
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(226, 232, 240)
+      doc.setLineWidth(0.35)
+      doc.roundedRect(12, boxY, 124, 26, 2, 2, 'FD')
+      doc.addImage(qrDataUrl, 'PNG', 15, boxY + 2, 22, 22)
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7.5)
+      doc.setTextColor(...darkSlate)
+      doc.text(`VERIFIED RECEIPT: ${receiptNumber}`, 41, boxY + 7.5)
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(6.5)
+      doc.setTextColor(...mutedSlate)
+      doc.text('Scan QR or verify Receipt ID inside ManageMyPG Owner portal.', 41, boxY + 13)
+      doc.text('Proves payment recorded by PG Owner in ManageMyPG.', 41, boxY + 18)
+    } catch (qrErr) {
+      console.error('QR generation failed', qrErr)
+    }
+  } else {
+    const boxY = Math.max(y + 12, 168)
+    doc.setFillColor(255, 251, 235)
+    doc.setDrawColor(253, 230, 138)
+    doc.setLineWidth(0.35)
+    doc.roundedRect(12, boxY, 124, 14, 2, 2, 'FD')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7)
+    doc.setTextColor(180, 83, 9)
+    doc.text('Historical Record (Pre-Verification) — No verification QR issued.', 74, boxY + 8.2, { align: 'center' })
+  }
+
   // System Footer Note
   doc.setFontSize(6.5)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(148, 163, 184)
   doc.text('* Official computer-generated receipt issued by ManageMyPg System.', 74, 198, { align: 'center' })
 
-  doc.save(filename)
+  const fileSuffix = receiptNumber ? `_${receiptNumber}` : ''
+  doc.save(`Rent_Receipt_${sanitizedTenant}_${monthName}_${yearStr}${fileSuffix}.pdf`)
 }
 
 // Backwards-compatibility helper export
 export function printRentReceipt(receiptData) {
-  downloadRentReceiptPDF(receiptData)
+  return downloadRentReceiptPDF(receiptData)
 }
 

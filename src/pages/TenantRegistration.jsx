@@ -33,6 +33,7 @@ import {
   ImageIcon
 } from 'lucide-react'
 import { registerTenant, getPublicPgDetailsById, sendRegistrationEmailOtp, verifyRegistrationEmailOtp } from '../api/ownerAuth'
+import { isStrictValidEmail, validateRegistrationEmail } from '../utils/emailValidator'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
 
 const QUALIFICATIONS = [
@@ -222,13 +223,14 @@ export default function TenantRegistration() {
 
   const isEmailReadyForOtp = Boolean(
     form.email &&
-    EMAIL_REGEX.test(form.email.trim()) &&
+    isStrictValidEmail(form.email) &&
     !errors.email
   )
 
   const handleSendEmailOtp = async () => {
-    if (!isEmailReadyForOtp) {
-      toast.error(errors.email || 'Please enter a valid email address')
+    const emailErr = validateRegistrationEmail(form.email)
+    if (emailErr) {
+      toast.error(emailErr)
       return
     }
     setOtpLoading(true)
@@ -453,8 +455,17 @@ export default function TenantRegistration() {
                           icon={Mail}
                           value={form.email}
                           onChange={v => updateField('email', v)}
-                          error={errors.email}
-                          placeholder="john@example.com"
+                          error={
+                            errors.email ||
+                            (!emailVerified &&
+                            form.email &&
+                            form.email.includes('@') &&
+                            form.email.includes('.') &&
+                            !isEmailReadyForOtp
+                              ? validateRegistrationEmail(form.email)
+                              : undefined)
+                          }
+                          placeholder="john@company.com"
                         />
                       </div>
                       {isEmailReadyForOtp && !emailVerified && (

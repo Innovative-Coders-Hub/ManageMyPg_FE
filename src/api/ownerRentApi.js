@@ -24,3 +24,17 @@ export async function getPgRentStatus(pgId, month, year) {
   })
   return res.data
 }
+
+export async function verifyPaymentReceipt({ receipt, v = 'v1', sig }) {
+  const res = await api.get('/mmp/receipts/verify', {
+    params: { receipt, v, sig }
+  })
+  return res.data
+}
+
+export async function lookupPaymentReceipt(receiptNumber) {
+  const res = await api.get('/mmp/receipts/lookup', {
+    params: { receiptNumber }
+  })
+  return res.data
+}

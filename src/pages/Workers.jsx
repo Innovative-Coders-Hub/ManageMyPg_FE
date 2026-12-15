@@ -690,7 +690,7 @@ export default function Workers() {
                         required
                       />
 
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <CustomDropdown
                           label="Staff Role"
                           value={formData.role}
@@ -712,7 +712,7 @@ export default function Workers() {
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <FormInput
                           label="Monthly Salary (₹)"
                           type="number"
@@ -796,7 +796,7 @@ export default function Workers() {
 
 function FormInput({ label, value, onChange, type = 'text', placeholder, required, disabled }) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 min-w-0">
       <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">{label} {required && '*'}</label>
       <input
         type={type}
@@ -805,7 +805,7 @@ function FormInput({ label, value, onChange, type = 'text', placeholder, require
         placeholder={placeholder}
         required={required}
         disabled={disabled}
-        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder:text-slate-300 disabled:opacity-50"
+        className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder:text-slate-300 disabled:opacity-50"
       />
     </div>
   )
