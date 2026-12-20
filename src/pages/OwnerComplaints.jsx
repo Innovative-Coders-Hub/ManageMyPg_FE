@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
+import React, { useEffect, useState, useMemo, useRef, lazy, Suspense } from 'react'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
@@ -130,6 +130,8 @@ export default function OwnerComplaints() {
   const [complaints, setComplaints] = useState([])
   const [loading, setLoading] = useState(true)
   const [allComplaints, setAllComplaints] = useState([])
+  const [complaintsError, setComplaintsError] = useState('')
+  const complaintRequestId = useRef(0)
   const [searchQuery, setSearchQuery] = useState('')
 
   const [filters, setFilters] = useState({
@@ -172,9 +174,8 @@ export default function OwnerComplaints() {
   }, [pgId, setActivePgId])
 
   useEffect(() => {
-    if (!pgId) return
     setPage(0)
-    fetchComplaints(0)
+    fetchComplaints(0, pgId)
   }, [pgId])
 
   useEffect(() => {
@@ -184,19 +185,42 @@ export default function OwnerComplaints() {
     return () => clearTimeout(t)
   }, [filters])
 
-  const fetchComplaints = async (pageNo = page) => {
+  const fetchComplaints = async (pageNo = page, requestedPgId = pgId) => {
+    const requestId = ++complaintRequestId.current
+    const scopedPgId = typeof requestedPgId === 'string' ? requestedPgId.trim() : ''
+
+    if (!scopedPgId) {
+      setAllComplaints([])
+      setComplaints([])
+      setPage(0)
+      setTotalPages(0)
+      setComplaintsError('')
+      setLoading(false)
+      return
+    }
+
     try {
       setLoading(true)
-      const res = await getOwnerComplaints(pgId, pageNo, 10)
-      const data = res.content || []
+      setComplaintsError('')
+      const res = await getOwnerComplaints(scopedPgId, pageNo, 10)
+      if (requestId !== complaintRequestId.current) return
+      const data = Array.isArray(res.content) ? res.content : []
       setAllComplaints(data)
       setPage(pageNo)
       setTotalPages(res.totalPages || 0)
       setComplaints(data)
     } catch (e) {
-      console.error('Failed to load complaints', e)
+      if (requestId !== complaintRequestId.current) return
+      console.error(`Failed to load complaints for PG ${scopedPgId}`, e)
+      setAllComplaints([])
+      setComplaints([])
+      setPage(0)
+      setTotalPages(0)
+      setComplaintsError('Unable to load complaints for this property. Please try again.')
     } finally {
-      setLoading(false)
+      if (requestId === complaintRequestId.current) {
+        setLoading(false)
+      }
     }
   }
 
@@ -427,6 +451,22 @@ export default function OwnerComplaints() {
           <div className="bg-white rounded-2xl border border-slate-200/80 p-20 flex flex-col items-center justify-center shadow-sm">
             <Loader2 className="w-8 h-8 animate-spin text-[#1d7af2] mb-3" />
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Syncing Service Tickets...</p>
+          </div>
+        ) : complaintsError ? (
+          <div
+            role="alert"
+            className="bg-white rounded-2xl border border-rose-200 p-10 text-center shadow-sm"
+          >
+            <AlertCircle size={30} className="text-rose-500 mx-auto mb-3" />
+            <h3 className="text-lg font-black text-slate-900">Complaints unavailable</h3>
+            <p className="text-sm text-slate-500 mt-1">{complaintsError}</p>
+            <button
+              type="button"
+              onClick={() => fetchComplaints(page, pgId)}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-black uppercase tracking-widest text-white hover:bg-indigo-600 transition-colors"
+            >
+              <RefreshCcw size={14} /> Try again
+            </button>
           </div>
         ) : filteredComplaints.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-20 text-center shadow-sm">
