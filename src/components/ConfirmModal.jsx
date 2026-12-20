@@ -54,7 +54,7 @@ export default function ConfirmModal({
             className="relative z-10 w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200/80"
           >
             {/* Top Gradient Header Strip */}
-            <div className="relative px-6 pt-6 pb-5 bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 text-white text-center overflow-hidden">
+            <div className="relative px-6 pt-6 pb-5 bg-[#0f172a] text-white text-center overflow-hidden">
               <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 blur-xl pointer-events-none" />
               <button
                 type="button"
@@ -97,7 +97,7 @@ export default function ConfirmModal({
                   className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-3 text-[11px] font-black uppercase tracking-wider text-white transition-all active:scale-[0.98] disabled:opacity-50 shadow-md cursor-pointer ${
                     isDanger
                       ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-100'
-                      : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-100'
+                      : 'bg-[#1d7af2] hover:bg-[#1665d8] shadow-blue-100'
                   }`}
                 >
                   {loading ? (

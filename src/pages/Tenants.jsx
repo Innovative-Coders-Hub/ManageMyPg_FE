@@ -33,7 +33,7 @@ import {
   ChevronRight,
   FileSpreadsheet
 } from 'lucide-react'
-import { getAllTenants, getAllPgs } from '../api/ownerAuth'
+import { getAllTenants, getApprovedPgs as getAllPgs } from '../api/ownerAuth'
 import CustomDropdown from '../components/CustomDropdown'
 import BulkTenantUploadModal from '../components/models/BulkTenantUploadModal'
 
@@ -71,15 +71,15 @@ const itemVariants = {
 /* =====================================================
    SUB-COMPONENTS
 ===================================================== */
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50' }) {
+function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]' }) {
   return (
-    <div className="bg-white p-3.5 px-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3.5 hover:shadow-md transition-all cursor-default min-w-[120px]">
-      <div className={`h-10 w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
-        {React.isValidElement(Icon) ? Icon : <Icon className="w-5 h-5 stroke-[2.2]" />}
+    <div className="bg-white p-2.5 sm:p-3 lg:p-3.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-2.5 sm:gap-3 hover:shadow-md transition-all cursor-default min-w-0 h-full">
+      <div className={`h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
+        {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 stroke-[2.2]" />}
       </div>
-      <div className="min-w-0">
-        <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
-        <div className="text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[8px] sm:text-[8.5px] lg:text-[9px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest truncate mb-0.5">{label}</div>
+        <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
       </div>
     </div>
   )
@@ -123,7 +123,7 @@ function TenantAvatar({ name, profileImageUrl, vacated, size = "w-12 h-12" }) {
       className={`shrink-0 relative ${size} rounded-2xl border shadow-sm overflow-hidden ${
         vacated
           ? 'bg-slate-100 text-slate-400 border-slate-200'
-          : 'bg-indigo-600 text-white border-indigo-500'
+          : 'bg-[#1d7af2] text-white border-[#1565d8]'
       }`}
     >
       {showImage ? (
@@ -186,10 +186,12 @@ export default function Tenants() {
         const pgsData = await getAllPgs()
         setPgs(pgsData || [])
 
-        if (!pgId) {
+        if (!pgId || !pgsData?.some(p => p.id === pgId)) {
           if (pgsData && pgsData.length > 0) {
             setActivePgId(pgsData[0].id)
           } else {
+            if (pgId) setActivePgId('')
+            setTenantsRaw([])
             setLoading(false)
           }
           return
@@ -269,7 +271,7 @@ export default function Tenants() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
         <Loader2 className="animate-spin text-indigo-600" size={36} />
         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Accessing Resident Registry...</span>
       </div>
@@ -277,22 +279,22 @@ export default function Tenants() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Tenant Directory - Resident Management"
         description="Manage your PG residents, monitor active/vacated tenants, and inspect individual profiles."
       />
 
       {/* STICKY HEADER & PORTFOLIO STATS BAR */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Users size={14} />
                 <span>Resident Management</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Tenant Registry
               </h1>
             </div>
@@ -311,8 +313,8 @@ export default function Tenants() {
                 label="Newly Joined"
                 value={stats.newJoins}
                 icon={TrendingUp}
-                colorClass="text-indigo-600"
-                bgClass="bg-indigo-50"
+                colorClass="text-[#1d7af2]"
+                bgClass="bg-[#eaf3ff]"
               />
             </div>
           </div>
@@ -323,27 +325,27 @@ export default function Tenants() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* TOOLBAR: PROPERTY SCOPE, SEARCH, STATUS FILTERS & VIEW MODE SWITCHER */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3.5">
           
           {/* PROPERTY DROPDOWN & SEARCH */}
-          <div className="flex flex-col sm:flex-row items-center gap-3 flex-1 w-full">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 min-w-0">
             <CustomDropdown
               label="Property Scope"
               value={pgId || ''}
               options={pgs.map(pg => ({ id: pg.id, label: pg.pgName }))}
               onChange={(val) => setActivePgId(val)}
               icon={Building2}
-              className="w-full sm:w-64"
+              className="w-full sm:w-56 shrink-0"
             />
 
-            <div className="relative flex-1 w-full">
+            <div className="relative flex-1 min-w-0">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search resident name, phone or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-[#172033] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
               {searchQuery && (
                 <button
@@ -357,7 +359,7 @@ export default function Tenants() {
           </div>
 
           {/* STATUS FILTERS & VIEW TOGGLE */}
-          <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 flex-wrap">
             {/* STATUS FILTER PILLS */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               <FilterPill
@@ -365,60 +367,62 @@ export default function Tenants() {
                 icon={UserCheck}
                 active={filters.active}
                 onClick={() => setFilters({ active: true, vacated: false, newlyJoined: false })}
-                activeClass="bg-emerald-600 border-emerald-500 text-white"
+                activeClass="bg-[#168a58] border-[#168a58] text-white"
               />
               <FilterPill
                 label="Vacated"
                 icon={UserMinus}
                 active={filters.vacated}
                 onClick={() => setFilters({ active: false, vacated: true, newlyJoined: false })}
-                activeClass="bg-slate-900 border-slate-800 text-white"
+                activeClass="bg-[#0b1220] border-[#0b1220] text-white"
               />
               <FilterPill
                 label="Newly Joined"
                 icon={TrendingUp}
                 active={filters.newlyJoined}
                 onClick={() => setFilters({ active: false, vacated: false, newlyJoined: true })}
-                activeClass="bg-indigo-600 border-indigo-500 text-white"
+                activeClass="bg-[#1d7af2] border-[#1565d8] text-white"
               />
             </div>
 
-            {/* BULK UPLOAD BUTTON */}
-            <button
-              type="button"
-              onClick={() => setBulkModalOpen(true)}
-              disabled={!pgId}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-              title="Bulk import existing tenants via Excel"
-            >
-              <FileSpreadsheet size={14} />
-              <span>Bulk Upload</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {/* BULK UPLOAD BUTTON */}
+              <button
+                type="button"
+                onClick={() => setBulkModalOpen(true)}
+                disabled={!pgId}
+                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#1d7af2] text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+                title="Bulk import existing tenants via Excel"
+              >
+                <FileSpreadsheet size={14} />
+                <span>Bulk Upload</span>
+              </button>
 
-            {/* VIEW MODE TOGGLE BUTTONS */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg transition-all ${
-                  viewMode === 'grid'
-                    ? 'bg-white text-indigo-600 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-700'
-                }`}
-                title="Cards View"
-              >
-                <LayoutGrid size={16} />
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={`p-2 rounded-lg transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-white text-indigo-600 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-700'
-                }`}
-                title="Table View"
-              >
-                <List size={16} />
-              </button>
+              {/* VIEW MODE TOGGLE BUTTONS */}
+              <div className="flex items-center bg-[#f0f4f9] p-1 rounded-xl border border-[#e7edf5]">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 rounded-lg transition-all cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-white text-[#1d7af2] shadow-xs'
+                      : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                  title="Cards View"
+                >
+                  <LayoutGrid size={16} />
+                </button>
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`p-2 rounded-lg transition-all cursor-pointer ${
+                    viewMode === 'table'
+                      ? 'bg-white text-[#1d7af2] shadow-xs'
+                      : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                  title="Table View"
+                >
+                  <List size={16} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -450,7 +454,7 @@ export default function Tenants() {
                 variants={containerVariants}
                 initial="hidden"
                 animate="visible"
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5"
               >
                 {filtered.map(t => (
                   <motion.div
@@ -458,7 +462,7 @@ export default function Tenants() {
                     layout
                     variants={itemVariants}
                     onClick={() => { setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                    className="group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
+                    className="group bg-white rounded-2xl border border-[#e7edf5] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-[#cce1fb] transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
                   >
                     <div>
                       {/* RENT STATUS BADGE */}
@@ -475,7 +479,7 @@ export default function Tenants() {
                       )}
 
                       {/* CARD HEADER: AVATAR & NAME */}
-                      <div className="flex items-start gap-3.5 mb-4 pr-12">
+                      <div className={`flex items-start gap-3.5 mb-4 ${t.rent ? 'pr-14' : ''}`}>
                         <div className="relative shrink-0">
                           <TenantAvatar
                             name={t.name}
@@ -489,12 +493,12 @@ export default function Tenants() {
                         </div>
 
                         <div className="min-w-0">
-                          <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight truncate leading-tight group-hover:text-indigo-600 transition-colors">
+                          <h3 className="text-sm font-black text-[#172033] uppercase tracking-tight truncate leading-tight group-hover:text-[#1d7af2] transition-colors">
                             {t.name}
                           </h3>
 
                           <div className="flex items-center gap-1 mt-1 text-slate-600">
-                            <Phone size={12} className="text-emerald-500 shrink-0" />
+                            <Phone size={12} className="text-[#168a58] shrink-0" />
                             <span className="text-[11px] font-black tracking-tight">{t.phone || '—'}</span>
                           </div>
 
@@ -502,7 +506,7 @@ export default function Tenants() {
                             <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
                               t.vacated
                                 ? 'bg-slate-100 text-slate-500 border-slate-200'
-                                : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                                : 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]'
                             }`}>
                               {t.vacated ? 'Vacated' : 'Active'}
                             </span>
@@ -527,8 +531,8 @@ export default function Tenants() {
 
                         <div>
                           <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Joined Date</span>
-                          <div className="flex items-center gap-1 text-slate-900 font-black text-[10px] uppercase truncate">
-                            <Calendar size={12} className="text-indigo-500 shrink-0" />
+                          <div className="flex items-center gap-1 text-[#172033] font-black text-[10px] uppercase truncate">
+                            <Calendar size={12} className="text-[#1d7af2] shrink-0" />
                             <span>{t.start ? dayjs(t.start).format('DD MMM YY') : '—'}</span>
                           </div>
                         </div>
@@ -556,7 +560,7 @@ export default function Tenants() {
 
                       <button
                         onClick={(e) => { e.stopPropagation(); setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                        className="py-2 px-4 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-2xs flex items-center justify-center gap-1.5 shrink-0"
+                        className="py-2 px-4 bg-[#0b1220] text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all shadow-2xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                       >
                         Profile <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
                       </button>
@@ -576,13 +580,13 @@ export default function Tenants() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200/80 text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                        <th className="py-4 px-6">Resident Profile</th>
-                        <th className="py-4 px-6">Contact Info</th>
-                        <th className="py-4 px-6">Bed Allocation</th>
-                        <th className="py-4 px-6">Joining Date</th>
-                        <th className="py-4 px-6">Rent Status</th>
-                        <th className="py-4 px-6 text-right">Actions</th>
+                      <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                        <th className="py-3.5 px-6">Resident Profile</th>
+                        <th className="py-3.5 px-6">Contact Info</th>
+                        <th className="py-3.5 px-6">Bed Allocation</th>
+                        <th className="py-3.5 px-6">Joining Date</th>
+                        <th className="py-3.5 px-6">Rent Status</th>
+                        <th className="py-3.5 px-6 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-900">

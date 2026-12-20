@@ -61,7 +61,7 @@ import {
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
 import {
-  getAllPgs,
+  getApprovedPgs as getAllPgs,
   getExpensesRange,
   getExpenseAnalytics,
   getExpenseCategories,
@@ -166,11 +166,11 @@ const getCategoryTheme = (categoryName) => {
   }
 }
 
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', trend }) {
+function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]', trend }) {
   return (
-    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5 hover:shadow-md transition-all cursor-default flex-1 min-w-[140px]">
-      <div className={`h-11 w-11 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
-        {React.isValidElement(Icon) ? Icon : <Icon className="w-5 h-5 stroke-[2.2]" />}
+    <div className="bg-white p-3 sm:p-3.5 lg:p-4 rounded-xl sm:rounded-2xl border border-[#e7edf5] shadow-sm flex items-center gap-2.5 sm:gap-3.5 hover:shadow-md transition-all cursor-default flex-1 min-w-0">
+      <div className={`h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
+        {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />}
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
@@ -250,8 +250,12 @@ export default function Expenses() {
       const finalCats = Array.isArray(catsData) ? catsData : (catsData?.data || catsData?.categories || defaultCats)
       setCategories(Array.isArray(finalCats) ? finalCats : defaultCats)
 
-      if (!pgId && finalPgs.length > 0) {
-        setActivePgId(finalPgs[0].id)
+      if (finalPgs.length > 0) {
+        if (!pgId || !finalPgs.some(p => p.id === pgId)) {
+          setActivePgId(finalPgs[0].id)
+        }
+      } else if (pgId) {
+        setActivePgId('')
       }
     } catch (e) {
       console.error('Failed to fetch initial data', e)
@@ -428,22 +432,22 @@ export default function Expenses() {
   }, [expenses, searchQuery])
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Expense Tracker - Outflow Analytics"
         description="Track and manage PG operational expenses. Monitor spending trends, daily averages, and transaction history."
       />
 
       {/* STICKY HEADER & EXECUTIVE METRICS */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Wallet size={14} />
                 <span>Financial Management</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Expenses Ledger
               </h1>
             </div>
@@ -481,251 +485,221 @@ export default function Expenses() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* CONTROLS TOOLBAR */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col lg:flex-row items-stretch gap-4 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col xl:flex-row items-stretch xl:items-end gap-3.5">
           <CustomDropdown
             label="Property Scope"
             value={pgId}
             options={pgs.map(pg => ({ id: pg.id, label: pg.pgName }))}
             onChange={(val) => setActivePgId(val)}
             icon={Building2}
-            className="w-full lg:w-64"
+            className="w-full xl:w-60 shrink-0"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 flex-1 gap-3 min-w-0">
             <div className="relative min-w-0">
-              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">From Date</span>
+              <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest block mb-1">From Date</span>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
             </div>
 
             <div className="relative min-w-0">
-              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">To Date</span>
+              <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest block mb-1">To Date</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
             </div>
           </div>
 
-          <div className="flex items-stretch sm:items-end gap-2.5">
+          <div className="flex items-stretch sm:items-center gap-2.5 shrink-0">
             <button
               onClick={handleExportExcel}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200/80 text-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-2xs whitespace-nowrap"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-[#e2e8f0] text-[#172033] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#eaf3ff] hover:border-[#cce1fb] hover:text-[#1d7af2] transition-all shadow-2xs whitespace-nowrap cursor-pointer"
             >
-              <Download size={14} className="text-indigo-600" /> Export CSV
+              <Download size={14} className="text-[#1d7af2]" /> Export CSV
             </button>
 
             <button
               onClick={openAddModal}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-sm active:scale-95 whitespace-nowrap cursor-pointer"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.25)] active:scale-95 whitespace-nowrap cursor-pointer"
             >
               <Plus size={15} /> Add Expense
             </button>
           </div>
         </div>
 
-        {/* MAIN DASHBOARD CONTENT */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-          {/* MAIN LIST & TRENDS (2 COLUMNS) */}
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* MONTHLY TREND CHART */}
-            <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                    <BarChart3 size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-900">Outflow Monthly Trends</h3>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Comparative Financial Analysis</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="h-[220px] w-full">
-                <Suspense fallback={<div className="h-full w-full rounded-xl bg-slate-50 animate-pulse" role="status" aria-label="Loading monthly expense chart" />}>
-                  <MonthlyExpenseChart data={monthlyData} />
-                </Suspense>
-              </div>
+        {/* RECORDED TRANSACTIONS TABLE */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-[#e7edf5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-black text-[#172033] uppercase tracking-tight">Recorded Transactions</h3>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Operational expense ledger</p>
             </div>
 
-            {/* TRANSACTIONS TABLE WITH SEARCH */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Recorded Transactions</h3>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Audited operational expense items</p>
-                </div>
-
-                <div className="relative w-full sm:w-64">
-                  <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search category or vendor..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
-                  />
-                  {searchQuery && (
-                    <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {loading ? (
-                <div className="p-16 text-center">
-                  <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3 text-indigo-600" />
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Processing Ledger...</p>
-                </div>
-              ) : filteredExpenses.length === 0 ? (
-                <div className="p-16 text-center">
-                  <div className="h-16 w-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-slate-100">
-                    <Wallet size={32} className="text-slate-300" />
-                  </div>
-                  <h4 className="text-xs font-black text-slate-900 uppercase">No Transactions Found</h4>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">
-                    No expense records match the specified period or query
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-900 border-b border-slate-800 text-[9px] font-black text-slate-300 uppercase tracking-widest">
-                        <th className="py-4 px-6">Category & Description</th>
-                        <th className="py-4 px-6">Amount</th>
-                        <th className="py-4 px-6">Expense Date</th>
-                        <th className="py-4 px-6">Payment Mode</th>
-                        <th className="py-4 px-6 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-900">
-                      {filteredExpenses.map((exp) => {
-                        const theme = getCategoryTheme(exp.category)
-                        return (
-                          <tr key={exp.id} className="hover:bg-slate-50/70 transition-all group">
-                            <td className="py-4 px-6">
-                              <div className="flex items-center gap-3">
-                                <div className={`h-9 w-9 rounded-xl ${theme.bg} border ${theme.border} flex items-center justify-center ${theme.text} shrink-0 shadow-2xs`}>
-                                  {React.createElement(getCategoryIcon(exp.category), { size: 16, strokeWidth: 2.2 })}
-                                </div>
-                                <div className="flex flex-col min-w-0">
-                                  <span className="font-black text-slate-900 text-xs uppercase tracking-tight">{getCategoryLabel(exp.category)}</span>
-                                  <span className="text-[9px] text-slate-400 font-bold uppercase truncate max-w-[180px]">
-                                    {exp.vendorName || exp.description || exp.notes || 'No details recorded'}
-                                  </span>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-4 px-6 font-black text-rose-600 text-xs whitespace-nowrap">₹{exp.amount?.toLocaleString()}</td>
-                            <td className="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">{dayjs(exp.expenseDate).format('DD MMM YYYY')}</td>
-                            <td className="py-4 px-6 whitespace-nowrap">
-                              <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[8px] font-black uppercase tracking-widest border border-slate-200/80">
-                                {exp.paymentMethod || 'N/A'}
-                              </span>
-                            </td>
-                            <td className="py-4 px-6 text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-1">
-                                <button
-                                  onClick={() => openEditModal(exp)}
-                                  className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
-                                  title="Edit Expense"
-                                >
-                                  <Edit2 size={14} />
-                                </button>
-                                <button
-                                  onClick={() => handleDelete(exp.id)}
-                                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                                  title="Delete Expense"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+            <div className="relative w-full sm:w-64">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search category or vendor..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl pl-9 pr-4 py-2 text-xs font-bold text-[#172033] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
+              />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <X size={14} />
+                </button>
               )}
             </div>
           </div>
 
-          {/* SIDEBAR ANALYTICS (1 COLUMN) */}
-          <div className="space-y-6">
-            
-            {/* CATEGORY BREAKDOWN CARD */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
-                  <PieChart size={20} />
-                </div>
-                <div>
-                  <h3 className="text-xs font-black uppercase tracking-widest text-slate-900">Category Insights</h3>
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Outflow Distribution</p>
-                </div>
+          {loading ? (
+            <div className="p-14 text-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3 text-[#1d7af2]" />
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Processing Ledger...</p>
+            </div>
+          ) : filteredExpenses.length === 0 ? (
+            <div className="p-14 text-center">
+              <div className="h-14 w-14 bg-[#f4f7fb] rounded-2xl flex items-center justify-center mx-auto mb-3 border border-[#e7edf5]">
+                <Wallet size={28} className="text-slate-300" />
               </div>
+              <h4 className="text-xs font-black text-[#172033] uppercase">No Transactions Found</h4>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-1">
+                No expense records match the specified period or query
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                    <th className="py-3 px-5">Category &amp; Description</th>
+                    <th className="py-3 px-4">Amount</th>
+                    <th className="py-3 px-4">Expense Date</th>
+                    <th className="py-3 px-4">Payment Mode</th>
+                    <th className="py-3 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e7edf5] text-xs font-bold text-[#172033]">
+                  {filteredExpenses.map((exp) => {
+                    const theme = getCategoryTheme(exp.category)
+                    return (
+                      <tr key={exp.id} className="hover:bg-[#f8fafc] transition-all group">
+                        <td className="py-3.5 px-5">
+                          <div className="flex items-center gap-3">
+                            <div className={`h-9 w-9 rounded-xl ${theme.bg} border ${theme.border} flex items-center justify-center ${theme.text} shrink-0 shadow-2xs`}>
+                              {React.createElement(getCategoryIcon(exp.category), { size: 16, strokeWidth: 2.2 })}
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-black text-[#172033] text-xs uppercase tracking-tight">{getCategoryLabel(exp.category)}</span>
+                              <span className="text-[9.5px] text-slate-400 font-bold uppercase truncate max-w-[200px]">
+                                {exp.vendorName || exp.description || exp.notes || 'No details recorded'}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-black text-[#d3445b] text-xs whitespace-nowrap">₹{exp.amount?.toLocaleString()}</td>
+                        <td className="py-3.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest whitespace-nowrap">{dayjs(exp.expenseDate).format('DD MMM YYYY')}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-md bg-[#f0f4f9] text-slate-600 text-[8.5px] font-black uppercase tracking-widest border border-[#e7edf5]">
+                            {exp.paymentMethod || 'N/A'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              onClick={() => openEditModal(exp)}
+                              className="p-2 text-slate-400 hover:text-[#1d7af2] hover:bg-[#eaf3ff] rounded-lg transition-all cursor-pointer"
+                              title="Edit Expense"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(exp.id)}
+                              className="p-2 text-slate-400 hover:text-[#d3445b] hover:bg-[#fff0f1] rounded-lg transition-all cursor-pointer"
+                              title="Delete Expense"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
-              <div className="space-y-4">
-                {analytics?.categoryBreakdown?.map((cat, idx) => {
-                  const theme = getCategoryTheme(cat.category)
-                  return (
-                    <div key={idx} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest">
-                        <div className="flex items-center gap-2">
-                          {React.createElement(getCategoryIcon(cat.category), { size: 12, className: theme.text })}
-                          <span className="text-slate-600">{getCategoryLabel(cat.category)}</span>
-                        </div>
-                        <span className="text-slate-900">₹{cat.amount?.toLocaleString()}</span>
-                      </div>
-                      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full ${theme.fill} rounded-full transition-all duration-500`}
-                          style={{ width: `${cat.percentage}%` }}
-                        />
-                      </div>
-                      <div className="flex justify-between items-center text-[8px] font-bold text-slate-400 uppercase tracking-widest">
-                        <span>{cat.transactionCount} Txns</span>
-                        <span>{cat.percentage}% of Total</span>
-                      </div>
-                    </div>
-                  )
-                })}
-
-                {(!analytics?.categoryBreakdown || analytics.categoryBreakdown.length === 0) && (
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center py-6">No insights available</p>
-                )}
+        {/* ANALYTICS ROW: MONTHLY TREND + CATEGORY INSIGHTS */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* MONTHLY TREND CHART */}
+          <div className="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="h-9 w-9 rounded-xl bg-[#e8faf1] text-[#168a58] flex items-center justify-center border border-[#b7f0d3]">
+                <BarChart3 size={18} />
+              </div>
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-widest text-[#172033]">Outflow Monthly Trends</h3>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Monthly Expense Comparison</p>
               </div>
             </div>
 
-            {/* HIGHEST OUTFLOW CARD */}
-            <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-md relative overflow-hidden">
-              <div className="relative z-10 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-indigo-400">Top Spending Focus</span>
-                  <TrendingUp size={16} className="text-rose-400" />
-                </div>
-                <div>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">Highest Category</p>
-                  <h3 className="text-xl font-black uppercase tracking-tight text-white">{getCategoryLabel(analytics?.insights?.topCategory) || 'N/A'}</h3>
-                  <p className="text-sm font-black text-rose-400 mt-1">₹{analytics?.insights?.topCategoryAmount?.toLocaleString() || 0} Total Spent</p>
-                </div>
-                <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase">Average Transaction Size</span>
-                  <span className="text-xs font-black text-emerald-400">₹{analytics?.insights?.averageTransactionSize?.toLocaleString() || 0}</span>
-                </div>
+            <div className="h-[220px] w-full">
+              <Suspense fallback={<div className="h-full w-full rounded-xl bg-slate-50 animate-pulse" role="status" aria-label="Loading monthly expense chart" />}>
+                <MonthlyExpenseChart data={monthlyData} />
+              </Suspense>
+            </div>
+          </div>
+
+          {/* CATEGORY BREAKDOWN CARD */}
+          <div className="lg:col-span-4 bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="h-9 w-9 rounded-xl bg-[#eaf3ff] text-[#1d7af2] flex items-center justify-center border border-[#cce1fb]">
+                <PieChart size={18} />
               </div>
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-widest text-[#172033]">Category Insights</h3>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Outflow Distribution</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {analytics?.categoryBreakdown?.map((cat, idx) => {
+                const theme = getCategoryTheme(cat.category)
+                return (
+                  <div key={idx} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest">
+                      <div className="flex items-center gap-2">
+                        {React.createElement(getCategoryIcon(cat.category), { size: 12, className: theme.text })}
+                        <span className="text-slate-600">{getCategoryLabel(cat.category)}</span>
+                      </div>
+                      <span className="text-[#172033]">₹{cat.amount?.toLocaleString()}</span>
+                    </div>
+                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full ${theme.fill} rounded-full transition-all duration-500`}
+                        style={{ width: `${cat.percentage}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between items-center text-[8px] font-bold text-slate-400 uppercase tracking-widest">
+                      <span>{cat.transactionCount} Txns</span>
+                      <span>{cat.percentage}% of Total</span>
+                    </div>
+                  </div>
+                )
+              })}
+
+              {(!analytics?.categoryBreakdown || analytics.categoryBreakdown.length === 0) && (
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center py-6">No insights available</p>
+              )}
             </div>
           </div>
         </div>
@@ -755,16 +729,16 @@ export default function Expenses() {
                 onClick={e => e.stopPropagation()}
               >
                 {/* Drawer Header */}
-                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div className="px-6 py-5 bg-[#0b1220] text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <Wallet size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         {editingExpense ? 'Update Expense' : 'Add Expense'}
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                         {editingExpense ? 'Modify operational outflow details' : 'Register new operational outflow'}
                       </p>
                     </div>
@@ -772,7 +746,7 @@ export default function Expenses() {
                   <button
                     onClick={() => setShowModal(false)}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -838,7 +812,7 @@ export default function Expenses() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="relative group">
-                          <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
+                          <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
                             Amount (₹) *
                           </label>
                           <div className="relative flex items-center">
@@ -850,13 +824,13 @@ export default function Expenses() {
                               value={formData.amount}
                               onChange={handleInputChange}
                               placeholder="0.00"
-                              className="w-full bg-slate-50/80 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-tight text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-full bg-slate-50/80 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-tight text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
                           </div>
                         </div>
 
                         <div className="relative group">
-                          <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
+                          <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
                             Expense Date *
                           </label>
                           <input
@@ -865,7 +839,7 @@ export default function Expenses() {
                             name="expenseDate"
                             value={formData.expenseDate}
                             onChange={handleInputChange}
-                            className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                            className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all"
                           />
                         </div>
                       </div>
@@ -888,7 +862,7 @@ export default function Expenses() {
                         </div>
 
                         <div className="relative group">
-                          <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
+                          <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
                             Vendor / Receiver
                           </label>
                           <input
@@ -897,13 +871,13 @@ export default function Expenses() {
                             value={formData.vendorName}
                             onChange={handleInputChange}
                             placeholder="e.g. BESCOM, Local Supermarket"
-                            className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                            className="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all"
                           />
                         </div>
                       </div>
 
                       <div className="relative group">
-                        <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
+                        <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
                           Internal Notes & Remarks
                         </label>
                         <textarea
@@ -912,7 +886,7 @@ export default function Expenses() {
                           onChange={handleInputChange}
                           rows={2}
                           placeholder="Transaction reference, bill number or remarks..."
-                          className="w-full bg-slate-50/80 border border-slate-200 rounded-xl p-3 pt-3.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all resize-none"
+                          className="w-full bg-slate-50/80 border border-slate-200 rounded-xl p-3 pt-3.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all resize-none"
                         />
                       </div>
 
@@ -923,7 +897,7 @@ export default function Expenses() {
                           name="isRecurring"
                           checked={formData.isRecurring}
                           onChange={handleInputChange}
-                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/20 cursor-pointer"
+                          className="h-4 w-4 rounded border-slate-300 text-[#1d7af2] focus:ring-[#1d7af2]/20 cursor-pointer"
                         />
                         <label htmlFor="isRecurring" className="text-[10px] font-black uppercase tracking-widest text-slate-600 cursor-pointer">
                           Mark as Recurring Monthly Expense
@@ -944,7 +918,7 @@ export default function Expenses() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                     >
                       {submitting ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

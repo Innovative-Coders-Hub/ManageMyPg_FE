@@ -248,7 +248,7 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-12 w-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
             <Activity className="h-6 w-6 text-indigo-600 animate-spin" />
@@ -263,7 +263,7 @@ export default function AdminDashboard() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-6">
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb] p-6">
         <div className="max-w-md w-full bg-white rounded-3xl p-8 text-center shadow-xl border border-slate-200/80">
           <div className="h-16 w-16 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 mx-auto mb-5 border border-rose-100">
             <Activity size={32} />
@@ -286,7 +286,7 @@ export default function AdminDashboard() {
   ======================= */
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-14">
+    <div className="min-h-screen bg-[#f4f7fb] pb-14">
       <SEO
         title="System Overview"
         description="Comprehensive dashboard for ManageMyPg administrators to monitor system performance, user registrations, and regional distribution."

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import SEO from '../components/SEO'
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
-import { getAllPgs } from '../api/ownerAuth'
+import { getApprovedPgs as getAllPgs } from '../api/ownerAuth'
 import * as promoApi from '../api/promotions'
 import { getFullImageUrl } from '../api/api'
 import {
@@ -393,7 +393,7 @@ export default function Offers() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <div className="min-h-screen bg-[#f4f7fb] pb-20">
       <SEO
         title="Promotions & Offers Engine"
         description="Create, publish & auto-expire PG rental offers, banner posters, and festival discounts for tenants."
@@ -401,15 +401,15 @@ export default function Offers() {
       />
 
       {/* STICKY TOP HEADER */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Tag size={14} />
                 <span>Yield & Occupancy Marketing</span>
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                 Promotions & Offers
               </h1>
             </div>
@@ -431,7 +431,7 @@ export default function Offers() {
 
               <button
                 onClick={() => { setEditingPromo(null); setDrawerOpen(true) }}
-                className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-md shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95 cursor-pointer ml-auto sm:ml-2"
+                className="flex items-center gap-2 px-5 py-2.5 bg-[#1d7af2] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-[0_4px_14px_rgba(29,122,242,0.25)] hover:bg-[#1565d8] transition-all active:scale-95 cursor-pointer ml-auto sm:ml-2"
               >
                 <Plus size={16} /> Create Promotion
               </button>
@@ -989,7 +989,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
           {/* Drawer Header */}
           <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white shrink-0">
             <div>
-              <div className="flex items-center gap-2 text-indigo-400 text-[10px] font-black uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-blue-300 text-[10px] font-black uppercase tracking-widest">
                 <Sparkles size={14} />
                 <span>Marketing & Promotions Engine</span>
               </div>
@@ -1011,7 +1011,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
             {/* 1. Campaign Title & Subtitle */}
             <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <Tag size={14} className="text-indigo-600" />
+                <Tag size={14} className="text-[#1d7af2]" />
                 1. Campaign Headlines & Promo Code
               </h3>
 
@@ -1025,7 +1025,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="e.g. Diwali Festival Rent Discount 2026"
-                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all"
                 />
               </div>
 
@@ -1039,7 +1039,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                     value={subtitle}
                     onChange={e => setSubtitle(e.target.value)}
                     placeholder="e.g. Flat ₹1,500 OFF on your room rent"
-                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 transition-all"
+                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all"
                   />
                 </div>
 
@@ -1052,7 +1052,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                     value={promoCode}
                     onChange={e => setPromoCode(e.target.value.toUpperCase())}
                     placeholder="e.g. DIWALI2026"
-                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-black text-slate-900 uppercase tracking-wider focus:outline-none focus:border-indigo-500 transition-all"
+                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-black text-slate-900 uppercase tracking-wider focus:outline-none focus:border-[#1d7af2] transition-all"
                   />
                 </div>
               </div>
@@ -1061,7 +1061,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
             {/* 2. Category & Target PG */}
             <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <Layers size={14} className="text-indigo-600" />
+                <Layers size={14} className="text-[#1d7af2]" />
                 2. Promotion Type & Target Property
               </h3>
 
@@ -1110,8 +1110,8 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                         onClick={() => setType(t.key)}
                         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-black'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                            ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-2xs font-black'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-[#cce1fb]'
                         }`}
                       >
                         <TypeIcon size={12} />
@@ -1126,7 +1126,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
             {/* 3. Discount Amount / Concession */}
             <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <Percent size={14} className="text-indigo-600" />
+                <Percent size={14} className="text-[#1d7af2]" />
                 3. Discount Concession (Optional)
               </h3>
 
@@ -1156,7 +1156,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                       value={discountValue}
                       onChange={e => setDiscountValue(e.target.value)}
                       placeholder={discountType === 'PERCENT' ? 'e.g. 15' : 'e.g. 1000'}
-                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 transition-all"
+                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all"
                     />
                   </div>
                 )}
@@ -1167,7 +1167,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
             <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <ImageIcon size={14} className="text-indigo-600" />
+                  <ImageIcon size={14} className="text-[#1d7af2]" />
                   4. Custom Banner Graphic Poster
                 </span>
                 <span className="text-[9.5px] font-black text-slate-400 bg-slate-200/60 px-2 py-0.5 rounded-md uppercase tracking-wider">
@@ -1181,12 +1181,12 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
                     Upload Custom Banner Image
                   </label>
-                  <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-indigo-200 hover:border-indigo-500 rounded-2xl bg-white hover:bg-indigo-50/40 transition-all cursor-pointer group text-center">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                  <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-[#cce1fb] hover:border-[#1d7af2] rounded-2xl bg-white hover:bg-[#eaf3ff]/40 transition-all cursor-pointer group text-center">
+                    <div className="h-10 w-10 rounded-xl bg-[#eaf3ff] text-[#1d7af2] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                       <ImageIcon size={20} />
                     </div>
                     <p className="text-xs font-black text-slate-800">
-                      Click to upload custom image <span className="text-indigo-600 font-bold">or drag & drop</span>
+                      Click to upload custom image <span className="text-[#1d7af2] font-bold">or drag & drop</span>
                     </p>
                     <p className="text-[9.5px] font-bold text-slate-400 mt-0.5">
                       PNG, JPG, WebP, GIF (Max size 5MB)
@@ -1234,7 +1234,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                         key={idx}
                         type="button"
                         onClick={() => setBannerUrl(preset.url)}
-                        className="px-2.5 py-1 bg-white border border-slate-200 hover:border-indigo-400 rounded-lg text-[9.5px] font-bold text-slate-700 hover:text-indigo-600 transition-all cursor-pointer"
+                        className="px-2.5 py-1 bg-white border border-slate-200 hover:border-[#1d7af2] rounded-lg text-[9.5px] font-bold text-slate-700 hover:text-[#1d7af2] transition-all cursor-pointer"
                       >
                         + {preset.label}
                       </button>
@@ -1244,7 +1244,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
 
                 {/* Banner Live Preview & Remove Option */}
                 {bannerUrl && (
-                  <div className="mt-3 relative h-40 w-full bg-slate-900 rounded-2xl overflow-hidden border border-indigo-200 shadow-md group">
+                  <div className="mt-3 relative h-40 w-full bg-slate-900 rounded-2xl overflow-hidden border border-[#cce1fb] shadow-md group">
                     <img src={getFullImageUrl(bannerUrl)} alt="Banner Preview" className="h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
                     
@@ -1267,7 +1267,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
             {/* 5. Auto Expiration Controls */}
             <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <Clock size={14} className="text-indigo-600" />
+                <Clock size={14} className="text-[#1d7af2]" />
                 5. Auto Expiration Lifecycle
               </h3>
 
@@ -1297,7 +1297,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                       value={durationDays}
                       onChange={e => setDurationDays(e.target.value)}
                       placeholder="e.g. 14"
-                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 transition-all"
+                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all"
                     />
                   </div>
                 ) : (
@@ -1309,7 +1309,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                       type="date"
                       value={expireAtDate}
                       onChange={e => setExpireAtDate(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 transition-all"
+                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all"
                     />
                   </div>
                 )}
@@ -1335,7 +1335,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
             {/* 6. Description & Terms */}
             <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <FileText size={14} className="text-indigo-600" />
+                <FileText size={14} className="text-[#1d7af2]" />
                 6. Details & Terms
               </h3>
 
@@ -1348,7 +1348,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   placeholder="Describe the offer details for your tenants..."
-                  className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500 transition-all resize-none"
+                  className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all resize-none"
                 />
               </div>
 
@@ -1361,7 +1361,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                   value={terms}
                   onChange={e => setTerms(e.target.value)}
                   placeholder="e.g. Valid for minimum 3-month stay agreement."
-                  className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500 transition-all resize-none"
+                  className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1d7af2] transition-all resize-none"
                 />
               </div>
             </div>
@@ -1379,7 +1379,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                     value="ACTIVE"
                     checked={status === 'ACTIVE'}
                     onChange={() => setStatus('ACTIVE')}
-                    className="text-indigo-600 focus:ring-indigo-500"
+                    className="text-[#1d7af2] focus:ring-[#1d7af2]"
                   />
                   <span>Publish Live to Tenants</span>
                 </label>
@@ -1391,7 +1391,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
                     value="DRAFT"
                     checked={status === 'DRAFT'}
                     onChange={() => setStatus('DRAFT')}
-                    className="text-indigo-600 focus:ring-indigo-500"
+                    className="text-[#1d7af2] focus:ring-[#1d7af2]"
                   />
                   <span>Save as Draft</span>
                 </label>
@@ -1409,7 +1409,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
               </button>
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black uppercase tracking-widest shadow-md shadow-indigo-100 hover:bg-indigo-700 transition-all cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-[#1d7af2] text-white text-xs font-black uppercase tracking-widest shadow-md shadow-blue-100 hover:bg-[#1665d8] transition-all cursor-pointer"
               >
                 {initialData ? 'Save Changes' : 'Publish Promotion'}
               </button>

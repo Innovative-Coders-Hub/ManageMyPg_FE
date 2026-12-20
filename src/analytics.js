@@ -134,10 +134,14 @@ function loadAnalyticsTag() {
 }
 
 export function enableAnalytics() {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+  if (typeof window === 'undefined') {
     return Promise.reject(new Error('Google Analytics consent initialization is unavailable.'))
   }
 
+  window.dataLayer = window.dataLayer || []
+  window.gtag = window.gtag || function () {
+    window.dataLayer.push(arguments)
+  }
   consentGranted = true
   window[`ga-disable-${GA_MEASUREMENT_ID}`] = false
   window.gtag('consent', 'update', GRANTED_CONSENT)

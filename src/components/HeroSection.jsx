@@ -1,7 +1,7 @@
 import { motion } from "framer-motion"
 import { Link } from "react-router-dom"
 import { ArrowRight, CheckCircle2, Zap, Shield, BarChart3 } from "lucide-react"
-import PgHero from "../assets/pg-hero.jpg"
+import PgHero from "../assets/pg-hero-living.jpg"
 
 export default function HeroSection() {
   return (
@@ -37,11 +37,10 @@ export default function HeroSection() {
             transition={{ duration: 0.7, ease: "easeOut" }}
             className="text-4xl sm:text-5xl lg:text-[4.25rem] font-black leading-[1.04] tracking-[-0.04em] text-white"
           >
-            Automate your PG{" "}
+            Manage Your PG Business{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300">
-              Operations
+              in One Place
             </span>
-            <br className="hidden sm:block" /> with zero friction.
           </motion.h1>
 
           <motion.p
@@ -50,7 +49,7 @@ export default function HeroSection() {
             transition={{ delay: 0.25, duration: 0.7 }}
             className="mt-6 text-slate-200/90 text-base sm:text-lg leading-relaxed max-w-xl font-medium"
           >
-            The all-in-one operating system for PG owners. Track beds, automate rent collection, and manage tenants without the spreadsheet headache.
+            From tenant admission to vacating and final settlement, manage tenant records, bed availability, rent payments, advances, refunds, and outstanding dues in one place.
           </motion.p>
 
           <motion.div
@@ -84,15 +83,15 @@ export default function HeroSection() {
             <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
               <Shield size={17} className="text-emerald-400 shrink-0" />
               <span className="min-w-0">
-                <strong className="block text-white text-xs sm:text-base tracking-tight">AES-256</strong>
-                Secure data
+                <strong className="block text-white text-xs sm:text-base tracking-tight">Tenants</strong>
+                Lifecycle records
               </span>
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
               <CheckCircle2 size={17} className="text-emerald-400 shrink-0" />
               <span className="min-w-0">
-                <strong className="block text-white text-xs sm:text-base tracking-tight">99.9%</strong>
-                Uptime
+                <strong className="block text-white text-xs sm:text-base tracking-tight">Beds</strong>
+                Availability
               </span>
             </div>
             <div className="flex items-center gap-2.5">
@@ -117,10 +116,10 @@ export default function HeroSection() {
           </div>
           <div>
             <p className="text-[9px] font-black uppercase tracking-widest text-indigo-200">
-              Live PG Sync • 94% Occupied
+              PG operations at a glance
             </p>
             <p className="text-xs font-black text-white">
-              ₹8,500 rent received just now
+              Keep rent, occupancy, and tenant updates organized
             </p>
           </div>
         </motion.div>

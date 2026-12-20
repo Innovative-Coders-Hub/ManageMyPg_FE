@@ -9,29 +9,27 @@ import {
   LockKeyhole,
   CheckCircle2,
   Sparkles,
-  ShieldCheck,
   ArrowUpRight,
 } from "lucide-react"
 import PgRoom from "../assets/pg-room.jpg"
-import AnimatedCounter from "./AnimatedCounter"
 
 const features = [
   {
     id: "beds",
     title: "Complete Bed Visibility",
-    desc: "Instantly see which beds are filled, vacant, or becoming available soon — no manual tracking needed.",
-    stat: "56 / 60 Beds Tracked Live",
-    tag: "Live Grid",
+    desc: "See which beds are occupied, available, reserved, or planned to become available.",
+    stat: "Occupied, available & reserved",
+    tag: "Bed management",
     icon: <Bed className="w-5 h-5" />,
     accent: "from-sky-400 to-indigo-400",
     badgeBg: "bg-sky-500/15 text-sky-300 border-sky-400/30",
   },
   {
     id: "vacancy",
-    title: "Vacancy Forecasting",
-    desc: "Know upcoming move-outs in advance so you can plan admissions without revenue gaps.",
-    stat: "30-Day Advance Alerts",
-    tag: "Zero Gaps",
+    title: "Upcoming Vacancies",
+    desc: "Track planned move-out dates and review upcoming bed availability.",
+    stat: "Plan for upcoming move-outs",
+    tag: "Vacancies",
     icon: <CalendarDays className="w-5 h-5" />,
     accent: "from-purple-400 to-pink-400",
     badgeBg: "bg-purple-500/15 text-purple-300 border-purple-400/30",
@@ -39,9 +37,9 @@ const features = [
   {
     id: "tenants",
     title: "Centralized Tenant Data",
-    desc: "Store profiles, KYC documents, stay history, and notes securely and access them from any device.",
-    stat: "100% Digital KYC",
-    tag: "Cloud Vault",
+    desc: "Keep profiles, stay history, documents, and notes together for each tenant.",
+    stat: "Profiles, documents & stay history",
+    tag: "Tenant records",
     icon: <Users2 className="w-5 h-5" />,
     accent: "from-emerald-400 to-teal-400",
     badgeBg: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
@@ -49,29 +47,29 @@ const features = [
   {
     id: "rent",
     title: "Rent & Dues Automation",
-    desc: "Track collections, advances, refunds, and pending dues with complete transparency and automated logs.",
-    stat: "94% On-Time Collection",
-    tag: "Auto-Ledger",
+    desc: "Record payments, advances, refunds, and outstanding dues for each tenant.",
+    stat: "Payments, advances, refunds & dues",
+    tag: "Rent tracking",
     icon: <Banknote className="w-5 h-5" />,
     accent: "from-amber-400 to-orange-400",
     badgeBg: "bg-amber-500/15 text-amber-300 border-amber-400/30",
   },
   {
     id: "analytics",
-    title: "Real-time Intelligence",
-    desc: "See total occupancy, revenue trends, and operational health at a glance — always up to date.",
-    stat: "+18% Revenue Clarity",
-    tag: "Live Metrics",
+    title: "PG Reports",
+    desc: "Review occupancy, collections, and outstanding balances in operational reports.",
+    stat: "Occupancy, collections & reports",
+    tag: "PG reports",
     icon: <LineChart className="w-5 h-5" />,
     accent: "from-rose-400 to-indigo-400",
     badgeBg: "bg-rose-500/15 text-rose-300 border-rose-400/30",
   },
   {
-    id: "security",
-    title: "Enterprise-Grade Security",
-    desc: "Your data stays protected with bank-level encryption, role-based access, and modern authentication.",
-    stat: "AES-256 + Role Access",
-    tag: "Protected",
+    id: "team-access",
+    title: "Clear Team Access",
+    desc: "Keep owner and team access organized while managing tenant and financial records.",
+    stat: "Owner & team accounts",
+    tag: "Access",
     icon: <LockKeyhole className="w-5 h-5" />,
     accent: "from-indigo-400 to-cyan-400",
     badgeBg: "bg-indigo-500/15 text-indigo-300 border-indigo-400/30",
@@ -250,7 +248,7 @@ export default function OutcomeFeaturesSection() {
                         {activeFeature.tag}
                       </span>
                       <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        {String(activeIdx + 1).padStart(2, "0")} / 06
+                        {String(activeIdx + 1).padStart(2, "0")} / {String(features.length).padStart(2, "0")}
                       </span>
                     </div>
 
@@ -300,10 +298,10 @@ export default function OutcomeFeaturesSection() {
 function FeatureLiveWidget({ id }) {
   if (id === "beds") {
     const beds = [
-      { name: "101 • B1", status: "Occupied", cls: "bg-indigo-500/25 border-indigo-400/40 text-indigo-200" },
-      { name: "101 • B2", status: "Available", cls: "bg-emerald-500/25 border-emerald-400/40 text-emerald-200" },
-      { name: "102 • B1", status: "Reserved", cls: "bg-amber-500/25 border-amber-400/40 text-amber-200" },
-      { name: "102 • B2", status: "Occupied", cls: "bg-indigo-500/25 border-indigo-400/40 text-indigo-200" },
+      { name: "Bed 1", status: "Occupied", cls: "bg-indigo-500/25 border-indigo-400/40 text-indigo-200" },
+      { name: "Bed 2", status: "Available", cls: "bg-emerald-500/25 border-emerald-400/40 text-emerald-200" },
+      { name: "Bed 3", status: "Reserved", cls: "bg-amber-500/25 border-amber-400/40 text-amber-200" },
+      { name: "Bed 4", status: "Occupied", cls: "bg-indigo-500/25 border-indigo-400/40 text-indigo-200" },
     ]
     return (
       <div className="grid grid-cols-2 gap-3">
@@ -325,9 +323,9 @@ function FeatureLiveWidget({ id }) {
 
   if (id === "vacancy") {
     const upcoming = [
-      { room: "Room 204 • Bed B2", days: "Vacating in 5d", pct: 85 },
-      { room: "Room 301 • Bed B1", days: "Vacating in 12d", pct: 55 },
-      { room: "Room 105 • Bed B3", days: "Vacating in 21d", pct: 30 },
+      { room: "Move-out date", days: "Planned" },
+      { room: "Bed availability", days: "Review" },
+      { room: "Next admission", days: "Plan" },
     ]
     return (
       <div className="space-y-3">
@@ -339,10 +337,10 @@ function FeatureLiveWidget({ id }) {
             </div>
             <div className="h-2 rounded-full bg-white/10 overflow-hidden">
               <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${u.pct}%` }}
+                initial={{ opacity: 0.5 }}
+                animate={{ opacity: 1 }}
                 transition={{ duration: 0.7, delay: i * 0.1 }}
-                className="h-full rounded-full bg-gradient-to-r from-purple-400 to-pink-400"
+                className="h-full w-full rounded-full bg-gradient-to-r from-purple-400 to-pink-400"
               />
             </div>
           </div>
@@ -353,8 +351,8 @@ function FeatureLiveWidget({ id }) {
 
   if (id === "tenants") {
     const profiles = [
-      { name: "Arjun Mehta", meta: "Room 101 • KYC Verified" },
-      { name: "Karthik Nair", meta: "Room 203 • Agreement Signed" },
+      { name: "Tenant profile", meta: "Stay details & documents" },
+      { name: "Room assignment", meta: "Current bed & stay history" },
     ]
     return (
       <div className="space-y-2.5">
@@ -371,7 +369,7 @@ function FeatureLiveWidget({ id }) {
               <p className="text-[10px] font-semibold text-slate-300">{p.meta}</p>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-300 text-[9px] font-black uppercase">
-              Verified
+              Record
             </span>
           </motion.div>
         ))}
@@ -381,42 +379,22 @@ function FeatureLiveWidget({ id }) {
 
   if (id === "rent") {
     return (
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">Monthly Collection</p>
-            <p className="text-2xl font-black text-white mt-0.5">
-              <AnimatedCounter to={245000} prefix="₹" />
-            </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {["Payments recorded", "Advances & refunds", "Outstanding dues"].map((item) => (
+          <div key={item} className="rounded-xl border border-white/10 bg-white/[0.06] p-3 text-center text-xs font-bold text-amber-100">
+            {item}
           </div>
-          <span className="text-xs font-black text-emerald-300">
-            <AnimatedCounter to={94} suffix="% Paid" />
-          </span>
-        </div>
-        <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: "94%" }}
-            transition={{ duration: 0.9, ease: "easeOut" }}
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
-          />
-        </div>
+        ))}
       </div>
     )
   }
 
   if (id === "analytics") {
-    const bars = [48, 62, 58, 76, 84, 94]
     return (
-      <div className="flex items-end justify-between gap-2.5 h-24 pt-2">
-        {bars.map((val, i) => (
-          <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-            <motion.div
-              initial={{ height: 0 }}
-              animate={{ height: `${val}%` }}
-              transition={{ duration: 0.6, delay: i * 0.08, type: "spring" }}
-              className="w-full rounded-t-lg bg-gradient-to-t from-indigo-500 to-rose-400"
-            />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {["Occupancy", "Collections", "Outstanding rent"].map((item) => (
+          <div key={item} className="rounded-xl border border-white/10 bg-white/[0.06] p-3 text-center text-xs font-bold text-rose-100">
+            {item}
           </div>
         ))}
       </div>
@@ -427,11 +405,11 @@ function FeatureLiveWidget({ id }) {
     <div className="flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <div className="h-11 w-11 rounded-xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center text-indigo-200">
-          <ShieldCheck size={22} />
+          <Users2 size={22} />
         </div>
         <div>
-          <p className="text-xs font-black text-white">AES-256 Encrypted</p>
-          <p className="text-[11px] text-slate-300">Owner • Manager • Supervisor RBAC</p>
+          <p className="text-xs font-black text-white">Team access</p>
+          <p className="text-[11px] text-slate-300">Manage access for your PG team</p>
         </div>
       </div>
       <span className="px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-300 text-[9px] font-black uppercase">

@@ -44,8 +44,8 @@ const IMAGE_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managem
 
 export default function TenantDetails() {
   const { tenantId: routeTenantId } = useParams()
-  const { activeTenantId, activePgId } = useAppScope()
-  const tenantId = activeTenantId || routeTenantId
+  const { activeTenantId, activePgId, setActiveBedId } = useAppScope()
+  const tenantId = routeTenantId || activeTenantId
   const navigate = useNavigate()
   const [tenant, setTenant] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -215,7 +215,7 @@ export default function TenantDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="animate-spin text-indigo-600" size={40} />
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Retrieving Resident Profile...</p>
@@ -226,7 +226,7 @@ export default function TenantDetails() {
 
   if (error || !tenant) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] p-8 flex items-center justify-center">
+      <div className="min-h-screen bg-[#f4f7fb] p-8 flex items-center justify-center">
         <div className="bg-white p-12 rounded-3xl border border-slate-200/80 shadow-xl text-center max-w-md">
           <div className="h-20 w-20 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-500 mx-auto mb-6">
             <AlertCircle size={40} />
@@ -249,30 +249,30 @@ export default function TenantDetails() {
     : null
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24">
+    <div className="min-h-screen bg-[#f4f7fb] pb-24">
       <SEO
         title={tenant ? `${tenant.name} - Resident Profile` : 'Resident Profile'}
         description={tenant ? `Detailed profile for ${tenant.name} at ${tenant.pgName}. View rent ledger, personal details, and verification documents.` : 'View resident profile and rent ledger.'}
         canonical={`/tenant-details/${tenantId}`}
       />
 
-      {/* STICKY HEADER BAR WITH RESIDENT IDENTIFIER & QUICK STATS */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      {/* HEADER BAR WITH RESIDENT IDENTIFIER */}
+      <div className="mmp-page-header py-4 sm:py-5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             
             {/* LEFT PROFILE HIGHLIGHT */}
-            <div className="flex items-center gap-4 md:gap-5">
+            <div className="flex items-center gap-3.5 md:gap-4 min-w-0">
               <button
                 onClick={() => navigate(-1)}
-                className="h-10 w-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:border-indigo-200 hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+                className="h-9 w-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-white hover:bg-white/20 transition-all shrink-0 cursor-pointer active:scale-95"
                 title="Back to Directory"
               >
-                <ArrowLeft size={18} />
+                <ArrowLeft size={16} />
               </button>
 
               <div className="relative group shrink-0">
-                <div className="relative h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-white border-2 border-slate-100 shadow-md overflow-hidden flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+                <div className="relative h-14 w-14 md:h-16 md:w-16 rounded-2xl bg-white border-2 border-white/20 shadow-md overflow-hidden flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
                      onClick={() => profileImageUrl && !imgError && setPreviewImage({ url: profileImageUrl, title: tenant.name })}
                 >
                   {profileImageUrl && !imgError ? (
@@ -283,68 +283,58 @@ export default function TenantDetails() {
                       onError={() => setImgError(true)}
                     />
                   ) : (
-                    <div className="h-full w-full bg-indigo-600 flex items-center justify-center text-white font-black text-xl">
+                    <div className="h-full w-full bg-[#1d7af2] flex items-center justify-center text-white font-black text-lg">
                       {tenant.name ? tenant.name.charAt(0).toUpperCase() : '?'}
                     </div>
                   )}
                 </div>
                 {tenant.approved && (
-                  <div className="absolute -bottom-1 -right-1 h-6 w-6 bg-emerald-500 rounded-lg border-2 border-white flex items-center justify-center text-white shadow-xs">
-                    <CheckCircle2 size={12} />
+                  <div className="absolute -bottom-1 -right-1 h-5 w-5 bg-emerald-500 rounded-lg border-2 border-[#0f172a] flex items-center justify-center text-white shadow-xs">
+                    <CheckCircle2 size={11} />
                   </div>
                 )}
               </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight uppercase truncate leading-tight">
+                  <h1 className="text-lg md:text-xl font-black text-white tracking-tight uppercase truncate leading-tight">
                     {tenant.name}
                   </h1>
                   <div className="flex items-center gap-1.5">
-                    <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
+                    <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${
                       tenant.vacated
-                        ? 'bg-rose-50 text-rose-600 border-rose-100'
-                        : 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                        ? 'bg-rose-500/20 text-rose-200 border-rose-400/30'
+                        : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
                     }`}>
                       {tenant.vacated ? 'Vacated' : 'Active Resident'}
                     </span>
                     {tenant.approved && (
-                      <span className="bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest">
+                      <span className="bg-[#1d7af2]/25 text-blue-200 border border-blue-400/30 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider">
                         Verified
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
-                    {tenant.pgName} • {tenant.roomName || 'Room N/A'} • {tenant.bedDetail || 'Bed N/A'}
-                  </p>
-                  <div className="flex items-center gap-1.5 text-slate-500">
-                    <Clock size={11} className="text-indigo-600" />
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                      Joined {dayjs(tenant.dateOfJoining).format('DD MMM YYYY')}
-                    </span>
-                  </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                  <span className="truncate">
+                    {[tenant.pgName, tenant.roomName, tenant.bedDetail].filter(Boolean).join(' • ') || 'Allocation Pending'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-slate-300 shrink-0">
+                    <Clock size={11} className="text-blue-400" />
+                    Joined {dayjs(tenant.dateOfJoining).format('DD MMM YYYY')}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* QUICK EXECUTIVE STATS */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 xl:max-w-2xl">
-              <HeaderStat label="Monthly Rent" value={`₹${(tenant.monthlyRent || 0).toLocaleString()}`} icon={<CreditCard />} color="indigo" />
-              <HeaderStat label="Security Deposit" value={`₹${(tenant.advance || 0).toLocaleString()}`} icon={<ShieldCheck />} color="emerald" />
-              <HeaderStat label="Outstanding Dues" value={`₹${(tenant.pending || 0).toLocaleString()}`} icon={<AlertCircle />} color={tenant.pending > 0 ? 'rose' : 'slate'} />
-              <HeaderStat label="Sharing Model" value={`${tenant.sharing || 1} Sharing`} icon={<Users />} color="purple" />
-            </div>
-
             {/* HEADER ACTIONS */}
             {!tenant.approved && (
-              <div className="flex items-center gap-3 self-end xl:self-center shrink-0">
+              <div className="flex items-center gap-3 self-start sm:self-center shrink-0">
                 <button
                   onClick={handleApprove}
                   disabled={approving}
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {approving ? <Loader2 size={14} className="animate-spin" /> : <ThumbsUp size={14} strokeWidth={2.5} />}
                   Approve Resident
@@ -356,7 +346,15 @@ export default function TenantDetails() {
       </div>
 
       {/* MAIN CONTENT GRID */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-6">
+        {/* QUICK EXECUTIVE STATS */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <HeaderStat label="Monthly Rent" value={`₹${(tenant.monthlyRent || 0).toLocaleString()}`} icon={<CreditCard />} color="indigo" />
+          <HeaderStat label="Security Deposit" value={`₹${(tenant.advance || 0).toLocaleString()}`} icon={<ShieldCheck />} color="emerald" />
+          <HeaderStat label="Outstanding Dues" value={`₹${(tenant.pending || 0).toLocaleString()}`} icon={<AlertCircle />} color={tenant.pending > 0 ? 'rose' : 'slate'} />
+          <HeaderStat label="Sharing Model" value={`${tenant.sharing || 1} Sharing`} icon={<Users />} color="purple" />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
           {/* LEFT COLUMN: CORE RESIDENT INFO & LEDGER (8 COLS) */}
@@ -458,20 +456,36 @@ export default function TenantDetails() {
                   <thead>
                     <tr className="bg-slate-900 text-white">
                       <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Billing Month</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Due Date</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Total Due</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Due / Settlement Date</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Total Due / Settlement</th>
                       <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Paid Amount</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Payment Date</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Paid On</th>
                       <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Status</th>
                       <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {tenant.rentResponse && tenant.rentResponse.length > 0 ? (
-                      tenant.rentResponse.map((rent, idx) => (
+                      tenant.rentResponse.map((rent, idx) => {
+                        const isSettlement = typeof rent.remarks === 'string' && rent.remarks.startsWith('Final Settlement:')
+                        const dueDate = rent.dueDate || (rent.rentMonth ? `${rent.rentMonth}-01` : null)
+                        const isBeforeDueDate = dueDate && dayjs(dueDate).isValid() && dayjs(dueDate).isAfter(dayjs(), 'day')
+                        const paidAmount = Number(rent.paidAmount || 0)
+                        const refundAmount = Number(rent.refundAmount || 0)
+                        const statusLabel = isSettlement
+                          ? paidAmount > 0
+                            ? 'PAID'
+                            : refundAmount > 0
+                              ? 'REFUNDED'
+                              : 'SETTLED'
+                          : rent.status
+                        const isClosed = isSettlement || rent.status === 'PAID'
+                        return (
                         <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
                           <td className="px-5 py-4">
-                            <span className="text-[11px] font-black text-slate-900 uppercase tracking-wider block">{rent.rentMonth}</span>
+                            <span className="text-[11px] font-black text-slate-900 uppercase tracking-wider block">
+                              {rent.rentMonth || (isSettlement ? 'Final Settlement' : 'Rental Payment')}
+                            </span>
                             {rent.modeOfPayment && (
                               <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{rent.modeOfPayment}</span>
                             )}
@@ -498,19 +512,25 @@ export default function TenantDetails() {
                           </td>
                           <td className="px-5 py-4">
                             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                              {rent.paidDate ? dayjs(rent.paidDate).format('DD MMM YYYY') : 'PENDING'}
+                              {rent.paidDate
+                                ? dayjs(rent.paidDate).format('DD MMM YYYY')
+                                : isSettlement || rent.status === 'PAID'
+                                  ? '—'
+                                  : 'PENDING'}
                             </span>
                           </td>
                           <td className="px-5 py-4">
                             <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
-                              rent.status === 'PAID' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100'
+                              isClosed ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : rent.status === 'PARTIALLY_PAID' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-600 border-rose-100'
                             }`}>
-                              {rent.status}
+                              {statusLabel}
                             </span>
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex flex-col items-end gap-1.5">
-                              {rent.status === 'PAID' && Number(rent.pending || 0) <= 0 ? (
+                              {isSettlement ? (
+                                <span className="px-3 py-1 text-[9px] font-black uppercase tracking-widest text-slate-400">—</span>
+                              ) : rent.status === 'PAID' && Number(rent.pending || 0) <= 0 ? (
                                 Array.isArray(rent.receipts) && rent.receipts.length > 0 ? (
                                   rent.receipts.map((r) => (
                                     <button
@@ -531,9 +551,16 @@ export default function TenantDetails() {
                                     title="Download Historical Record (Pre-Verification)"
                                   >
                                     <Download size={12} />
-                                    <span>Historical Slip</span>
+                                    <span>Download Receipt</span>
                                   </button>
                                 )
+                              ) : isBeforeDueDate ? (
+                                <span
+                                  title="Rent payment can be recorded on or after the due date"
+                                  className="px-3 py-1 text-[9px] font-black uppercase tracking-widest text-slate-400"
+                                >
+                                  Available on {dayjs(dueDate).format('DD MMM YYYY')}
+                                </span>
                               ) : (
                                 <button
                                   onClick={() => setSelectedRent(rent)}
@@ -545,7 +572,8 @@ export default function TenantDetails() {
                             </div>
                           </td>
                         </tr>
-                      ))
+                        )
+                      })
                     ) : (
                       <tr>
                         <td colSpan="7" className="px-6 py-8 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">No rent transaction records found</td>
@@ -573,7 +601,7 @@ export default function TenantDetails() {
 
                 <div className="space-y-4 mb-6">
                   <div>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Assigned Pg</p>
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Assigned PG</p>
                     <p className="text-base font-black tracking-tight">{tenant.pgName}</p>
                   </div>
                   <div>
@@ -591,7 +619,7 @@ export default function TenantDetails() {
                         <p className="text-xs font-bold">{tenant.dateOfVacate ? dayjs(tenant.dateOfVacate).format('DD MMM YYYY') : 'N/A'}</p>
                       </div>
                       <div>
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Vacateing</p>
+                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Expected Checkout</p>
                         <p className="text-xs font-bold">{(tenant.dateOfVacate || tenant.expectedCheckoutDate) ? dayjs(tenant.dateOfVacate || tenant.expectedCheckoutDate).format('DD MMM YYYY') : 'N/A'}</p>
                       </div>
                     </div>
@@ -601,6 +629,7 @@ export default function TenantDetails() {
                 {tenant.bedId && (
                   <Link
                     to={`/beds/${tenant.bedId}`}
+                    onClick={() => setActiveBedId(tenant.bedId)}
                     className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-white text-slate-900 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-50 transition-all shadow-md active:scale-95"
                   >
                      View Assigned Bed Details <ExternalLink size={14} />
@@ -743,19 +772,19 @@ function HeaderStat({ label, value, icon, color }) {
     indigo: 'text-indigo-600 bg-indigo-50 border-indigo-100',
     emerald: 'text-emerald-600 bg-emerald-50 border-emerald-100',
     rose: 'text-rose-600 bg-rose-50 border-rose-100',
-    slate: 'text-slate-600 bg-slate-50 border-slate-100',
+    slate: 'text-slate-600 bg-slate-100 border-slate-200',
     purple: 'text-purple-600 bg-purple-50 border-purple-100',
     amber: 'text-amber-600 bg-amber-50 border-amber-100'
   }
 
   return (
-    <div className="flex items-center gap-3 px-3.5 py-2.5 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white transition-all shadow-xs">
-      <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 border ${colors[color] || colors.indigo}`}>
-        {React.cloneElement(icon, { size: 16, strokeWidth: 2.2 })}
+    <div className="flex items-center gap-3.5 px-4 py-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all min-w-0">
+      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${colors[color] || colors.indigo}`}>
+        {React.cloneElement(icon, { size: 18, strokeWidth: 2.2 })}
       </div>
-      <div className="min-w-0">
-        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-        <p className="text-xs font-black text-slate-900 truncate leading-none">{value}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider leading-none mb-1.5 truncate">{label}</p>
+        <p className="text-sm sm:text-base font-black text-slate-900 truncate leading-none">{value}</p>
       </div>
     </div>
   )

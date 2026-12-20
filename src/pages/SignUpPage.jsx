@@ -323,10 +323,10 @@ export default function SignUpPage() {
               <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">
                 <div className="flex items-center gap-2 text-indigo-300 text-[10px] font-black uppercase tracking-widest mb-1">
                   <Rocket size={13} />
-                  PG Owners
+                  PG Lifecycle
                 </div>
                 <p className="text-lg font-black text-white">
-                  <AnimatedCounter to={500} suffix="+ Active" />
+                  Admission to settlement
                 </p>
               </div>
               <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">

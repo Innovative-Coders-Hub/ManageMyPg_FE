@@ -29,7 +29,7 @@ import {
   Building,
   CheckCircle2
 } from "lucide-react"
-import { getAllPgs, getOwnerDashboard } from "../api/ownerAuth"
+import { getApprovedPgs as getAllPgs, getOwnerDashboard } from "../api/ownerAuth"
 
 /* =====================================================
    SUB-COMPONENTS
@@ -37,18 +37,18 @@ import { getAllPgs, getOwnerDashboard } from "../api/ownerAuth"
 
 function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', subtitle }) {
   return (
-    <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2.5 sm:gap-4 hover:shadow-md transition-all cursor-default flex-1 min-w-0 group">
-      <div className="min-w-0">
-        <div className="text-[8px] sm:text-[9.5px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
-        <div className="text-base sm:text-2xl font-black text-slate-900 leading-tight truncate">{value}</div>
+    <div className="bg-white p-3 sm:p-3.5 lg:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2 sm:gap-3 hover:shadow-md transition-all cursor-default flex-1 min-w-0 group">
+      <div className="min-w-0 flex-1">
+        <div className="text-[8px] sm:text-[8.5px] lg:text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
+        <div className="text-base sm:text-lg lg:text-xl xl:text-2xl font-black text-slate-900 leading-tight truncate">{value}</div>
         {subtitle && (
-          <div className="text-[8px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1 truncate">
+          <div className="text-[8px] sm:text-[8.5px] font-black text-slate-500 uppercase tracking-widest mt-0.5 truncate">
             {subtitle}
           </div>
         )}
       </div>
-      <div className={`h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-300`}>
-        <Icon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+      <div className={`h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-300`}>
+        <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
       </div>
     </div>
   )
@@ -342,7 +342,7 @@ export default function Reports() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
         <Loader2 className="animate-spin text-indigo-600" size={36} />
         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Compiling Business Analytics...</span>
       </div>
@@ -350,7 +350,7 @@ export default function Reports() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <div className="min-h-screen bg-[#f4f7fb] pb-20">
       <SEO
         title="Business Intelligence & Reports - Manage My PG"
         description="Comprehensive analytics and financial reports for your PG property portfolio. Real-time occupancy, revenue, and receivables."
@@ -358,15 +358,15 @@ export default function Reports() {
       />
 
       {/* HEADER SECTION */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-xs backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <BarChart3 size={14} />
                 <span>Business Intelligence</span>
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                 Portfolio Analytics & Reports
               </h1>
             </div>

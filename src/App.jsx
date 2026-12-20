@@ -8,6 +8,7 @@ import AnalyticsConsent from './components/AnalyticsConsent'
 import useRouteLoader from './hooks/useRouteLoader'
 import { Toaster } from 'react-hot-toast'
 import LogoImg from './assets/managemypg.png'
+import { clearLocalStoragePreservingAnalyticsConsent } from './storage'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const SignInPage = lazy(() => import('./pages/SignInPage'))
@@ -93,15 +94,15 @@ function Header() {
 
 function ComplaintsRouteFallback() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 Service Resolution Desk
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Complaints Desk
               </h1>
             </div>
@@ -197,7 +198,7 @@ const hideSidebar =
         alert('Session expired due to inactivity')
 
         const isAdmin = localStorage.getItem('isAdmin') === 'true'
-        localStorage.clear()
+        clearLocalStoragePreservingAnalyticsConsent()
 
         // Ensure hard redirect to clear all states
         window.location.href = isAdmin
@@ -250,16 +251,16 @@ const hideSidebar =
 
           <main className={cx(
             "flex-1 min-w-0 transition-all duration-300 relative overflow-x-hidden max-w-full",
-            isLanding ? "px-0 py-0" : "px-2.5 sm:px-4 md:px-6 py-3 sm:py-4",
+            isLanding || !hideSidebar ? "px-0 py-0" : "px-2.5 sm:px-4 md:px-6 py-3 sm:py-4",
             !hideSidebar && (collapsed ? "md:ml-16" : "md:ml-52"),
-            showMobileHamburger && "pt-20 sm:pt-24 md:pt-4"
+            showMobileHamburger && "pt-16 md:pt-0"
           )}>
             {/* Mobile Hamburger Trigger (Visible when Header is hidden on Dashboard routes) */}
             {showMobileHamburger && (
-              <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-white/80 backdrop-blur-md border-b px-3 sm:px-4 py-2 flex items-center gap-3">
+              <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#e7edf5] px-3 sm:px-4 py-2 flex items-center gap-3">
                 <button
                   onClick={() => setMobileOpen(true)}
-                  className="p-2 rounded-xl bg-indigo-600 text-white shadow-lg hover:bg-indigo-700 transition-all active:scale-95"
+                  className="p-2 rounded-xl bg-[#1d7af2] text-white shadow-sm hover:bg-[#1565d8] transition-all active:scale-95"
                   aria-label="Open navigation"
                 >
                   <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -279,7 +280,7 @@ const hideSidebar =
               <Route path="/manage/mypg/signin" element={<SignInPage />} />
               <Route path="/manage/mypg/signup" element={<SignUpPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
-              <Route path="/change-password" element={<RequireOwner><ChangePasswordScreen /></RequireOwner>} />
+              <Route path="/change-password" element={<RequireAuthenticated><ChangePasswordScreen /></RequireAuthenticated>} />
               <Route path="/login" element={<Login />} />
               <Route path="/application/administrator/login" element={<AdminLogin />} />
               <Route path="/admin/dashboard" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
@@ -354,6 +355,17 @@ function RequireTenant({ children }) {
 
   if (!isTenant) {
     return <Navigate to="/manage/mypg/signin" state={{ from: pathname }} replace />
+  }
+
+  return children
+}
+function RequireAuthenticated({ children }) {
+  const { pathname, search } = useLocation()
+  const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true'
+  const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true'
+
+  if (!isOwner && !isTenant) {
+    return <Navigate to="/manage/mypg/signin" state={{ from: `${pathname}${search || ''}` }} replace />
   }
 
   return children

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Lock,
@@ -17,6 +18,7 @@ import {
 import { changePassword, verifyChangePassword } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
+import PgSecurity from '../assets/pg-security.jpg'
 import SEO from '../components/SEO'
 
 const containerVariants = {
@@ -92,7 +94,7 @@ export default function ChangePasswordScreen() {
       toast.success('Password updated successfully. Please login again.')
 
       // Logout and redirect
-      localStorage.clear()
+      clearLocalStoragePreservingAnalyticsConsent()
       navigate('/manage/mypg/signin', { replace: true })
     } catch (err) {
       setError(err?.response?.data?.message || 'Invalid OTP')
@@ -102,207 +104,282 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden font-sans selection:bg-indigo-500/30">
+    <div className="min-h-screen flex items-center justify-center bg-[#020617] relative overflow-hidden font-sans selection:bg-indigo-500/30 p-4 sm:p-6">
       <SEO
         title="Change Password"
         description="Securely update your ManageMyPg account password to maintain property and data security."
         canonical="/change-password"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #F8FAFC !important; }` }} />
+      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
-      {/* Subtle Light Decor */}
+      {/* Unified Indigo-Slate Ambient Background */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/70 to-slate-950 pointer-events-none" />
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/5 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-500/5 rounded-full blur-[120px]" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-indigo-600/20 rounded-full blur-[130px]" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-purple-600/20 rounded-full blur-[130px]" />
       </div>
 
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="w-full max-w-[460px] px-6 relative z-10"
+        className="w-full max-w-5xl relative z-10"
       >
-        <div className="mb-6">
-          <button
-            onClick={() => step === STEPS.REQUEST ? navigate(-1) : setStep(STEPS.REQUEST)}
-            className="flex items-center gap-2 text-slate-400 hover:text-slate-600 transition-all group"
-          >
-            <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {step === STEPS.REQUEST ? 'Go Back' : 'Change Password Step'}
-            </span>
-          </button>
-        </div>
+        <div className="grid lg:grid-cols-12 rounded-3xl border border-white/15 bg-white/[0.04] backdrop-blur-2xl shadow-[0_32px_80px_-20px_rgba(0,0,0,0.75)] overflow-hidden">
+          {/* Left Visual Showcase Panel (Desktop) */}
+          <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 overflow-hidden bg-slate-950">
+            <img
+              src={PgSecurity}
+              alt="ManageMyPg Security Portal"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-indigo-950/75 to-slate-950/95" />
 
-        <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.08)] p-8 md:p-12 relative overflow-hidden group">
-          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent" />
-
-          <motion.div variants={itemVariants} className="text-center mb-10">
-            <div className="inline-flex relative mb-6">
-              <div className="absolute inset-0 bg-indigo-500 blur-2xl opacity-10" />
-              <div className="h-20 w-20 rounded-full bg-white p-0 relative z-10 shadow-xl flex items-center justify-center overflow-hidden border border-slate-100">
-                <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain" />
+            {/* Top Brand */}
+            <div className="relative z-10 flex items-center gap-3">
+              <div className="h-11 w-11 rounded-xl bg-white p-0.5 shadow-lg overflow-hidden flex items-center justify-center border border-white/20 shrink-0">
+                <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
               </div>
-              <div className="absolute -bottom-1 -right-1 h-8 w-8 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-indigo-600 shadow-lg z-20">
-                <Lock size={16} />
+              <div>
+                <span className="font-black text-white text-lg tracking-tight block uppercase leading-none">
+                  ManageMyPg
+                </span>
+                <span className="text-[8.5px] uppercase tracking-[0.25em] text-indigo-300 font-black mt-1 block">
+                  Enterprise Suite v2.0
+                </span>
               </div>
             </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">
-              {step === STEPS.REQUEST ? 'Change Password' : 'Verify Change'}
-            </h1>
-            <p className="text-slate-500 text-xs font-medium tracking-wide">
-              {step === STEPS.REQUEST
-                ? 'Keep your account secure by updating your password'
-                : 'Enter the 6-digit code sent to your email'}
-            </p>
-          </motion.div>
 
-          <AnimatePresence mode="wait">
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-100 flex items-center gap-3 text-rose-600"
+            {/* Middle Headline */}
+            <div className="relative z-10 space-y-4 my-auto py-8">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-[10px] font-black uppercase tracking-widest text-indigo-200">
+                <ShieldCheck size={12} className="text-emerald-400" />
+                AES-256 Protected Portal
+              </span>
+              <h2 className="text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight">
+                Protect your{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300">
+                  PG account
+                </span>{" "}
+                with strong credentials.
+              </h2>
+              <p className="text-slate-300 text-sm leading-relaxed font-medium max-w-md">
+                Update your password regularly and confirm changes via email OTP to keep property, rent, and tenant records secure.
+              </p>
+            </div>
+
+            {/* Bottom Security Policy Cards */}
+            <div className="relative z-10 grid grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">
+                <div className="flex items-center gap-2 text-emerald-300 text-[10px] font-black uppercase tracking-widest mb-1">
+                  <KeyRound size={13} />
+                  Password Policy
+                </div>
+                <p className="text-lg font-black text-white">
+                  12+ Chars
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15">
+                <div className="flex items-center gap-2 text-indigo-300 text-[10px] font-black uppercase tracking-widest mb-1">
+                  <Smartphone size={13} />
+                  Verification
+                </div>
+                <p className="text-lg font-black text-white">
+                  6-Digit OTP
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Form Panel */}
+          <div className="lg:col-span-6 p-6 sm:p-9 lg:p-11 flex flex-col justify-center bg-slate-950/60">
+            {/* Top Bar */}
+            <div className="mb-6 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => step === STEPS.REQUEST ? navigate(-1) : setStep(STEPS.REQUEST)}
+                className="flex items-center gap-1.5 text-slate-400 hover:text-white transition-all group cursor-pointer"
               >
-                <AlertCircle size={18} className="shrink-0" />
-                <span className="text-xs font-bold tracking-tight">{error}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em]">
+                  {step === STEPS.REQUEST ? 'Go Back' : 'Change Password Step'}
+                </span>
+              </button>
 
-          <AnimatePresence mode="wait">
-            {step === STEPS.REQUEST && (
-              <motion.form
-                key="step-request"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                onSubmit={handleRequestSubmit}
-                className="space-y-4"
-              >
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.25em] ml-1">
-                    Current Password
-                  </label>
-                  <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
-                    <input
-                      type={showCurrentPassword ? "text" : "password"}
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-12 py-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 outline-none transition-all"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors"
-                    >
-                      {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-indigo-300">
+                <ShieldCheck size={13} />
+                Security Update
+              </span>
+            </div>
+
+            {/* Header */}
+            <motion.div variants={itemVariants} className="mb-6">
+              <div className="flex items-center gap-3 mb-4 lg:hidden">
+                <div className="h-10 w-10 rounded-xl bg-white p-0.5 shadow-md overflow-hidden flex items-center justify-center border border-white/20 shrink-0">
+                  <img src={LogoImg} alt="ManageMyPg" className="w-full h-full object-contain scale-125" />
                 </div>
+                <span className="font-black text-white text-base tracking-tight uppercase">
+                  ManageMyPg
+                </span>
+              </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.25em] ml-1">
-                    New Password (Min 12 chars)
-                  </label>
-                  <div className="relative group">
-                    <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
-                    <input
-                      type={showNewPassword ? "text" : "password"}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-12 py-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 outline-none transition-all"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors"
-                    >
-                      {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                {step === STEPS.REQUEST ? 'Change Password' : 'Verify Change'}
+              </h1>
+              <p className="text-slate-400 text-xs sm:text-sm font-medium mt-1">
+                {step === STEPS.REQUEST
+                  ? 'Keep your account secure by updating your password'
+                  : 'Enter the 6-digit code sent to your email'}
+              </p>
+            </motion.div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.25em] ml-1">
-                    Confirm New Password
-                  </label>
-                  <div className="relative group">
-                    <CheckCircle2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
-                    <input
-                      type={showConfirmPassword ? "text" : "password"}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-12 py-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 outline-none transition-all"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors"
-                    >
-                      {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full relative group overflow-hidden rounded-2xl bg-indigo-600 p-4 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-700 shadow-[0_20px_40px_-12px_rgba(79,70,229,0.3)] disabled:opacity-50 mt-4"
+            <AnimatePresence mode="wait">
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-300"
                 >
-                  <span className="relative z-10 flex items-center justify-center gap-2">
-                    {loading ? <Loader2 className="animate-spin" size={20} /> : <>Next Step <ArrowRight size={18} /></>}
-                  </span>
-                </button>
-              </motion.form>
-            )}
+                  <AlertCircle size={18} className="shrink-0" />
+                  <span className="text-xs font-bold tracking-tight">{error}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            {step === STEPS.OTP && (
-              <motion.form
-                key="step-otp"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                onSubmit={handleVerifySubmit}
-                className="space-y-6"
-              >
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.25em] ml-1">
-                    Verification Code
-                  </label>
-                  <div className="relative group">
-                    <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
-                    <input
-                      type="text"
-                      maxLength={6}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                      placeholder="••••••"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-4 text-center text-xl font-bold tracking-[0.5em] text-slate-900 placeholder:text-slate-300 focus:border-indigo-600 outline-none transition-all"
-                      required
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full relative group overflow-hidden rounded-2xl bg-indigo-600 p-4 text-xs font-black text-white uppercase tracking-[0.2em] transition-all hover:bg-indigo-700 shadow-[0_20px_40px_-12px_rgba(79,70,229,0.3)] disabled:opacity-50"
+            <AnimatePresence mode="wait">
+              {step === STEPS.REQUEST && (
+                <motion.form
+                  key="step-request"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  onSubmit={handleRequestSubmit}
+                  className="space-y-4"
                 >
-                  <span className="relative z-10 flex items-center justify-center gap-2">
-                    {loading ? <Loader2 className="animate-spin" size={20} /> : <>Verify & Update <CheckCircle2 size={18} /></>}
-                  </span>
-                </button>
-              </motion.form>
-            )}
-          </AnimatePresence>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] ml-1 block">
+                      Current Password
+                    </label>
+                    <div className="relative group">
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" size={18} />
+                      <input
+                        type={showCurrentPassword ? "text" : "password"}
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full bg-white/[0.05] border border-white/15 rounded-2xl pl-12 pr-12 py-3.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] outline-none transition-all"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                      >
+                        {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] ml-1 block">
+                      New Password (Min 12 chars)
+                    </label>
+                    <div className="relative group">
+                      <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" size={18} />
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="w-full bg-white/[0.05] border border-white/15 rounded-2xl pl-12 pr-12 py-3.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] outline-none transition-all"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                      >
+                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] ml-1 block">
+                      Confirm New Password
+                    </label>
+                    <div className="relative group">
+                      <CheckCircle2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" size={18} />
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="w-full bg-white/[0.05] border border-white/15 rounded-2xl pl-12 pr-12 py-3.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] outline-none transition-all"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                      >
+                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full relative group overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 p-4 text-xs font-black text-white uppercase tracking-[0.2em] transition-all shadow-[0_20px_40px_-12px_rgba(79,70,229,0.45)] disabled:opacity-50 mt-2 cursor-pointer"
+                  >
+                    <span className="relative z-10 flex items-center justify-center gap-2">
+                      {loading ? <Loader2 className="animate-spin" size={20} /> : <>Next Step <ArrowRight size={18} /></>}
+                    </span>
+                  </button>
+                </motion.form>
+              )}
+
+              {step === STEPS.OTP && (
+                <motion.form
+                  key="step-otp"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  onSubmit={handleVerifySubmit}
+                  className="space-y-6"
+                >
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] ml-1 block">
+                      Verification Code
+                    </label>
+                    <div className="relative group">
+                      <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors" size={18} />
+                      <input
+                        type="text"
+                        maxLength={6}
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                        placeholder="••••••"
+                        className="w-full bg-white/[0.05] border border-white/15 rounded-2xl pl-12 pr-4 py-4 text-center text-xl font-bold tracking-[0.5em] text-white placeholder:text-slate-500 focus:border-indigo-400 focus:bg-white/[0.08] outline-none transition-all"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full relative group overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 p-4 text-xs font-black text-white uppercase tracking-[0.2em] transition-all shadow-[0_20px_40px_-12px_rgba(79,70,229,0.45)] disabled:opacity-50 cursor-pointer"
+                  >
+                    <span className="relative z-10 flex items-center justify-center gap-2">
+                      {loading ? <Loader2 className="animate-spin" size={20} /> : <>Verify & Update <CheckCircle2 size={18} /></>}
+                    </span>
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </motion.div>
     </div>

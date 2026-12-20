@@ -1,81 +1,78 @@
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
-  ShieldCheck,
   Eye,
-  Zap,
-  ScrollText,
+  BedDouble,
+  ReceiptText,
   Building2,
-  HeartHandshake,
+  UsersRound,
   ChevronLeft,
   ChevronRight,
-  Lock,
   CheckCircle2,
 } from "lucide-react"
-import AnimatedCounter from "./AnimatedCounter"
 
 const trustPoints = [
   {
-    title: "Secure Access & Authentication",
-    desc: "Modern login, token-based authentication, and role-controlled access keep your PG data protected.",
-    tag: "AES-256 & JWT",
-    icon: <ShieldCheck className="w-6 h-6" />,
+    title: "Tenant Lifecycle",
+    desc: "Keep admission details, stay records, move-outs, and settlement information together.",
+    tag: "Admission to move-out",
+    icon: <UsersRound className="w-6 h-6" />,
     color: "text-blue-300",
     bg: "bg-blue-500/20 border-blue-400/30",
     glow: "from-blue-500/30 to-indigo-500/10",
   },
   {
-    title: "Transparent Data Access",
-    desc: "We handle your PG data responsibly. Data access or export requests are supported in accordance with our policies.",
-    tag: "Zero Lock-In",
+    title: "Rent & Payment Records",
+    desc: "Record rent payments, advances, refunds, and outstanding balances for each tenant.",
+    tag: "Financial records",
     icon: <Eye className="w-6 h-6" />,
     color: "text-purple-300",
     bg: "bg-purple-500/20 border-purple-400/30",
     glow: "from-purple-500/30 to-indigo-500/10",
   },
   {
-    title: "Designed for Daily Reliability",
-    desc: "Built using proven architecture so the app remains stable even as your PG grows.",
-    tag: "99.9% Uptime",
-    icon: <Zap className="w-6 h-6" />,
+    title: "Bed Availability",
+    desc: "See occupied, available, and reserved beds to plan room assignments and vacancies.",
+    tag: "Bed management",
+    icon: <BedDouble className="w-6 h-6" />,
     color: "text-amber-300",
     bg: "bg-amber-500/20 border-amber-400/30",
     glow: "from-amber-500/25 to-orange-500/10",
   },
   {
-    title: "Audit-Friendly & Transparent",
-    desc: "Every important action is traceable, helping you stay organized and accountable.",
-    tag: "Full Audit Trail",
-    icon: <ScrollText className="w-6 h-6" />,
+    title: "Reports for Your PG",
+    desc: "Review collection, outstanding rent, and occupancy information to understand operations.",
+    tag: "Operational reports",
+    icon: <ReceiptText className="w-6 h-6" />,
     color: "text-emerald-300",
     bg: "bg-emerald-500/20 border-emerald-400/30",
     glow: "from-emerald-500/30 to-teal-500/10",
   },
   {
-    title: "Own Your Business Identity",
-    desc: "Register your PG and manage all operations under your business name, while ManageMyPg powers the backend.",
-    tag: "Your Brand",
+    title: "Organize Your Properties",
+    desc: "Manage property, floor, room, and bed information from one place.",
+    tag: "Property records",
     icon: <Building2 className="w-6 h-6" />,
     color: "text-rose-300",
     bg: "bg-rose-500/20 border-rose-400/30",
     glow: "from-rose-500/30 to-pink-500/10",
   },
   {
-    title: "Support That Understands PGs",
-    desc: "Get help from people who understand PG operations, not just software. We're here for you.",
-    tag: "Dedicated Help",
-    icon: <HeartHandshake className="w-6 h-6" />,
+    title: "Tenant & Room Details",
+    desc: "Keep resident profiles and room assignments connected to your property records.",
+    tag: "Connected records",
+    icon: <Building2 className="w-6 h-6" />,
     color: "text-indigo-300",
     bg: "bg-indigo-500/20 border-indigo-400/30",
     glow: "from-indigo-500/30 to-sky-500/10",
   },
 ]
 
-const securityHighlights = [
-  { label: "Encryption", value: <AnimatedCounter to={256} prefix="AES-" suffix=" Standard" /> },
-  { label: "Access Control", value: "Role-Based (RBAC)" },
-  { label: "Availability", value: <AnimatedCounter to={99.9} decimals={1} suffix="% Cloud Uptime" /> },
-  { label: "Data Ownership", value: <AnimatedCounter to={100} suffix="% Yours" /> },
+const productHighlights = [
+  { label: "Tenant lifecycle", value: "Admission to move-out" },
+  { label: "Financial records", value: "Rent, advances & refunds" },
+  { label: "Bed management", value: "Occupied & available" },
+  { label: "PG reporting", value: "Collections & occupancy" },
 ]
 
 function getOrbitRadius(width) {
@@ -131,18 +128,18 @@ export default function TrustSection() {
             viewport={{ once: false, amount: 0.18 }}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-400/20 text-[10px] uppercase tracking-[0.25em] text-indigo-300 font-black mb-4"
           >
-            <Lock size={12} className="text-indigo-300" />
-            Enterprise Security
+            <Building2 size={12} className="text-indigo-300" />
+            PG Management
           </motion.div>
 
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-            Built to run your PG with <br className="hidden sm:block" />
+            Manage the full PG lifecycle <br className="hidden sm:block" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-sky-300">
-              absolute confidence
+              in one place
             </span>
           </h2>
           <p className="mt-5 text-slate-400 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
-            Your operations depend on this system. We’ve designed it to be secure, reliable, and transparent from day one.
+            From tenant admission to final settlement, keep your tenant, bed, and financial records organized in one place.
           </p>
         </div>
 
@@ -234,7 +231,7 @@ export default function TrustSection() {
             <button
               type="button"
               onClick={handlePrev}
-              aria-label="Previous security feature"
+              aria-label="Previous PG management feature"
               className="h-10 w-10 rounded-full bg-white/10 border border-white/15 text-white hover:bg-indigo-600 hover:border-indigo-500 flex items-center justify-center transition-all cursor-pointer"
             >
               <ChevronLeft size={18} />
@@ -259,7 +256,7 @@ export default function TrustSection() {
             <button
               type="button"
               onClick={handleNext}
-              aria-label="Next security feature"
+              aria-label="Next PG management feature"
               className="h-10 w-10 rounded-full bg-white/10 border border-white/15 text-white hover:bg-indigo-600 hover:border-indigo-500 flex items-center justify-center transition-all cursor-pointer"
             >
               <ChevronRight size={18} />
@@ -302,7 +299,7 @@ export default function TrustSection() {
             <button
               type="button"
               onClick={handlePrev}
-              aria-label="Previous security feature"
+              aria-label="Previous PG management feature"
               className="h-9 w-9 rounded-full bg-white/10 border border-white/15 text-white flex items-center justify-center cursor-pointer"
             >
               <ChevronLeft size={16} />
@@ -323,7 +320,7 @@ export default function TrustSection() {
             <button
               type="button"
               onClick={handleNext}
-              aria-label="Next security feature"
+              aria-label="Next PG management feature"
               className="h-9 w-9 rounded-full bg-white/10 border border-white/15 text-white flex items-center justify-center cursor-pointer"
             >
               <ChevronRight size={16} />
@@ -331,9 +328,9 @@ export default function TrustSection() {
           </div>
         </div>
 
-        {/* Full-Width Security Pillars Summary Bar */}
+        {/* Product capabilities summary */}
         <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {securityHighlights.map((item, idx) => (
+          {productHighlights.map((item, idx) => (
             <motion.div
               key={item.label}
               initial={{ opacity: 0, y: 14 }}

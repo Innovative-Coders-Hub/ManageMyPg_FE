@@ -6,6 +6,8 @@ import { clearOwnerAuthCache } from './ownerDashboardApi'
 export {
   clearOwnerAuthCache,
   getAllPgs,
+  getApprovedPgs,
+  isPgApproved,
   getOwnerDashboard,
   getOwnerProfile,
   ownerLogout
@@ -242,12 +244,36 @@ export async function markRentAsPaid(tenantId, payload) {
   return res.data
 }
 
+export async function previewVacateSettlement(tenantId, payload) {
+  const res = await api.post(
+    `/mmp/tenants/${tenantId}/vacate-settlement-preview`,
+    {
+      vacatingDate: payload.vacatingDate,
+      reason: payload.reason || null,
+      noticeDate: payload.noticeDate || null,
+      noticePeriodDays: payload.noticePeriodDays ?? 30,
+      expectedVacatingDate: payload.expectedVacatingDate || null,
+      suddenVacation: payload.suddenVacation ?? false
+    }
+  )
+  return res.data
+}
+
 export async function updateVacatingDate(tenantId, payload) {
   const res = await api.post(
     `/mmp/tenants/${tenantId}/vacating-date`,
     {
       vacatingDate: payload.vacatingDate,
-      reason: payload.reason || null
+      reason: payload.reason || null,
+      noticeDate: payload.noticeDate || null,
+      noticePeriodDays: payload.noticePeriodDays ?? 30,
+      expectedVacatingDate: payload.expectedVacatingDate || null,
+      suddenVacation: payload.suddenVacation ?? false,
+      settledPaidAmount: payload.settledPaidAmount ?? null,
+      settledRefundAmount: payload.settledRefundAmount ?? null,
+      paymentMode: payload.paymentMode || null,
+      settlementNotes: payload.settlementNotes || null,
+      confirmSettlement: payload.confirmSettlement ?? null
     }
   )
   return res.data

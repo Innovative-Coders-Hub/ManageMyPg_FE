@@ -56,7 +56,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link to="/#security" className="text-slate-300 hover:text-indigo-300 transition-colors inline-flex items-center gap-1">
-                  Security <ArrowUpRight size={12} className="opacity-60" />
+                  PG management <ArrowUpRight size={12} className="opacity-60" />
                 </Link>
               </li>
               <li>

@@ -127,7 +127,7 @@ export default function TenantTransfer() {
   const selectedBedObj = beds.find(b => b.id === selectedBedId)
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-32">
+    <div className="min-h-screen bg-[#f4f7fb] pb-32">
       <SEO
         title="Tenant Relocation"
         description="Transfer tenants between rooms and beds within your property."
@@ -135,26 +135,26 @@ export default function TenantTransfer() {
       />
 
       {/* HEADER BAR */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-xs backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <button
               onClick={() => navigate(-1)}
-              className="h-10 w-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:border-indigo-200 hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+              className="h-10 w-10 rounded-xl bg-[#f4f7fb] border border-[#e2e8f0] flex items-center justify-center text-slate-600 hover:text-[#1d7af2] hover:border-[#cce1fb] hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
               title="Return"
             >
               <ArrowLeft size={18} />
             </button>
-            <div className="h-11 w-11 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center font-black shrink-0 shadow-xs">
+            <div className="h-11 w-11 rounded-2xl bg-[#eaf3ff] border border-[#cce1fb] text-[#1d7af2] flex items-center justify-center font-black shrink-0 shadow-xs">
               <RefreshCcw size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-100/80">
+                <span className="text-[10px] font-black text-[#1d7af2] uppercase tracking-widest bg-[#eaf3ff] px-2.5 py-0.5 rounded-md border border-[#cce1fb]">
                   Tenant Relocation Wizard
                 </span>
               </div>
-              <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight leading-tight mt-0.5">
+              <h1 className="text-xl font-black text-[#172033] uppercase tracking-tight leading-tight mt-0.5">
                 Transfer {transferData.tenantName}
               </h1>
             </div>

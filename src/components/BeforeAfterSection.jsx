@@ -6,14 +6,12 @@ import {
   AlertTriangle,
   Sparkles,
   ArrowRight,
-  Clock,
   FileSpreadsheet,
   BedDouble,
   IndianRupee,
   CalendarClock,
   MessageSquareWarning,
 } from "lucide-react"
-import AnimatedCounter from "./AnimatedCounter"
 
 const transformations = [
   {
@@ -21,7 +19,7 @@ const transformations = [
     icon: <FileSpreadsheet size={16} />,
     before: "Excel sheets and handwritten notes",
     beforeTag: "Manual",
-    after: "Single live dashboard for your PG",
+    after: "One dashboard for your PG",
     afterTag: "Unified",
   },
   {
@@ -29,8 +27,8 @@ const transformations = [
     icon: <BedDouble size={16} />,
     before: "Unclear bed availability",
     beforeTag: "Blind spots",
-    after: "Real-time bed and tenant visibility",
-    afterTag: "Live Sync",
+    after: "Bed availability and tenant records",
+    afterTag: "Bed visibility",
   },
   {
     id: "rent",
@@ -38,7 +36,7 @@ const transformations = [
     before: "Missed or delayed rent tracking",
     beforeTag: "Delayed",
     after: "Clear rent, dues, and payment history",
-    afterTag: "Automated",
+    afterTag: "Recorded",
   },
   {
     id: "vacating",
@@ -46,7 +44,7 @@ const transformations = [
     before: "No visibility on upcoming vacating",
     beforeTag: "Surprise exits",
     after: "Upcoming vacancies visible in advance",
-    afterTag: "30d Forecast",
+    afterTag: "Upcoming",
   },
   {
     id: "comms",
@@ -54,7 +52,7 @@ const transformations = [
     before: "Too many WhatsApp messages to manage",
     beforeTag: "Scattered",
     after: "Everything structured and organized",
-    afterTag: "Zero Chaos",
+    afterTag: "Organized",
   },
 ]
 
@@ -102,7 +100,7 @@ export default function BeforeAfterSection() {
             transition={{ delay: 0.1, duration: 0.55 }}
             className="mt-5 max-w-2xl mx-auto text-slate-300 text-base sm:text-lg font-medium leading-relaxed"
           >
-            Managing a PG shouldn't feel like a second job. Hover any item to see how ManageMyPg replaces manual stress with automated control.
+            Manage tenant, bed, rent, and vacancy information together instead of relying on scattered records.
           </motion.p>
         </div>
 
@@ -209,7 +207,7 @@ export default function BeforeAfterSection() {
                   The ManageMyPg Way
                 </span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-indigo-300">
-                  Automated &amp; Live
+                  Organized in one place
                 </span>
               </div>
 
@@ -254,28 +252,6 @@ export default function BeforeAfterSection() {
                 })}
               </ul>
 
-              {/* Animated Productivity Footer */}
-              <div className="mt-6 pt-5 border-t border-white/10">
-                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-indigo-200 mb-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock size={13} className="text-emerald-400" />
-                    Owner Time Reclaimed
-                  </span>
-                  <span className="text-emerald-300">
-                    <AnimatedCounter to={10} suffix="+ hrs / week" /> •{" "}
-                    <AnimatedCounter to={98} suffix="% Rent Accuracy" />
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    whileInView={{ width: "92%" }}
-                    viewport={{ once: false, amount: 0.18 }}
-                    transition={{ duration: 1.1, delay: 0.25, ease: "easeOut" }}
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-purple-400 to-emerald-400"
-                  />
-                </div>
-              </div>
             </div>
           </motion.div>
         </div>

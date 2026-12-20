@@ -29,7 +29,7 @@ function LandingPage() {
 
       <SEO
         title="Home"
-        description="The ultimate cloud-based PG management solution. Streamline your hostel or PG business with ManageMyPg - manage rents, tenants, and properties with ease."
+        description="Manage the complete PG lifecycle with ManageMyPg—from tenant admission and bed allocation to rent tracking, move-outs, and settlement."
         canonical="/"
       />
       <HeroSection />

@@ -26,10 +26,15 @@ export function AppScopeProvider({ children }) {
   })
 
   const setActivePgId = (id) => {
-    if (!id) return
-    setActivePgIdState(id)
-    sessionStorage.setItem('activePgId', id)
-    localStorage.setItem('selectedPgId', id)
+    const val = id || ''
+    setActivePgIdState(val)
+    if (val) {
+      sessionStorage.setItem('activePgId', val)
+      localStorage.setItem('selectedPgId', val)
+    } else {
+      sessionStorage.removeItem('activePgId')
+      localStorage.removeItem('selectedPgId')
+    }
   }
 
   const setActiveTenantId = (id) => {

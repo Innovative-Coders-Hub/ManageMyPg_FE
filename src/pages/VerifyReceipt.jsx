@@ -102,18 +102,18 @@ export default function VerifyReceipt() {
   const StatusIcon = cfg.icon
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] p-4 sm:p-8">
+    <div className="min-h-screen bg-[#f4f7fb] p-4 sm:p-8">
       <SEO title="Verify Payment Receipt" description="Owner verification for ManageMyPG rent receipts." />
 
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Link
             to="/rents"
-            className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-600 hover:text-indigo-600"
+            className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-600 hover:text-[#1d7af2]"
           >
             <ArrowLeft size={16} /> Back to Rents
           </Link>
-          <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600">
+          <span className="text-[10px] font-black uppercase tracking-widest text-[#1d7af2]">
             Owner Receipt Verification
           </span>
         </div>

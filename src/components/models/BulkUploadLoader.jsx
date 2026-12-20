@@ -39,17 +39,17 @@ export default function BulkUploadLoader({ pgName, fileName }) {
   const StepIcon = currentStep.icon
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 via-white to-violet-50/80 p-8 shadow-inner">
+    <div className="relative overflow-hidden rounded-2xl border border-[#cce1fb] bg-gradient-to-br from-[#eaf3ff]/90 via-white to-slate-50/80 p-8 shadow-inner">
       {/* Ambient animated background orbs */}
       <motion.div
         animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
         transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-indigo-200/50 blur-2xl"
+        className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-[#cce1fb]/60 blur-2xl"
       />
       <motion.div
         animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
         transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
-        className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-violet-200/50 blur-2xl"
+        className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-blue-200/50 blur-2xl"
       />
 
       <div className="relative z-10 flex flex-col items-center text-center">
@@ -58,17 +58,17 @@ export default function BulkUploadLoader({ pgName, fileName }) {
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
-            className="absolute inset-0 rounded-full border-[3px] border-indigo-200 border-t-indigo-600 border-r-violet-500"
+            className="absolute inset-0 rounded-full border-[3px] border-[#cce1fb] border-t-[#1d7af2] border-r-[#0f172a]"
           />
           <motion.div
             animate={{ rotate: -360 }}
             transition={{ duration: 3.4, repeat: Infinity, ease: 'linear' }}
-            className="absolute inset-2.5 rounded-full border-2 border-dashed border-indigo-300/80"
+            className="absolute inset-2.5 rounded-full border-2 border-dashed border-[#1d7af2]/50"
           />
           <motion.div
             animate={{ scale: [1, 1.07, 1] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
+            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1d7af2] text-white shadow-lg shadow-blue-500/25"
           >
             <AnimatePresence mode="wait">
               <motion.div
@@ -105,11 +105,11 @@ export default function BulkUploadLoader({ pgName, fileName }) {
         </div>
 
         {/* Shimmering indeterminate progress bar */}
-        <div className="mt-5 h-2 w-full max-w-md overflow-hidden rounded-full bg-indigo-100 border border-indigo-200/60">
+        <div className="mt-5 h-2 w-full max-w-md overflow-hidden rounded-full bg-[#eaf3ff] border border-[#cce1fb]">
           <motion.div
             animate={{ x: ['-100%', '220%'] }}
             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-            className="h-full w-1/2 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-600"
+            className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#1d7af2] via-blue-400 to-[#1d7af2]"
           />
         </div>
 
@@ -123,7 +123,7 @@ export default function BulkUploadLoader({ pgName, fileName }) {
                 key={step.title}
                 className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-[#1d7af2] text-white shadow-xs'
                     : isDone
                       ? 'bg-emerald-100 text-emerald-700'
                       : 'bg-slate-100 text-slate-400'
@@ -144,7 +144,7 @@ export default function BulkUploadLoader({ pgName, fileName }) {
           {fileName && pgName && <span className="text-slate-300">•</span>}
           {pgName && (
             <span>
-              PG: <span className="text-indigo-700 font-black">{pgName}</span>
+              PG: <span className="text-[#1d7af2] font-black">{pgName}</span>
             </span>
           )}
           <span className="text-slate-300">•</span>

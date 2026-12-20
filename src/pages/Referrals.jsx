@@ -10,7 +10,7 @@ import {
   ChevronRight,
   ArrowRight,
 } from 'lucide-react'
-import { getAllPgs } from '../api/ownerDashboardApi'
+import { getApprovedPgs as getAllPgs } from '../api/ownerDashboardApi'
 import { getPgReferralsByMonth } from '../api/ownerAuth'
 import { useAppScope } from '../context/AppScopeContext'
 import CustomDropdown from '../components/CustomDropdown'
@@ -66,8 +66,12 @@ export default function Referrals() {
         if (cancelled) return
         const finalPgs = Array.isArray(pgsData) ? pgsData : (pgsData?.data || [])
         setPgs(finalPgs)
-        if (!pgId && finalPgs.length > 0) {
-          setActivePgId(finalPgs[0].id)
+        if (finalPgs.length > 0) {
+          if (!pgId || !finalPgs.some(p => p.id === pgId)) {
+            setActivePgId(finalPgs[0].id)
+          }
+        } else if (pgId) {
+          setActivePgId('')
         }
       } catch (err) {
         if (!cancelled) console.error('Failed to load PGs', err)
@@ -118,22 +122,22 @@ export default function Referrals() {
   const selectedYearNum = Number(selectedMonth.split('-')[0])
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Referrals - ManageMyPG"
         description="Track tenant referrals, earned referral codes, redemption status, and expiry by PG and month."
       />
 
       {/* STICKY HEADER WITH RIGHT-ALIGNED PG & MONTH SELECTION */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Gift size={14} />
                 <span>Owner Referral Analytics</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Referrals &amp; Rewards
               </h1>
             </div>

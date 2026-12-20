@@ -128,14 +128,14 @@ export default function QuickAssignModal({
               {/* Drawer Header Bar */}
               <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                     <UserPlus size={20} strokeWidth={2.2} />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                       Quick Assign Resident
                     </h3>
-                    <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                    <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                       {bed ? `Bed ${bed.bedName} • Room ${bed.roomName}` : 'Select resident to link'}
                     </p>
                   </div>
@@ -143,7 +143,7 @@ export default function QuickAssignModal({
                 <button
                   onClick={onClose}
                   className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                  title="Close Drawer"
+                  title="Close"
                 >
                   <X size={18} strokeWidth={2.5} />
                 </button>
@@ -152,7 +152,7 @@ export default function QuickAssignModal({
               {/* Sticky Search & Filter Toolbar */}
               <div className="p-4 bg-slate-50 border-b border-slate-200/80 shrink-0">
                 <div className="relative group">
-                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors pointer-events-none">
+                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#1d7af2] transition-colors pointer-events-none">
                     <Search size={15} />
                   </div>
                   <input
@@ -160,7 +160,7 @@ export default function QuickAssignModal({
                     placeholder="SEARCH BY RESIDENT NAME OR PHONE..."
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-tight text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all shadow-xs placeholder:text-slate-400 placeholder:font-bold"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-tight text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all shadow-xs placeholder:text-slate-400 placeholder:font-bold"
                   />
                 </div>
                 <div className="flex items-center justify-between mt-2.5 px-1">
@@ -168,7 +168,7 @@ export default function QuickAssignModal({
                     {filteredTenants.length} Resident{filteredTenants.length !== 1 ? 's' : ''} Available
                   </span>
                   {selectedTenant && (
-                    <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                    <span className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest bg-[#eaf3ff] px-2 py-0.5 rounded-md border border-[#cce1fb]">
                       1 Selected
                     </span>
                   )}
@@ -194,8 +194,8 @@ export default function QuickAssignModal({
                         onClick={() => handleSelect(t)}
                         className={`w-full flex items-center gap-3.5 p-3.5 rounded-xl border transition-all duration-150 text-left cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-50/90 border-indigo-500 shadow-sm'
-                            : 'bg-white border-slate-200/80 hover:border-indigo-200 hover:bg-slate-50/80 shadow-xs'
+                            ? 'bg-[#eaf3ff]/90 border-[#1d7af2] shadow-sm'
+                            : 'bg-white border-slate-200/80 hover:border-[#cce1fb] hover:bg-slate-50/80 shadow-xs'
                         }`}
                       >
                         <TenantAvatar
@@ -203,18 +203,18 @@ export default function QuickAssignModal({
                           profileImageUrl={t.profileImageUrl || t.photoUrl || t.imageUrl || t.tenantProfileImageUrl}
                         />
                         <div className="flex-1 min-w-0">
-                          <p className={`text-xs font-black uppercase tracking-tight truncate ${isSelected ? 'text-indigo-950 font-black' : 'text-slate-900'}`}>
+                          <p className={`text-xs font-black uppercase tracking-tight truncate ${isSelected ? 'text-[#172033] font-black' : 'text-slate-900'}`}>
                             {t.name}
                           </p>
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <Phone size={11} className={isSelected ? 'text-indigo-500' : 'text-slate-400'} />
-                            <span className={`text-[9.5px] font-bold uppercase tracking-widest ${isSelected ? 'text-indigo-600 font-black' : 'text-slate-400'}`}>
+                            <Phone size={11} className={isSelected ? 'text-[#1d7af2]' : 'text-slate-400'} />
+                            <span className={`text-[9.5px] font-bold uppercase tracking-widest ${isSelected ? 'text-[#1d7af2] font-black' : 'text-slate-400'}`}>
                               {t.mobileNumber}
                             </span>
                           </div>
                         </div>
                         <div className={`h-6 w-6 rounded-lg border flex items-center justify-center transition-all shrink-0 ${
-                          isSelected ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-transparent'
+                          isSelected ? 'bg-[#1d7af2] border-[#1d7af2] text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-transparent'
                         }`}>
                           <CheckCircle2 size={14} strokeWidth={2.5} />
                         </div>
@@ -235,7 +235,7 @@ export default function QuickAssignModal({
                 <button
                   disabled={!selectedTenant || assigning}
                   onClick={handleAssign}
-                  className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                  className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                 >
                   {assigning ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

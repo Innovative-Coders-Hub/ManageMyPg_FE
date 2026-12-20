@@ -33,7 +33,9 @@ import {
   Check,
   ExternalLink,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  Share2,
+  Download
 } from 'lucide-react'
 
 const CustomDropdown = lazy(() => import('../components/CustomDropdown'))
@@ -45,6 +47,7 @@ export default function MyPgs() {
   const [pgs, setPgs] = useState([])
   const [loading, setLoading] = useState(true)
   const [showQrFor, setShowQrFor] = useState(null)
+  const [sharingQr, setSharingQr] = useState(false)
   const [pendingApprovalPg, setPendingApprovalPg] = useState(null)
   const [pendingSetupPg, setPendingSetupPg] = useState(null)
 
@@ -267,28 +270,28 @@ export default function MyPgs() {
   }, [pricingForm.pricingList])
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="My PG Properties - Portfolio Management"
         description="Manage your PG property portfolio, view occupancy rates, and configure room pricing structures."
       />
 
       {/* HEADER & PORTFOLIO METRICS SECTION */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div className="shrink-0">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Building2 size={14} />
                 <span>Property Portfolio</span>
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 My PG Properties
               </h1>
             </div>
 
-            <div className="flex flex-col lg:flex-row lg:items-center gap-3 w-full lg:w-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full xl:w-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
                 <TopStat label="Properties" value={stats.total} icon={Building2} />
                 <TopStat label="Total Beds" value={stats.totalBeds} icon={Users} />
                 <TopStat label="Occupied" value={stats.filledBeds} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" />
@@ -297,7 +300,7 @@ export default function MyPgs() {
 
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95 w-full lg:w-auto shrink-0 cursor-pointer"
+                className="flex items-center justify-center gap-2 px-5 py-3 bg-[#1d7af2] text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-[0_4px_14px_rgba(29,122,242,0.25)] hover:bg-[#1565d8] transition-all active:scale-95 w-full lg:w-auto shrink-0 cursor-pointer"
               >
                 <Plus size={16} /> Add New PG
               </button>
@@ -583,7 +586,7 @@ export default function MyPgs() {
             />
             <div className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
               {/* DRAWER HEADER */}
-              <div className="px-6 py-5 bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white flex items-center justify-between shrink-0">
+              <div className="px-6 py-5 bg-gradient-to-r from-[#0b1220] via-[#101a2d] to-[#172542] text-white flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0">
                     <IndianRupee size={19} />
@@ -709,7 +712,7 @@ export default function MyPgs() {
                                 <span
                                   className={`inline-flex items-center justify-center w-full py-2 px-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider border ${
                                     item.roomType === 'AC'
-                                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                                      ? 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]'
                                       : 'bg-slate-100 text-slate-700 border-slate-200'
                                   }`}
                                 >
@@ -727,7 +730,7 @@ export default function MyPgs() {
                                     newList[item.originalIndex].monthlyRate = Number(e.target.value)
                                     setPricingForm({ ...pricingForm, pricingList: newList })
                                   }}
-                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1d7af2] focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   placeholder="0"
                                 />
                               </div>
@@ -742,7 +745,7 @@ export default function MyPgs() {
                                     newList[item.originalIndex].dailyRate = Number(e.target.value)
                                     setPricingForm({ ...pricingForm, pricingList: newList })
                                   }}
-                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-6 pr-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1d7af2] focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   placeholder="0"
                                 />
                               </div>
@@ -786,7 +789,7 @@ export default function MyPgs() {
                   type="button"
                   onClick={handleUpdatePricing}
                   disabled={updatingPricing}
-                  className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 py-3 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:bg-[#1665d8] disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {updatingPricing ? <Loader2 className="animate-spin" size={16} /> : 'Save Rates'}
                 </button>
@@ -805,7 +808,7 @@ export default function MyPgs() {
             className="max-w-lg"
           >
             <div className="text-center space-y-6">
-              <div className="mx-auto w-20 h-20 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 border border-indigo-100 shadow-sm">
+              <div className="mx-auto w-20 h-20 bg-[#eaf3ff] rounded-2xl flex items-center justify-center text-[#1d7af2] border border-[#cce1fb] shadow-sm">
                 <FileSearch size={36} />
               </div>
               <div className="space-y-1.5">
@@ -834,7 +837,7 @@ export default function MyPgs() {
                         <ExternalLink size={14} /> View Current Document PDF
                       </a>
                     )}
-                    <label className="flex items-center justify-center gap-2 w-full py-2.5 bg-indigo-600 rounded-xl text-[9px] font-black uppercase tracking-widest cursor-pointer hover:bg-indigo-500 transition-all shadow-md">
+                    <label className="flex items-center justify-center gap-2 w-full py-2.5 bg-[#1d7af2] rounded-xl text-[9px] font-black uppercase tracking-widest cursor-pointer hover:bg-[#1665d8] transition-all shadow-md">
                       {uploadingTerms ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
                       {selectedPgForPricing?.termsAndConditionsUrl ? 'Replace PDF Agreement' : 'Upload Agreement PDF'}
                       <input type="file" accept=".pdf" onChange={handleFileUpload} className="hidden" />
@@ -858,7 +861,7 @@ export default function MyPgs() {
           >
             <div className="text-center space-y-6">
               <div>
-                <p className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">Digital Resident Onboarding</p>
+                <p className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest">Digital Resident Onboarding</p>
                 <p className="text-slate-500 text-xs font-medium mt-1">Tenants can scan this QR code to register directly to this PG.</p>
               </div>
 
@@ -870,6 +873,88 @@ export default function MyPgs() {
                 />
               </div>
 
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={sharingQr}
+                  onClick={async () => {
+                    const pg = pgs.find(p => p.id === showQrFor)
+                    const pgName = pg?.pgName || 'PG'
+                    const safeName = pgName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pg'
+                    const qrUrl = `${import.meta.env.VITE_API_BASE_URL}/mmp/pg/${showQrFor}/qr`
+                    setSharingQr(true)
+                    try {
+                      const res = await fetch(qrUrl)
+                      if (!res.ok) throw new Error('Failed to fetch QR image')
+                      const blob = await res.blob()
+                      const file = new File([blob], `${safeName}-registration-qr.png`, {
+                        type: blob.type || 'image/png'
+                      })
+
+                      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                        await navigator.share({
+                          title: `${pgName} - Registration QR`,
+                          text: `Scan this QR code to register for ${pgName}.`,
+                          files: [file]
+                        })
+                        return
+                      }
+
+                      if (navigator.share) {
+                        await navigator.share({
+                          title: `${pgName} - Registration QR`,
+                          text: `Scan this QR code to register for ${pgName}.`,
+                          url: qrUrl
+                        })
+                        return
+                      }
+
+                      const objectUrl = URL.createObjectURL(blob)
+                      const link = document.createElement('a')
+                      link.href = objectUrl
+                      link.download = `${safeName}-registration-qr.png`
+                      document.body.appendChild(link)
+                      link.click()
+                      document.body.removeChild(link)
+                      URL.revokeObjectURL(objectUrl)
+                      toast.success('QR code downloaded — ready to share')
+                    } catch (err) {
+                      if (err?.name === 'AbortError') return
+                      if (navigator.share) {
+                        try {
+                          await navigator.share({
+                            title: `${pgName} - Registration QR`,
+                            text: `Scan this QR code to register for ${pgName}.`,
+                            url: qrUrl
+                          })
+                          return
+                        } catch (shareErr) {
+                          if (shareErr?.name === 'AbortError') return
+                        }
+                      }
+                      toast.error('Unable to share QR code')
+                    } finally {
+                      setSharingQr(false)
+                    }
+                  }}
+                  className="flex-1 py-2.5 px-4 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] disabled:opacity-60 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {sharingQr ? <Loader2 size={14} className="animate-spin" /> : <Share2 size={14} />}
+                  Share QR
+                </button>
+                <a
+                  href={`${import.meta.env.VITE_API_BASE_URL}/mmp/pg/${showQrFor}/qr`}
+                  download={`${(pgs.find(p => p.id === showQrFor)?.pgName || 'pg').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pg'}-registration-qr.png`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="py-2.5 px-4 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-sm flex items-center justify-center gap-2"
+                >
+                  <Download size={14} />
+                  Download
+                </a>
+              </div>
+
+              {/* Direct Registration Link - commented out for now
               <div className="space-y-3">
                 <div className="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
                   <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-2">Direct Registration Link</p>
@@ -887,6 +972,7 @@ export default function MyPgs() {
                   Copy URL Link
                 </button>
               </div>
+              */}
             </div>
           </Modal>
         )}
@@ -909,14 +995,14 @@ export default function MyPgs() {
                 {/* Drawer Header */}
                 <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <Building2 size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         Add New PG Property
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                         Register new property & location profile
                       </p>
                     </div>
@@ -924,7 +1010,7 @@ export default function MyPgs() {
                   <button
                     onClick={() => setShowCreate(false)}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -1006,7 +1092,7 @@ export default function MyPgs() {
                           required
                         />
                         {pinLoading && (
-                          <div className="absolute right-3.5 bottom-3 animate-spin text-indigo-600">
+                          <div className="absolute right-3.5 bottom-3 animate-spin text-[#1d7af2]">
                             <Loader2 size={16} />
                           </div>
                         )}
@@ -1068,7 +1154,7 @@ export default function MyPgs() {
                     <button
                       type="submit"
                       disabled={creating || !pgName || pincode.length !== 6}
-                      className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                     >
                       {creating ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" />
@@ -1096,13 +1182,13 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
     bgClass = 'bg-indigo-600'
   }
   return (
-    <div className="w-full bg-white p-3 px-3.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3 hover:shadow-md transition-all cursor-default">
-      <div className={`h-9 w-9 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
+    <div className="w-full h-full bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-2 sm:gap-2.5 hover:shadow-md transition-all cursor-default min-w-0">
+      <div className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
         {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4" strokeWidth={2.5} />}
       </div>
-      <div className="min-w-0">
-        <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest truncate">{label}</div>
-        <div className="text-base font-black text-slate-900 leading-tight truncate">{value}</div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[7.5px] sm:text-[8px] font-black text-slate-400 uppercase tracking-wider truncate">{label}</div>
+        <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
       </div>
     </div>
   )
@@ -1124,10 +1210,10 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
   return (
     <div
       ref={ref}
-      className="group rounded-2xl border border-indigo-200/80 hover:border-indigo-300 shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col justify-between bg-white"
+      className="group rounded-2xl border border-[#e7edf5] hover:border-[#cce1fb] shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col justify-between bg-white"
     >
       {/* TOP 40% NAVBAR-MATCHED GRADIENT HEADER BAND */}
-      <div className="relative p-5 pb-6 text-white overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900">
+      <div className="relative p-5 pb-6 text-white overflow-hidden bg-gradient-to-br from-[#0b1220] via-[#101a2d] to-[#172542]">
         <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none" />
         <div className="relative z-10 flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -1238,10 +1324,10 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
   return (
     <div
       ref={ref}
-      className="group rounded-2xl border border-indigo-200/80 hover:border-indigo-300 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden bg-white flex flex-col lg:flex-row"
+      className="group rounded-2xl border border-[#e7edf5] hover:border-[#cce1fb] shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden bg-white flex flex-col lg:flex-row"
     >
-      {/* LEFT 40% NAVBAR-MATCHED GRADIENT PANEL */}
-      <div className="lg:w-[38%] p-5 text-white bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 flex flex-col justify-between gap-3 relative overflow-hidden">
+      {/* LEFT NAVBAR-MATCHED GRADIENT PANEL */}
+      <div className="lg:w-[34%] xl:w-[36%] p-4 sm:p-5 text-white bg-gradient-to-br from-[#0b1220] via-[#101a2d] to-[#172542] flex flex-col justify-between gap-3 relative overflow-hidden">
         <div className="absolute -right-8 -top-8 w-24 h-24 rounded-full bg-white/10 blur-xl pointer-events-none" />
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -1276,9 +1362,9 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
         </div>
       </div>
 
-      {/* RIGHT 60% METRICS & ACTIONS */}
-      <div className="flex-1 p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-gradient-to-b from-slate-50/50 to-white">
-        <div className="grid grid-cols-4 gap-2.5 flex-1">
+      {/* RIGHT METRICS & ACTIONS */}
+      <div className="flex-1 p-4 sm:p-5 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 bg-gradient-to-b from-slate-50/50 to-white">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-0">
           <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} />
           <StatItem label="Beds" value={pg.totalBeds || 0} />
           <StatItem label="Occupied" value={pg.filledBeds || 0} isAccent />
@@ -1317,9 +1403,9 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
 
 function StatItem({ label, value, isAccent = false }) {
   return (
-    <div className="bg-white/90 rounded-xl p-3 border border-slate-200/70 flex flex-col items-start transition-colors hover:bg-white hover:border-indigo-200 shadow-2xs">
-      <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{label}</span>
-      <span className={`text-base font-black leading-none ${isAccent ? 'text-emerald-600' : 'text-slate-900'}`}>{value}</span>
+    <div className="bg-white/90 rounded-xl p-2.5 border border-slate-200/70 flex flex-col items-start transition-colors hover:bg-white hover:border-indigo-200 shadow-2xs min-w-0">
+      <span className="text-[7.5px] sm:text-[8px] font-black text-slate-400 uppercase tracking-wider mb-0.5 truncate w-full">{label}</span>
+      <span className={`text-sm sm:text-base font-black leading-none ${isAccent ? 'text-emerald-600' : 'text-slate-900'}`}>{value}</span>
     </div>
   )
 }
@@ -1386,12 +1472,12 @@ const Modal = React.forwardRef(({ children, onClose, title, subtitle, icon, clas
       >
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0 border border-indigo-100 shadow-sm">
+            <div className="w-10 h-10 bg-[#eaf3ff] text-[#1d7af2] rounded-xl flex items-center justify-center shrink-0 border border-[#cce1fb] shadow-sm">
               {React.isValidElement(icon) ? icon : React.cloneElement(icon, { size: 20 })}
             </div>
             <div className="min-w-0">
               <h3 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none truncate">{title}</h3>
-              <p className="text-[9px] font-black text-indigo-600 uppercase tracking-widest mt-1 truncate">{subtitle || 'Property Manager'}</p>
+              <p className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest mt-1 truncate">{subtitle || 'Property Manager'}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2.5 bg-slate-50 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all border border-slate-100">
@@ -1409,7 +1495,7 @@ const Modal = React.forwardRef(({ children, onClose, title, subtitle, icon, clas
 function SectionHeader({ title }) {
   return (
     <div className="flex items-center gap-2 mb-4">
-      <div className="h-1 w-5 bg-indigo-600 rounded-full" />
+      <div className="h-1 w-5 bg-[#1d7af2] rounded-full" />
       <h4 className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{title}</h4>
     </div>
   )
@@ -1426,7 +1512,7 @@ function FormInput({ label, value, onChange, placeholder, type = 'text', readOnl
         readOnly={readOnly}
         placeholder={placeholder}
         required={required}
-        className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all ${
+        className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all ${
           readOnly ? 'opacity-60 cursor-not-allowed bg-slate-100' : 'hover:bg-white'
         } ${type === 'number' ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none' : ''}`}
       />

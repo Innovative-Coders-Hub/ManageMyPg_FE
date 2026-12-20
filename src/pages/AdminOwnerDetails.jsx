@@ -147,7 +147,7 @@ export default function AdminOwnerDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-12 w-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
             <Activity className="h-6 w-6 text-indigo-600 animate-spin" />
@@ -162,7 +162,7 @@ export default function AdminOwnerDetails() {
 
   if (error || !owner) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-6">
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb] p-6">
         <div className="max-w-md w-full bg-white rounded-3xl p-8 text-center shadow-xl border border-slate-200/80">
           <div className="h-16 w-16 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-rose-100">
             <AlertCircle size={32} />
@@ -186,7 +186,7 @@ export default function AdminOwnerDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-14">
+    <div className="min-h-screen bg-[#f4f7fb] pb-14">
       <SEO
         title={owner ? `${owner.fullName} | Owner Details` : 'Owner Verification'}
         description={`Verification and complete profile details for PG owner ${owner?.fullName || ''} on ManageMyPg.`}

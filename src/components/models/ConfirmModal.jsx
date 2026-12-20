@@ -29,11 +29,11 @@ export default function ConfirmModal({
         }
       case 'info':
         return {
-          bg: 'bg-indigo-50',
-          border: 'border-indigo-100',
-          text: 'text-indigo-600',
+          bg: 'bg-[#eaf3ff]',
+          border: 'border-[#cce1fb]',
+          text: 'text-[#1d7af2]',
           icon: <CheckCircle2 size={20} strokeWidth={2.5} />,
-          button: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-100'
+          button: 'bg-[#1d7af2] hover:bg-[#1665d8] shadow-blue-100'
         }
       default:
         return {
@@ -41,7 +41,7 @@ export default function ConfirmModal({
           border: 'border-amber-100',
           text: 'text-amber-600',
           icon: <AlertTriangle size={20} strokeWidth={2.5} />,
-          button: 'bg-slate-900 hover:bg-indigo-600 shadow-slate-100'
+          button: 'bg-slate-900 hover:bg-[#1d7af2] shadow-slate-100'
         }
     }
   }

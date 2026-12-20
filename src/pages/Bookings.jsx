@@ -53,7 +53,7 @@ import {
   getBookingDetails,
   getPgBookingSummary,
   cancelBooking,
-  getAllPgs,
+  getApprovedPgs as getAllPgs,
   getAllBookings,
   completeBooking
 } from '../api/ownerAuth'
@@ -77,24 +77,34 @@ const itemVariants = {
 /* =====================================================
    SUB-COMPONENTS
 ===================================================== */
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', isAccent = false, subtitle }) {
-  if (isAccent) {
-    colorClass = 'text-white'
-    bgClass = 'bg-indigo-600'
-  }
+function TopStat({ label, value, icon: Icon, featured = false, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]', subtitle }) {
   return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between gap-4 hover:shadow-md transition-all cursor-default flex-1 min-w-0 group">
-      <div className="min-w-0">
-        <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-1">{label}</div>
-        <div className="text-xl sm:text-2xl font-black text-slate-900 leading-tight truncate">{value}</div>
+    <div
+      className={`p-3 sm:p-3.5 lg:p-4 rounded-xl sm:rounded-2xl border flex items-center justify-between gap-2 sm:gap-3 h-full transition-all cursor-default flex-1 min-w-0 group ${
+        featured
+          ? 'bg-gradient-to-br from-[#1d7af2] to-[#1257bd] border-[#1565d8] text-white shadow-[0_6px_20px_rgba(29,122,242,0.22)]'
+          : 'bg-white border-[#e7edf5] text-[#172033] shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-md'
+      }`}
+    >
+      <div className="min-w-0 flex-1">
+        <div className={`text-[8px] sm:text-[8.5px] lg:text-[9px] font-black uppercase tracking-wider sm:tracking-widest truncate mb-0.5 ${featured ? 'text-white/85' : 'text-slate-400'}`}>
+          {label}
+        </div>
+        <div className={`text-base sm:text-lg lg:text-xl xl:text-2xl font-black leading-tight truncate ${featured ? 'text-white' : 'text-[#172033]'}`}>
+          {value}
+        </div>
         {subtitle && (
-          <div className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1 truncate">
+          <div className={`text-[7.5px] sm:text-[8px] lg:text-[8.5px] font-bold uppercase tracking-wider sm:tracking-widest mt-0.5 truncate ${featured ? 'text-white/80' : 'text-slate-500'}`}>
             {subtitle}
           </div>
         )}
       </div>
-      <div className={`h-12 w-12 rounded-2xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform duration-300`}>
-        {React.isValidElement(Icon) ? Icon : <Icon className="w-5 h-5 stroke-[2.5]" />}
+      <div
+        className={`h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${
+          featured ? 'bg-white/20 text-white border border-white/25' : `${bgClass} ${colorClass}`
+        }`}
+      >
+        {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 stroke-[2.2]" />}
       </div>
     </div>
   )
@@ -163,8 +173,12 @@ export default function Bookings() {
       try {
         const pgsData = await getAllPgs()
         setPgs(pgsData || [])
-        if (!pgId && pgsData && pgsData.length > 0) {
-          setActivePgId(pgsData[0].id)
+        if (pgsData && pgsData.length > 0) {
+          if (!pgId || !pgsData.some(p => p.id === pgId)) {
+            setActivePgId(pgsData[0].id)
+          }
+        } else if (pgId) {
+          setActivePgId('')
         }
       } catch (err) {
         toast.error('Failed to load PG properties')
@@ -343,7 +357,7 @@ export default function Bookings() {
 
   if (loading && !pgs.length) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
         <Loader2 className="animate-spin text-indigo-600" size={36} />
         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Bookings Hub...</span>
       </div>
@@ -351,22 +365,22 @@ export default function Bookings() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Bookings Management - Resident Reservations"
         description="Track and manage PG bookings, bed availability maps, and upcoming resident joining dates."
       />
 
       {/* HEADER BAR WITH PROPERTY SELECTOR & PDF ACTION */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <CalendarDays size={14} />
                 <span>Reservations Hub</span>
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                 Bookings Management
               </h1>
             </div>
@@ -374,7 +388,7 @@ export default function Bookings() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={exportBookingsPDF}
-                className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-sm active:scale-95"
+                className="flex items-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.28)] active:scale-95 cursor-pointer"
               >
                 <Download size={15} /> Export PDF
               </button>
@@ -397,19 +411,20 @@ export default function Bookings() {
 
         {/* TOP EXECUTIVE METRICS GRID */}
         {summary && (
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4 items-stretch">
             <TopStat
               label="Active Reservations"
               value={summary.totalActiveBookings || 0}
               icon={CalendarDays}
+              featured
               subtitle="Confirmed Bookings"
             />
             <TopStat
               label="Check-ins Today"
               value={summary.joiningToday || 0}
               icon={Clock}
-              colorClass="text-emerald-600"
-              bgClass="bg-emerald-50"
+              colorClass="text-[#168a58]"
+              bgClass="bg-[#e8faf1]"
               subtitle="Joining Resident(s)"
             />
             <div className="relative group flex-1 min-w-0">
@@ -417,8 +432,8 @@ export default function Bookings() {
                 label="Expiring Soon"
                 value={summary.expiringSoon || 0}
                 icon={AlertCircle}
-                colorClass="text-amber-600"
-                bgClass="bg-amber-50"
+                colorClass="text-[#c27a0c]"
+                bgClass="bg-[#fff6e6]"
                 subtitle="Within 48 Hours"
               />
               {summary.expiringSoon > 0 && (
@@ -428,11 +443,11 @@ export default function Bookings() {
               )}
             </div>
             <TopStat
-              label="Monthly Booking Revenue"
+              label="Monthly Revenue"
               value={`₹${(summary.totalBookingAmountThisMonth || 0).toLocaleString()}`}
               icon={IndianRupee}
-              colorClass="text-indigo-600"
-              bgClass="bg-indigo-50"
+              colorClass="text-[#6844d2]"
+              bgClass="bg-[#f1edff]"
               subtitle="Token Fees Collected"
             />
           </div>
@@ -470,24 +485,24 @@ export default function Bookings() {
         )}
 
         {/* VIEW SELECTOR & SEARCH TOOLBAR */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={() => setSelectedView('summary')}
-              className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+              className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
                 selectedView === 'summary'
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#1d7af2] text-white shadow-[0_4px_12px_rgba(29,122,242,0.25)]'
+                  : 'bg-[#f0f4f9] text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
               }`}
             >
               Bookings Dashboard
             </button>
             <button
               onClick={() => setSelectedView('map')}
-              className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+              className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
                 selectedView === 'map'
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#1d7af2] text-white shadow-[0_4px_12px_rgba(29,122,242,0.25)]'
+                  : 'bg-[#f0f4f9] text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
               }`}
             >
               Bed Availability Map
@@ -532,190 +547,176 @@ export default function Bookings() {
 
         {/* VIEW 1: DASHBOARD SUMMARY VIEW */}
         {selectedView === 'summary' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            {/* LEFT PANEL: STATUS BREAKDOWN & RATIO BARS */}
-            <div className="lg:col-span-4 space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
-                <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <PieChart size={16} className="text-indigo-600" /> Reservation Breakdown
-                </h3>
-
-                <div className="space-y-3.5">
-                  {summary?.bookingsByStatus && Object.entries(summary.bookingsByStatus).map(([status, count]) => {
-                    const pct = Math.round(((count || 0) / totalBookingsCount) * 100)
-                    return (
-                      <div key={status} className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-100 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <StatusPill status={status} />
-                          <span className="text-sm font-black text-slate-900">{count}</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              status === 'CONFIRMED' ? 'bg-emerald-500' :
-                              status === 'COMPLETED' ? 'bg-indigo-600' :
-                              status === 'EXPIRED' ? 'bg-amber-500' : 'bg-rose-500'
-                            }`}
-                            style={{ width: `${Math.min(100, Math.max(8, pct))}%` }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-
-                  {!summary?.bookingsByStatus && (
-                    <div className="text-center py-6 text-slate-400 text-[10px] font-black uppercase tracking-widest">
-                      No status breakdown data available
-                    </div>
-                  )}
-                </div>
+          <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#e7edf5] flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-[#172033] uppercase tracking-tight">Active Reservations</h3>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Verified resident bookings list</p>
               </div>
+              <span className="text-[10px] font-black bg-[#eaf3ff] text-[#1d7af2] border border-[#cce1fb] px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
+                {filteredBookings.length} Result(s)
+              </span>
             </div>
 
-            {/* RIGHT PANEL: RESERVATIONS LIST */}
-            <div className="lg:col-span-8 space-y-4">
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Active Reservations</h3>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Verified resident bookings list</p>
-                  </div>
-                  <span className="text-[10px] font-black bg-slate-100 text-slate-600 px-3 py-1 rounded-full uppercase tracking-widest">
-                    {filteredBookings.length} Result(s)
-                  </span>
+            {filteredBookings.length === 0 ? (
+              <div className="p-14 text-center">
+                <div className="h-14 w-14 bg-[#f4f7fb] rounded-2xl flex items-center justify-center text-slate-300 mx-auto mb-3 border border-[#e7edf5]">
+                  <Users size={28} />
                 </div>
-
-                <div className="divide-y divide-slate-100">
-                  {filteredBookings.length === 0 ? (
-                    <div className="p-16 text-center">
-                      <div className="h-16 w-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 mx-auto mb-3 border border-slate-100">
-                        <Users size={32} />
-                      </div>
-                      <h4 className="text-xs font-black text-slate-900 uppercase">No reservations found</h4>
-                      <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mt-1">Try adjusting search or status filters</p>
-                    </div>
-                  ) : (
-                    filteredBookings.map((booking) => (
-                      <div
+                <h4 className="text-xs font-black text-[#172033] uppercase">No reservations found</h4>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest mt-1">Try adjusting search or status filters</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                      <th className="py-2.5 px-4">Resident</th>
+                      <th className="py-2.5 px-3 hidden sm:table-cell">Room / Bed</th>
+                      <th className="py-2.5 px-3 hidden md:table-cell">Joining Date</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-4 text-right">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e7edf5] text-xs">
+                    {filteredBookings.map((booking) => (
+                      <tr
                         key={booking.id}
                         onClick={() => handleViewBookingDetails(booking.id)}
-                        className="p-5 flex items-center justify-between hover:bg-indigo-50/40 transition-all group cursor-pointer"
+                        className="hover:bg-[#f8fafc] transition-colors cursor-pointer group"
                       >
-                        <div className="flex items-center gap-4 min-w-0">
-                          <div className="h-11 w-11 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black text-base border border-indigo-100 shrink-0 group-hover:scale-105 transition-transform">
-                            {booking.customerName?.charAt(0) || 'U'}
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight truncate group-hover:text-indigo-600 transition-colors">{booking.customerName}</h4>
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{booking.mobileNumber}</span>
-                              <span className="h-1 w-1 bg-slate-300 rounded-full" />
-                              <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest truncate">{booking.roomName} • {booking.bedName}</span>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="h-9 w-9 bg-[#eaf3ff] text-[#1d7af2] rounded-xl flex items-center justify-center font-black text-sm border border-[#cce1fb] shrink-0">
+                              {booking.customerName?.charAt(0) || 'U'}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-black text-[#172033] uppercase tracking-tight truncate group-hover:text-[#1d7af2] transition-colors">
+                                {booking.customerName}
+                              </div>
+                              <div className="text-[10px] font-bold text-slate-400 mt-0.5 flex items-center gap-2">
+                                <span>{booking.mobileNumber}</span>
+                                <span className="sm:hidden text-[#1d7af2]">• {booking.roomName} • {booking.bedName}</span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-
-                        <div className="flex items-center gap-6 shrink-0">
-                          <div className="hidden md:block text-right">
-                            <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block">Joining Date</span>
-                            <span className="text-xs font-black text-slate-800">{dayjs(booking.plannedJoiningDate).format('DD MMM YYYY')}</span>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <StatusPill status={booking.status} />
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleViewBookingDetails(booking.id)
-                              }}
-                              className="p-2 text-slate-400 group-hover:text-indigo-600 transition-colors rounded-lg group-hover:bg-indigo-50"
-                            >
-                              <ChevronRight size={18} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+                        </td>
+                        <td className="py-3.5 px-3 hidden sm:table-cell">
+                          <span className="text-[11px] font-extrabold text-[#1d7af2] uppercase tracking-wide">
+                            {booking.roomName} • {booking.bedName}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 hidden md:table-cell font-bold text-[#172033] whitespace-nowrap">
+                          {dayjs(booking.plannedJoiningDate).format('DD MMM YYYY')}
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <StatusPill status={booking.status} />
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleViewBookingDetails(booking.id)
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#f0f4f9] group-hover:bg-[#1d7af2] text-[#172033] group-hover:text-white text-[9.5px] font-black uppercase tracking-wider transition-colors"
+                          >
+                            View <ChevronRight size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </div>
+            )}
           </div>
         ) : (
 
           /* VIEW 2: INTERACTIVE BED AVAILABILITY MAP */
-          <div className="space-y-6">
-            {availability.map((floor) => (
-              <div key={floor.id} className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="h-1 w-5 bg-indigo-600 rounded-full" />
-                  <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest">
-                    {floor.name?.toString().toUpperCase().startsWith('FLOOR') ? floor.name : `FLOOR ${floor.name}`}
-                  </h3>
-                </div>
+          <div className="space-y-5">
+            {availability.length > 0 && (
+              <div className="bg-white rounded-xl border border-[#e7edf5] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-[0_2px_8px_rgba(15,23,42,0.03)]">
+                <span className="text-[10px] font-black text-[#172033] uppercase tracking-widest">
+                  Click any available bed below to create a reservation
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#168a58]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#168a58]" /> Available to Reserve
+                </span>
+              </div>
+            )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                  {floor.rooms.map((room) => (
-                    <div key={room.id} className="bg-slate-50/60 rounded-xl p-4 border border-slate-100 transition-all hover:bg-white hover:border-slate-200">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <div className="text-xs font-black text-slate-900 uppercase leading-none">{room.name}</div>
-                          <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                            {room.roomType} • {room.sharing} Sharing
+            {availability.map((floor) => {
+              const availableBeds = floor.rooms.reduce((sum, r) => sum + (r.beds?.length || 0), 0)
+              return (
+                <div key={floor.id} className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-[#e7edf5] bg-[#f8fafc] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#1d7af2]" />
+                      <h3 className="text-xs font-black text-[#172033] uppercase tracking-widest">
+                        {floor.name?.toString().toUpperCase().startsWith('FLOOR') ? floor.name : `FLOOR ${floor.name}`}
+                      </h3>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        • {floor.rooms.length} Room{floor.rooms.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-[#e8faf1] text-[#168a58] border border-[#b7f0d3] text-[10px] font-black uppercase tracking-wider">
+                      {availableBeds} Available
+                    </span>
+                  </div>
+
+                  <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {floor.rooms.map((room) => {
+                      const formattedType = String(room.roomType || '').replace(/_/g, '-')
+                      return (
+                        <div key={room.id} className="bg-[#f8fafc] rounded-xl border border-[#e7edf5] overflow-hidden flex flex-col transition-all hover:border-[#cce1fb] hover:shadow-sm">
+                          <div className="px-3.5 py-2.5 bg-white border-b border-[#e7edf5] flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-xs font-black text-[#172033] uppercase leading-none truncate">Room {room.name}</div>
+                              <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-1 truncate">
+                                {formattedType} • {room.sharing} Sharing
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-md text-[8.5px] font-black uppercase tracking-wider shrink-0 bg-[#e8faf1] text-[#168a58] border border-[#b7f0d3]">
+                              {room.beds.length} Free
+                            </span>
                           </div>
-                        </div>
-                        <div className={`h-2 w-2 rounded-full ${room.beds.some(b => !b.isOccupied && !b.isBooked) ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                      </div>
 
-                      <div className="grid grid-cols-3 gap-2">
-                        {room.beds.map((bed) => {
-                          const isAvailable = !bed.isOccupied && !bed.isBooked
-                          return (
-                            <button
-                              key={bed.id}
-                              disabled={bed.isOccupied}
-                              onClick={() => {
-                                if (isAvailable) {
+                          <div className="p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 items-start">
+                            {room.beds.map((bed) => (
+                              <button
+                                key={bed.id}
+                                type="button"
+                                onClick={() => {
                                   setSelectedBed({ ...bed, roomId: room.id, roomType: room.roomType, sharing: room.sharing, roomName: room.name, bedId: bed.id })
                                   setShowBookingModal(true)
-                                } else if (bed.isBooked) {
-                                  toast.info('Bed is booked until ' + dayjs(bed.bookedTillDate).format('DD MMM'))
-                                }
-                              }}
-                              className={`group relative rounded-xl border transition-all flex flex-col items-center justify-center p-2 text-center ${
-                                isAvailable
-                                  ? 'bg-white border-slate-200 hover:border-indigo-500 hover:shadow-sm active:scale-95 cursor-pointer'
-                                  : bed.isBooked
-                                  ? 'bg-indigo-50 border-indigo-100 cursor-pointer hover:bg-indigo-100'
-                                  : 'bg-slate-100/50 border-slate-100 cursor-not-allowed grayscale'
-                              }`}
-                            >
-                              <img
-                                src={isAvailable ? AvailableBedImg : bed.isBooked ? ReservedBedImg : OccupiedBedImg}
-                                alt={bed.name}
-                                className={`h-6 w-auto object-contain transition-transform duration-300 group-hover:scale-110 mb-1 ${!isAvailable && !bed.isBooked ? 'opacity-30' : 'opacity-100'}`}
-                              />
-                              <span className="text-[8px] font-black text-slate-900 uppercase tracking-tight leading-none block">{bed.name}</span>
-                              <span className={`text-[7px] font-black uppercase mt-1 block ${
-                                isAvailable ? 'text-emerald-600 group-hover:text-indigo-600' : bed.isBooked ? 'text-indigo-600' : 'text-slate-400'
-                              }`}>
-                                {isAvailable ? 'Reserve' : bed.isBooked ? 'Booked' : 'Occupied'}
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ))}
+                                }}
+                                className="group relative rounded-xl border bg-white border-[#b7f0d3] hover:border-[#1d7af2] hover:bg-[#eaf3ff]/60 shadow-2xs active:scale-95 cursor-pointer transition-all flex flex-col items-center justify-center py-2.5 px-2 text-center"
+                              >
+                                <img
+                                  src={AvailableBedImg}
+                                  alt={bed.name}
+                                  className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-110 mb-1.5"
+                                />
+                                <span className="text-[10px] font-black text-[#172033] uppercase tracking-tight leading-none block">{bed.name}</span>
+                                <span className="text-[8px] font-black uppercase tracking-wider mt-1 block text-[#168a58] group-hover:text-[#1d7af2]">
+                                  Reserve
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
 
             {availability.length === 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-16 text-center">
+              <div className="bg-white rounded-2xl border border-[#e7edf5] p-16 text-center">
                 <Building2 size={36} className="text-slate-300 mx-auto mb-3" />
-                <h4 className="text-sm font-black text-slate-900 uppercase">No floor layout found</h4>
+                <h4 className="text-sm font-black text-[#172033] uppercase">No floor layout found</h4>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Configure floors and beds in property details</p>
               </div>
             )}
@@ -731,8 +732,14 @@ export default function Bookings() {
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
               <div>
                 <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">Create Resident Booking</h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-100">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  {pgs.find(p => p.id === pgId)?.pgName && (
+                    <span className="inline-flex items-center gap-1.5 text-[9px] font-black text-slate-700 uppercase tracking-widest bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
+                      <Building2 size={11} className="text-[#1d7af2]" />
+                      {pgs.find(p => p.id === pgId)?.pgName}
+                    </span>
+                  )}
+                  <span className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest bg-[#eaf3ff] px-2.5 py-0.5 rounded-md border border-[#cce1fb]">
                     {selectedBed?.roomName} • {selectedBed?.name}
                   </span>
                 </div>
@@ -753,7 +760,7 @@ export default function Bookings() {
                       type="text"
                       value={bookingForm.customerName}
                       onChange={e => setBookingForm({...bookingForm, customerName: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                       placeholder="Full Name"
                     />
                   </div>
@@ -768,14 +775,14 @@ export default function Bookings() {
                       maxLength={10}
                       value={bookingForm.mobileNumber}
                       onChange={e => setBookingForm({...bookingForm, mobileNumber: e.target.value.replace(/\D/g, '').slice(0, 10)})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                       placeholder="10-digit phone"
                     />
                   </div>
                 </div>
-                <div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 block">Gender</label>
                   <CustomDropdown
-                    label="Gender"
                     value={bookingForm.gender}
                     options={[
                       { id: 'MALE', label: 'MALE' },
@@ -795,7 +802,7 @@ export default function Bookings() {
                     min={dayjs().format('YYYY-MM-DD')}
                     value={bookingForm.plannedJoiningDate}
                     onChange={e => setBookingForm({...bookingForm, plannedJoiningDate: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                   />
                 </div>
                 <div className="space-y-1">
@@ -807,7 +814,7 @@ export default function Bookings() {
                       type="number"
                       value={bookingForm.bookingAmount}
                       onChange={e => setBookingForm({...bookingForm, bookingAmount: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       placeholder="0.00"
                     />
                   </div>
@@ -821,7 +828,7 @@ export default function Bookings() {
                       type="number"
                       value={bookingForm.expectedTotalAdvance}
                       onChange={e => setBookingForm({...bookingForm, expectedTotalAdvance: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       placeholder="0.00"
                     />
                   </div>
@@ -833,14 +840,14 @@ export default function Bookings() {
                 <textarea
                   value={bookingForm.notes}
                   onChange={e => setBookingForm({...bookingForm, notes: e.target.value})}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all min-h-[80px] resize-none"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all min-h-[80px] resize-none"
                   placeholder="Notes regarding arrival time or special requests..."
                 />
               </div>
 
               <button
                 disabled={submitting}
-                className="w-full bg-indigo-600 text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all disabled:opacity-50 mt-2 flex items-center justify-center gap-2"
+                className="w-full bg-[#1d7af2] text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:bg-[#1665d8] transition-all disabled:opacity-50 mt-2 flex items-center justify-center gap-2"
               >
                 {submitting ? <Loader2 size={16} className="animate-spin" /> : 'Confirm Booking'}
               </button>
@@ -875,7 +882,7 @@ export default function Bookings() {
                 {/* Drawer Header */}
                 <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-11 w-11 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-black text-lg shrink-0 shadow-xs border border-indigo-500/30">
+                    <div className="h-11 w-11 bg-[#1d7af2] text-white rounded-xl flex items-center justify-center font-black text-lg shrink-0 shadow-xs border border-blue-400/30">
                       {viewDetails.customerName?.charAt(0) || 'U'}
                     </div>
                     <div className="min-w-0">
@@ -885,7 +892,7 @@ export default function Bookings() {
                         </h3>
                         <StatusPill status={viewDetails.status} />
                       </div>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                         Booking ID #{viewDetails.id?.slice(-8)}
                       </p>
                     </div>
@@ -893,7 +900,7 @@ export default function Bookings() {
                   <button
                     onClick={() => setViewDetails(null)}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -905,7 +912,7 @@ export default function Bookings() {
                   {/* RESIDENT & CONTACT INFORMATION */}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-2.5 flex items-center gap-2">
-                      <User size={15} className="text-indigo-600" /> Resident Details
+                      <User size={15} className="text-[#1d7af2]" /> Resident Details
                     </h4>
                     <div className="grid grid-cols-2 gap-3 text-xs font-bold text-slate-900">
                       <div>
@@ -928,12 +935,12 @@ export default function Bookings() {
                   {/* ROOM ALLOCATION & DATES */}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-2.5 flex items-center gap-2">
-                      <Building2 size={15} className="text-indigo-600" /> Allocation & Stay
+                      <Building2 size={15} className="text-[#1d7af2]" /> Allocation & Stay
                     </h4>
                     <div className="space-y-2.5 text-xs font-bold text-slate-900">
                       <div className="flex items-center justify-between py-1 border-b border-slate-100">
                         <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Assigned Room & Bed</span>
-                        <span className="text-indigo-600 font-black">{viewDetails.roomName} • {viewDetails.bedName}</span>
+                        <span className="text-[#1d7af2] font-black">{viewDetails.roomName} • {viewDetails.bedName}</span>
                       </div>
                       <div className="flex items-center justify-between py-1 border-b border-slate-100">
                         <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Planned Joining Date</span>
@@ -951,16 +958,16 @@ export default function Bookings() {
                   {/* FINANCIAL SUMMARY */}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-2.5 flex items-center gap-2">
-                      <IndianRupee size={15} className="text-indigo-600" /> Payment & Advance
+                      <IndianRupee size={15} className="text-[#1d7af2]" /> Payment & Advance
                     </h4>
                     <div className="grid grid-cols-2 gap-3 text-xs font-bold">
                       <div className="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
                         <span className="text-[8px] font-black text-emerald-600 uppercase tracking-widest block mb-0.5">Token Paid</span>
                         <span className="text-base font-black text-emerald-700">₹{viewDetails.bookingAmount || 0}</span>
                       </div>
-                      <div className="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100">
-                        <span className="text-[8px] font-black text-indigo-600 uppercase tracking-widest block mb-0.5">Expected Advance</span>
-                        <span className="text-base font-black text-indigo-700">₹{viewDetails.expectedTotalAdvance || 0}</span>
+                      <div className="bg-[#eaf3ff]/70 p-3 rounded-xl border border-[#cce1fb]">
+                        <span className="text-[8px] font-black text-[#1d7af2] uppercase tracking-widest block mb-0.5">Expected Advance</span>
+                        <span className="text-base font-black text-[#172033]">₹{viewDetails.expectedTotalAdvance || 0}</span>
                       </div>
                     </div>
                   </div>
@@ -969,7 +976,7 @@ export default function Bookings() {
                   {viewDetails.notes && (
                     <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
                       <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-2 flex items-center gap-2">
-                        <FileText size={15} className="text-indigo-600" /> Special Instructions / Notes
+                        <FileText size={15} className="text-[#1d7af2]" /> Special Instructions / Notes
                       </h4>
                       <p className="text-xs font-medium text-slate-600 leading-relaxed italic bg-slate-50 p-3 rounded-xl border border-slate-100">
                         "{viewDetails.notes}"
@@ -1005,7 +1012,7 @@ export default function Bookings() {
                     onClick={() => setViewDetails(null)}
                     className="w-full bg-slate-100 text-slate-600 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all active:scale-95 cursor-pointer text-center"
                   >
-                    Close Drawer
+                    Close
                   </button>
                 </div>
               </motion.div>

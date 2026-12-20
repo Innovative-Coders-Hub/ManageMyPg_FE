@@ -82,7 +82,7 @@ export default function ProfileImageCropper({ image, onCancel, onSave }) {
         className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md p-8 relative border border-white/20"
         onClick={e => e.stopPropagation()}
       >
-        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 rounded-t-[2.5rem]" />
+        <div className="absolute top-0 left-0 w-full h-1.5 bg-[#1d7af2] rounded-t-[2.5rem]" />
 
         <button
           onClick={onCancel}
@@ -94,7 +94,7 @@ export default function ProfileImageCropper({ image, onCancel, onSave }) {
         <div className="space-y-6">
           {/* Header */}
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm">
+            <div className="h-10 w-10 rounded-xl bg-[#eaf3ff] border border-[#cce1fb] flex items-center justify-center text-[#1d7af2] shadow-sm">
               <Crop size={18} strokeWidth={2.5} />
             </div>
             <div>
@@ -127,7 +127,7 @@ export default function ProfileImageCropper({ image, onCancel, onSave }) {
                 <Sliders size={12} strokeWidth={3} />
                 Zoom Level
               </span>
-              <span className="text-[10px] font-black text-indigo-600">{(zoom * 100).toFixed(0)}%</span>
+              <span className="text-[10px] font-black text-[#1d7af2]">{(zoom * 100).toFixed(0)}%</span>
             </div>
             <input
               type="range"
@@ -136,7 +136,7 @@ export default function ProfileImageCropper({ image, onCancel, onSave }) {
               step={0.01}
               value={zoom}
               onChange={e => setZoom(e.target.value)}
-              className="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              className="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-[#1d7af2]"
             />
           </div>
 
@@ -150,7 +150,7 @@ export default function ProfileImageCropper({ image, onCancel, onSave }) {
             <button
               onClick={handleSave}
               disabled={processing}
-              className="flex-[2] h-[46px] bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all disabled:opacity-40 shadow-lg shadow-slate-100 active:scale-95 flex items-center justify-center gap-2"
+              className="flex-[2] h-[46px] bg-[#1d7af2] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-lg shadow-blue-100 active:scale-95 flex items-center justify-center gap-2"
             >
               {processing ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
