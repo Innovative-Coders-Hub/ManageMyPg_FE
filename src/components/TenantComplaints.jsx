@@ -26,7 +26,7 @@ import {
   getTenantComplaints,
   createComplaint
 } from '../api/ownerAuth'
-import { getFullImageUrl } from '../api/api'
+import ComplaintImage from './ComplaintImage'
 import { MAX_UPLOAD_SIZE_LABEL } from './utills/imageCompressor'
 import toast from 'react-hot-toast'
 
@@ -427,18 +427,13 @@ export default function TenantComplaints({ pgId }) {
                       <ImageIcon size={13} />
                       Attached Image
                     </h4>
-                    <a
-                      href={getFullImageUrl(selectedComplaint.complaintImageUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <ComplaintImage
+                      complaintId={selectedComplaint.id}
+                      imageUrl={selectedComplaint.complaintImageUrl}
+                      alt={selectedComplaint.title}
                       className="block bg-white border border-slate-200/80 rounded-xl p-2 hover:border-indigo-300 transition-colors"
-                    >
-                      <img
-                        src={getFullImageUrl(selectedComplaint.complaintImageUrl)}
-                        alt={selectedComplaint.title}
-                        className="max-h-56 w-full object-contain rounded-lg"
-                      />
-                    </a>
+                      imageClassName="max-h-56 w-full object-contain rounded-lg"
+                    />
                   </div>
                 )}
 

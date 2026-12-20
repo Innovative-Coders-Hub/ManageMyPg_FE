@@ -5,7 +5,7 @@ import { useAppScope } from '../context/AppScopeContext'
 import SEO from '../components/SEO'
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
-import { getFullImageUrl } from '../api/api'
+import ComplaintImage from '../components/ComplaintImage'
 import {
   getOwnerComplaints,
   updateComplaintStatus,
@@ -689,19 +689,13 @@ export default function OwnerComplaints() {
                         <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
                           <ImageIcon size={12} /> Attached Issue Photo
                         </span>
-                        <a
-                          href={getFullImageUrl(selectedComplaint.complaintImageUrl)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <ComplaintImage
+                          complaintId={selectedComplaint.id}
+                          imageUrl={selectedComplaint.complaintImageUrl}
+                          alt={selectedComplaint.title}
                           className="block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-indigo-300 transition-colors p-1.5"
-                          title="Click to view full image"
-                        >
-                          <img
-                            src={getFullImageUrl(selectedComplaint.complaintImageUrl)}
-                            alt={selectedComplaint.title}
-                            className="max-h-56 w-full object-contain rounded-lg"
-                          />
-                        </a>
+                          imageClassName="max-h-56 w-full object-contain rounded-lg"
+                        />
                       </div>
                     )}
                     
