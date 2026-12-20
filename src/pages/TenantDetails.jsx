@@ -39,6 +39,7 @@ import toast from 'react-hot-toast'
 import PaymentModal from '../components/models/PaymentModal'
 import { printRentReceipt } from '../components/PrintRentReceipt'
 import { numberToWords } from '../components/utills/numberUtils'
+import TenantDocumentViewer from '../components/TenantDocumentViewer'
 
 const IMAGE_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managemypg.com/managemypg'
 
@@ -658,7 +659,7 @@ export default function TenantDetails() {
                         </div>
                       </div>
                       <button
-                        onClick={() => setPreviewImage({ url: `${IMAGE_BASE_URL}${doc.url}`, title: doc.type })}
+                        onClick={() => setPreviewImage({ id: doc.id, url: doc.url, title: doc.type })}
                         className="h-8 w-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all cursor-pointer shadow-xs shrink-0"
                         title="View Document"
                       >
@@ -750,10 +751,11 @@ export default function TenantDetails() {
                 </button>
               </div>
               <div className="p-4 bg-slate-100 flex items-center justify-center">
-                <img
-                  src={previewImage.url}
-                  alt={previewImage.title}
-                  className="max-h-[75vh] w-auto object-contain rounded-xl shadow-md"
+                <TenantDocumentViewer
+                  documentId={previewImage.id}
+                  documentUrl={previewImage.url}
+                  title={previewImage.title}
+                  imageClassName="max-h-[75vh] w-auto object-contain rounded-xl shadow-md"
                 />
               </div>
             </motion.div>

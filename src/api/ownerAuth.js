@@ -327,6 +327,22 @@ export async function getOwnerComplaints(pgId, page = 0, size = 10) {
   return res.data
 }
 
+export async function getComplaintImage(complaintId) {
+  const res = await api.get(
+    `/api/files/complaints/${encodeURIComponent(complaintId)}`,
+    { responseType: 'blob' }
+  )
+  return res.data
+}
+
+export async function getTenantDocument(documentId) {
+  const res = await api.get(
+    `/api/files/tenants/documents/${encodeURIComponent(documentId)}`,
+    { responseType: 'blob' }
+  )
+  return res.data
+}
+
 export async function updateComplaintStatus(complaintId, payload) {
   return api.put(
     `/mmp/complaints/${complaintId}/status`,

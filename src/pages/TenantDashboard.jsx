@@ -47,6 +47,7 @@ import TenantHeader from '../components/TenantHeader'
 import { MAX_UPLOAD_SIZE_BYTES, MAX_UPLOAD_SIZE_LABEL } from '../components/utills/imageCompressor'
 import { printRentReceipt } from '../components/PrintRentReceipt'
 import { numberToWords } from '../components/utills/numberUtils'
+import TenantDocumentViewer from '../components/TenantDocumentViewer'
 
 const TenantComplaints = lazy(() => import('../components/TenantComplaints'))
 const ProfileImageCropper = lazy(() => import('../components/models/ProfileImageCropper'))
@@ -1253,19 +1254,11 @@ export default function TenantDashboard() {
                 </button>
               </div>
               <div className="p-6 flex flex-col items-center justify-center bg-slate-50 max-h-[75vh] overflow-auto">
-                {String(previewDoc.url || '').toLowerCase().endsWith('.pdf') ? (
-                  <iframe
-                    src={getFullImageUrl(previewDoc.url)}
-                    title={previewDoc.type}
-                    className="w-full h-[60vh] rounded-xl border border-slate-200 bg-white"
-                  />
-                ) : (
-                  <img
-                    src={getFullImageUrl(previewDoc.url)}
-                    alt={previewDoc.type}
-                    className="max-h-[60vh] rounded-xl object-contain border border-slate-200 bg-white shadow-sm"
-                  />
-                )}
+                <TenantDocumentViewer
+                  documentId={previewDoc.id}
+                  documentUrl={previewDoc.url}
+                  title={previewDoc.type}
+                />
               </div>
           </div>
         </div>
