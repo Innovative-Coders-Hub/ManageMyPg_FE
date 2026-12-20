@@ -42,6 +42,16 @@ export async function getOwnerProfile(forceRefresh = false) {
   return ownerProfilePromise
 }
 
+export function isPgApproved(pg) {
+  return Boolean(pg && (pg.approved === true || pg.isApproved === true || pg.status === 'APPROVED'))
+}
+
+export async function getApprovedPgs(forceRefresh = false) {
+  const data = await getAllPgs(forceRefresh)
+  const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])
+  return list.filter(isPgApproved)
+}
+
 export async function getAllPgs(forceRefresh = false) {
   const now = Date.now()
   if (!forceRefresh && allPgsCache && now - allPgsTimestamp < 10000) {

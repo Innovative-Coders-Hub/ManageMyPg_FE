@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 import {
   LayoutDashboard,
   Building2,
@@ -19,7 +20,7 @@ import {
   ChevronDown,
   Gift
 } from 'lucide-react'
-import { ownerLogout, getAllPgs, getOwnerProfile } from '../api/ownerDashboardApi'
+import { ownerLogout, getApprovedPgs as getAllPgs, getOwnerProfile } from '../api/ownerDashboardApi'
 import { useAppScope } from '../context/AppScopeContext'
 import LogoImg from '../assets/managemypg.png'
 
@@ -29,15 +30,15 @@ const ConfirmModal = lazy(() => import('../components/ConfirmModal'))
 const NAV = [
   { to: '/home', label: 'Dashboard', icon: LayoutDashboard, color: 'text-sky-400', activeColor: 'text-sky-600', bg: 'bg-sky-500/20' },
   { to: '/my-pgs', label: 'My PGs', icon: Building2, color: 'text-indigo-400', activeColor: 'text-indigo-600', bg: 'bg-indigo-400/20' },
-  { to: '/bookings', label: 'Bookings', icon: Calendar, color: 'text-purple-400', activeColor: 'text-purple-600', bg: 'bg-purple-400/20' },
   { to: '/tenants', label: 'Tenants', icon: Users, color: 'text-emerald-400', activeColor: 'text-emerald-600', bg: 'bg-emerald-400/20', hasSubmenu: true },
-  { to: '/tenant-deletion-requests', label: 'Deletion Requests', icon: AlertCircle, color: 'text-rose-400', activeColor: 'text-rose-600', bg: 'bg-rose-400/20' },
+  { to: '/bookings', label: 'Bookings', icon: Calendar, color: 'text-purple-400', activeColor: 'text-purple-600', bg: 'bg-purple-400/20' },
   { to: '/rents', label: 'Rent Payments', icon: CreditCard, color: 'text-rose-400', activeColor: 'text-rose-600', bg: 'bg-rose-400/20' },
+  { to: '/complaints', label: 'Complaints', icon: AlertCircle, color: 'text-red-400', activeColor: 'text-red-600', bg: 'bg-red-400/20', hasSubmenu: true },
   { to: '/expenses', label: 'Expenses', icon: Wallet, color: 'text-amber-400', activeColor: 'text-amber-600', bg: 'bg-amber-400/20' },
   { to: '/workers', label: 'Workers', icon: Briefcase, color: 'text-cyan-400', activeColor: 'text-cyan-600', bg: 'bg-cyan-400/20', hasSubmenu: true },
   { to: '/offers', label: 'Offers', icon: Tag, color: 'text-orange-400', activeColor: 'text-orange-600', bg: 'bg-orange-400/20' },
   { to: '/referrals', label: 'Referrals', icon: Gift, color: 'text-emerald-400', activeColor: 'text-emerald-600', bg: 'bg-emerald-400/20' },
-  { to: '/complaints', label: 'Complaints', icon: AlertCircle, color: 'text-red-400', activeColor: 'text-red-600', bg: 'bg-red-400/20', hasSubmenu: true },
+  { to: '/tenant-deletion-requests', label: 'Deletion Requests', icon: AlertCircle, color: 'text-rose-400', activeColor: 'text-rose-600', bg: 'bg-rose-400/20' },
   // { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
   { to: '/ownerProfile', label: 'Profile', icon: User, color: 'text-slate-400', activeColor: 'text-slate-600', bg: 'bg-slate-400/20' },
 ]
@@ -224,8 +225,8 @@ export default function Sidebar({
               'group flex items-center gap-2.5 rounded-xl px-2.5 py-1 sm:py-1.5 transition-all duration-150',
               collapsed ? 'justify-center' : 'justify-start',
               isActive
-                ? 'bg-indigo-600 text-white shadow-sm font-bold'
-                : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                ? 'bg-[#1d7af2] text-white shadow-[0_4px_14px_rgba(29,122,242,0.28)] font-bold'
+                : 'text-[#d7dfec] hover:bg-white/[0.07] hover:text-white'
             )
           }
           onClick={() => {
@@ -437,13 +438,13 @@ export default function Sidebar({
         className={cx(
           'hidden md:flex flex-col transition-all duration-300 shrink-0 h-screen fixed top-0 left-0 bottom-0 z-30 shadow-xl overflow-hidden',
           collapsed ? 'w-16' : 'w-52',
-          'bg-gradient-to-b from-indigo-700 via-indigo-800 to-slate-900'
+          'bg-[#0b1220] border-r border-white/[0.08]'
         )}
       >
         {/* HEADER BRAND & TOGGLE */}
         <div
           className={cx(
-            'flex items-center border-b border-white/10 px-3 py-2.5 transition-all duration-300 h-14 shrink-0',
+            'mmp-sidebar-header flex items-center border-b border-white/10 px-3 transition-all duration-300 shrink-0',
             collapsed ? 'justify-center' : 'justify-between'
           )}
         >
@@ -479,7 +480,7 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* NAVIGATION LINKS - FIT ALL 11 ITEMS WITHOUT SCROLLBAR */}
+        {/* NAVIGATION LINKS */}
         <nav className="flex-1 px-2.5 py-2 flex flex-col justify-between overflow-y-auto no-scrollbar">
           {NAV.map((item) => (
             <NavItem key={item.to} {...item} Icon={item.icon} />
@@ -499,7 +500,7 @@ export default function Sidebar({
         className={cx(
           'fixed left-0 top-0 bottom-0 z-50 w-64 transition-transform shadow-2xl flex flex-col',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
-          'bg-gradient-to-b from-indigo-700 via-indigo-800 to-slate-900'
+          'bg-[#0b1220] border-r border-white/[0.08]'
         )}
       >
         <div className="px-3 py-2.5 border-b border-white/10 text-white flex items-center justify-between min-w-0 h-14 shrink-0">
@@ -545,7 +546,7 @@ export default function Sidebar({
               try {
                 await ownerLogout()
               } finally {
-                localStorage.clear()
+                clearLocalStoragePreservingAnalyticsConsent()
                 window.location.replace('/manage/mypg/signin')
               }
             }}

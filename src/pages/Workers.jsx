@@ -38,7 +38,7 @@ import {
 } from 'lucide-react'
 import {
   getWorkers,
-  getAllPgs,
+  getApprovedPgs as getAllPgs,
   createWorker,
   updateWorker,
   updateWorkerStatus,
@@ -73,15 +73,15 @@ const getFullImageUrl = (path) => {
 /* =====================================================
    SUB-COMPONENTS
 ===================================================== */
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50' }) {
+function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]' }) {
   return (
-    <div className="bg-white p-3.5 px-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3.5 hover:shadow-md transition-all cursor-default min-w-[120px]">
-      <div className={`h-10 w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
-        {React.isValidElement(Icon) ? Icon : <Icon className="w-5 h-5 stroke-[2.2]" />}
+    <div className="bg-white p-2.5 sm:p-3 lg:p-3.5 rounded-xl border border-[#e7edf5] shadow-sm flex items-center gap-2.5 sm:gap-3 hover:shadow-md transition-all cursor-default min-w-0 h-full">
+      <div className={`h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
+        {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 stroke-[2.2]" />}
       </div>
-      <div className="min-w-0">
-        <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
-        <div className="text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[8px] sm:text-[8.5px] lg:text-[9px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest truncate mb-0.5">{label}</div>
+        <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
       </div>
     </div>
   )
@@ -113,7 +113,7 @@ function WorkerAvatar({ name, profileImageUrl, status, size = "w-12 h-12" }) {
   const fullImageUrl = getFullImageUrl(profileImageUrl)
 
   return (
-    <div className={`shrink-0 relative ${size} rounded-2xl border shadow-sm overflow-hidden bg-indigo-600 text-white border-indigo-500 flex items-center justify-center`}>
+    <div className={`shrink-0 relative ${size} rounded-2xl border shadow-sm overflow-hidden bg-[#1d7af2] text-white border-[#1565d8] flex items-center justify-center`}>
       {fullImageUrl && !imageError ? (
         <img
           src={fullImageUrl}
@@ -176,8 +176,14 @@ export default function Workers() {
             : []
         setPgs(finalPgs)
 
-        if (!pgId && finalPgs.length > 0) {
-          setActivePgId(finalPgs[0].id)
+        if (finalPgs.length > 0) {
+          if (!pgId || !finalPgs.some(p => p.id === pgId)) {
+            setActivePgId(finalPgs[0].id)
+            return
+          }
+        } else if (pgId) {
+          setActivePgId('')
+          setLoading(false)
           return
         }
 
@@ -332,22 +338,22 @@ export default function Workers() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Worker Management - Staff Roster"
         description="Manage your PG staff, track roles, salaries, and work statuses across all PG properties."
       />
 
       {/* STICKY HEADER & PORTFOLIO METRICS */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Briefcase size={14} />
                 <span>Personnel Roster</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Staff & Workers
               </h1>
             </div>
@@ -366,26 +372,26 @@ export default function Workers() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* TOOLBAR: PROPERTY SCOPE, SEARCH, ROLE & STATUS FILTERS */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3.5">
           
-          <div className="flex flex-col sm:flex-row items-center gap-3 flex-1 w-full">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 min-w-0">
             <CustomDropdown
               label="Property Scope"
               value={pgId || ''}
               options={pgs.map(pg => ({ id: pg.id, label: pg.pgName }))}
               onChange={(val) => setActivePgId(val)}
               icon={Building2}
-              className="w-full sm:w-56"
+              className="w-full sm:w-56 shrink-0"
             />
 
-            <div className="relative flex-1 w-full">
+            <div className="relative flex-1 min-w-0">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search staff name or phone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-[#172033] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -403,38 +409,38 @@ export default function Workers() {
               ]}
               onChange={setRoleFilter}
               icon={Tag}
-              className="w-full sm:w-48"
+              className="w-full sm:w-48 shrink-0"
             />
           </div>
 
-          <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 flex-wrap">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               <FilterPill
                 label="Active"
                 icon={UserCheck}
                 active={statusFilter === 'ACTIVE'}
                 onClick={() => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
-                activeClass="bg-emerald-600 border-emerald-500 text-white"
+                activeClass="bg-[#168a58] border-[#168a58] text-white"
               />
               <FilterPill
                 label="Inactive"
                 icon={UserMinus}
                 active={statusFilter === 'INACTIVE'}
                 onClick={() => setStatusFilter(statusFilter === 'INACTIVE' ? 'ALL' : 'INACTIVE')}
-                activeClass="bg-slate-900 border-slate-800 text-white"
+                activeClass="bg-[#0b1220] border-[#0b1220] text-white"
               />
               <FilterPill
                 label="On Leave"
                 icon={Clock}
                 active={statusFilter === 'ON_LEAVE'}
                 onClick={() => setStatusFilter(statusFilter === 'ON_LEAVE' ? 'ALL' : 'ON_LEAVE')}
-                activeClass="bg-amber-600 border-amber-500 text-white"
+                activeClass="bg-[#c27a0c] border-[#c27a0c] text-white"
               />
             </div>
 
             <button
               onClick={() => { resetForm(); setShowAddModal(true); }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-sm active:scale-95 whitespace-nowrap"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.25)] active:scale-95 whitespace-nowrap cursor-pointer"
             >
               <Plus size={15} /> Add Staff
             </button>
@@ -444,7 +450,7 @@ export default function Workers() {
         {/* WORKERS GRID */}
         <div>
           {loading && workers.length === 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" role="status" aria-label="Loading workers">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5" role="status" aria-label="Loading workers">
               {Array.from({ length: 4 }, (_, index) => (
                 <div key={index} className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm h-56 animate-pulse">
                   <div className="flex items-center gap-3.5 mb-5">
@@ -481,7 +487,7 @@ export default function Workers() {
                   </p>
                 </motion.div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
                   {filteredWorkers.map(worker => (
                     <motion.div
                       key={worker.id}
@@ -490,18 +496,11 @@ export default function Workers() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.98 }}
                       onClick={() => openEdit(worker)}
-                      className="group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
+                      className="group bg-white rounded-2xl border border-[#e7edf5] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-[#cce1fb] transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
                     >
                     <div>
-                      {/* STATUS ACCENT TOP BAR */}
-                      <div className={`absolute top-0 left-0 right-0 h-1.5 ${
-                        worker.status === 'ACTIVE' ? 'bg-emerald-500' :
-                        worker.status === 'ON_LEAVE' ? 'bg-amber-500' :
-                        'bg-slate-300'
-                      }`} />
-
                       {/* CARD HEADER: AVATAR, NAME & ROLE */}
-                      <div className="flex items-start justify-between gap-3 mb-4 pt-1">
+                      <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="flex items-center gap-3.5 min-w-0">
                           <WorkerAvatar
                             name={worker.fullName}
@@ -509,11 +508,11 @@ export default function Workers() {
                             status={worker.status}
                           />
                           <div className="min-w-0">
-                            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight truncate leading-tight group-hover:text-indigo-600 transition-colors">
+                            <h3 className="text-sm font-black text-[#172033] uppercase tracking-tight truncate leading-tight group-hover:text-[#1d7af2] transition-colors">
                               {worker.fullName}
                             </h3>
                             <div className="flex items-center gap-1.5 mt-1">
-                              <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-indigo-50 text-indigo-600 border border-indigo-100">
+                              <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-[#eaf3ff] text-[#1d7af2] border border-[#cce1fb]">
                                 {worker.role}
                               </span>
                             </div>
@@ -555,7 +554,7 @@ export default function Workers() {
                             onClick={() => handleStatusChange(worker.id, s)}
                             className={`flex-1 py-1 rounded-lg text-[7px] font-black uppercase tracking-widest transition-all ${
                               worker.status === s
-                                ? 'bg-white text-indigo-600 shadow-2xs'
+                                ? 'bg-white text-[#1d7af2] shadow-2xs'
                                 : 'text-slate-400 hover:text-slate-600'
                             }`}
                           >
@@ -566,7 +565,7 @@ export default function Workers() {
 
                       <button
                         onClick={() => openEdit(worker)}
-                        className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
+                        className="p-2 text-slate-400 hover:text-[#1d7af2] hover:bg-[#eaf3ff] rounded-xl transition-all cursor-pointer"
                         title="Edit Details"
                       >
                         <Edit2 size={15} />
@@ -613,16 +612,16 @@ export default function Workers() {
                 onClick={e => e.stopPropagation()}
               >
                 {/* Drawer Header */}
-                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div className="px-6 py-5 bg-[#0b1220] text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <Briefcase size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         {editingWorker ? 'Update Staff Member' : 'Add Staff Member'}
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-[#7dd3fc] uppercase tracking-widest mt-0.5 truncate">
                         {editingWorker ? 'Update staff details' : 'Add new staff member'}
                       </p>
                     </div>
@@ -630,7 +629,7 @@ export default function Workers() {
                   <button
                     onClick={() => { setShowAddModal(false); setEditingWorker(null); }}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -638,21 +637,21 @@ export default function Workers() {
 
                 {/* Drawer Form Body */}
                 <form onSubmit={editingWorker ? handleEditSubmit : handleAddSubmit} className="flex-1 flex flex-col min-h-0">
-                  <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-slate-50/30">
+                  <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-[#f4f7fb]">
                     
                     {/* PROFILE PHOTO CARD */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col items-center justify-center">
+                    <div className="bg-white p-5 rounded-2xl border border-[#e7edf5] shadow-xs flex flex-col items-center justify-center">
                       <div className="relative group">
-                        <div className="w-20 h-20 rounded-2xl bg-indigo-50 border border-indigo-100 shadow-xs flex items-center justify-center overflow-hidden">
+                        <div className="w-20 h-20 rounded-2xl bg-[#eaf3ff] border border-[#cce1fb] shadow-xs flex items-center justify-center overflow-hidden">
                           {selectedFile ? (
                             <img src={URL.createObjectURL(selectedFile)} className="w-full h-full object-cover" alt="Preview" />
                           ) : editingWorker?.profileImageUrl ? (
                             <img src={getFullImageUrl(editingWorker.profileImageUrl)} className="w-full h-full object-cover" alt="Profile" />
                           ) : (
-                            <User size={32} className="text-indigo-400" />
+                            <User size={32} className="text-[#1d7af2]" />
                           )}
                         </div>
-                        <label className="absolute -bottom-1 -right-1 w-8 h-8 bg-slate-900 text-white rounded-xl shadow-md border-2 border-white flex items-center justify-center cursor-pointer hover:bg-indigo-600 transition-all">
+                        <label className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#0b1220] text-white rounded-xl shadow-md border-2 border-white flex items-center justify-center cursor-pointer hover:bg-[#1d7af2] transition-all">
                           <Camera size={14} />
                           <input
                             type="file"
@@ -764,7 +763,7 @@ export default function Workers() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                     >
                       {submitting ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -805,7 +804,7 @@ function FormInput({ label, value, onChange, type = 'text', placeholder, require
         placeholder={placeholder}
         required={required}
         disabled={disabled}
-        className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder:text-slate-300 disabled:opacity-50"
+        className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-4 py-2.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all placeholder:text-slate-300 disabled:opacity-50"
       />
     </div>
   )

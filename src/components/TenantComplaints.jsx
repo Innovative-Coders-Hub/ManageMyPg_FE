@@ -31,11 +31,10 @@ import { MAX_UPLOAD_SIZE_LABEL } from './utills/imageCompressor'
 import toast from 'react-hot-toast'
 
 const COMPLAINT_CATEGORIES = [
-  'ELECTRICAL',
+  'ELECTRICITY',
   'WATER',
   'CLEANING',
   'WIFI',
-  'MAINTENANCE',
   'FOOD',
   'PLUMBING',
   'PARKING',

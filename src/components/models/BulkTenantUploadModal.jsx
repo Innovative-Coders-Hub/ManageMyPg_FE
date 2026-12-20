@@ -118,7 +118,7 @@ export default function BulkTenantUploadModal({
         {/* HEADER */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shadow-sm">
               <FileSpreadsheet size={20} />
             </div>
             <div>
@@ -126,7 +126,7 @@ export default function BulkTenantUploadModal({
                 Bulk Tenant Onboarding
               </h2>
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 mt-0.5">
-                <Building2 size={12} className="text-indigo-600" />
+                <Building2 size={12} className="text-[#1d7af2]" />
                 <span>Selected PG:</span>
                 <span className="text-slate-900 font-black">{pgName || 'Current PG'}</span>
               </div>
@@ -152,7 +152,7 @@ export default function BulkTenantUploadModal({
               {/* STEP 1: DOWNLOAD TEMPLATE */}
           <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#1d7af2]">
                 Step 1
               </span>
               <h3 className="text-sm font-black text-slate-900 mt-0.5">
@@ -169,9 +169,9 @@ export default function BulkTenantUploadModal({
               className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-black text-slate-800 hover:bg-slate-100 hover:border-slate-400 disabled:opacity-50 transition-all shadow-xs"
             >
               {downloadingTemplate ? (
-                <Loader2 size={15} className="animate-spin text-indigo-600" />
+                <Loader2 size={15} className="animate-spin text-[#1d7af2]" />
               ) : (
-                <Download size={15} className="text-indigo-600" />
+                <Download size={15} className="text-[#1d7af2]" />
               )}
               <span>{downloadingTemplate ? 'Downloading...' : 'Download Template (.xlsx)'}</span>
             </button>
@@ -180,7 +180,7 @@ export default function BulkTenantUploadModal({
           {/* STEP 2: UPLOAD EXCEL */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#1d7af2]">
                 Step 2
               </span>
               <h3 className="text-sm font-black text-slate-900 mt-0.5">
@@ -192,10 +192,10 @@ export default function BulkTenantUploadModal({
               className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors ${
                 uploading
                   ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-60'
-                  : 'border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/30'
+                  : 'border-slate-300 hover:border-[#1d7af2] hover:bg-[#eaf3ff]/40'
               }`}
             >
-              <Upload size={24} className="text-indigo-600 mb-2" />
+              <Upload size={24} className="text-[#1d7af2] mb-2" />
               <span className="text-xs font-bold text-slate-800">
                 {selectedFile ? selectedFile.name : 'Click to choose .xlsx file'}
               </span>
@@ -335,7 +335,7 @@ export default function BulkTenantUploadModal({
             type="button"
             onClick={handleUpload}
             disabled={!selectedFile || uploading || !pgId}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-black hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#1d7af2] text-white text-xs font-black hover:bg-[#1665d8] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
           >
             {uploading ? (
               <>

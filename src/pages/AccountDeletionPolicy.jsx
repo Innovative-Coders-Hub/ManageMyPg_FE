@@ -8,7 +8,7 @@ export default function AccountDeletionPolicy() {
   const { openPreferences } = useAnalyticsConsent()
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f4f7fb] py-12 px-4 sm:px-6 lg:px-8">
       <SEO
         title="Account Deletion Policy | ManageMyPG"
         description="Official ManageMyPG account deletion policy for PG Owners and Tenants."

@@ -28,7 +28,7 @@ import {
   ShieldCheck,
   ShieldAlert
 } from 'lucide-react'
-import { getAllPgs } from '../api/ownerDashboardApi'
+import { getApprovedPgs as getAllPgs } from '../api/ownerDashboardApi'
 import { getPgRentStatus, getAllTenants, getTenantDetails, lookupPaymentReceipt } from '../api/ownerRentApi'
 import toast from 'react-hot-toast'
 import CustomDropdown from '../components/CustomDropdown'
@@ -65,7 +65,7 @@ const TenantAvatar = ({ name, profileImageUrl, size = "w-11 h-11", fontSize = "t
     : '?'
 
   return (
-    <div className={`${size} rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black ${fontSize} shadow-inner shrink-0 overflow-hidden relative border border-indigo-500`}>
+    <div className={`${size} rounded-2xl bg-[#1d7af2] flex items-center justify-center text-white font-black ${fontSize} shadow-inner shrink-0 overflow-hidden relative border border-[#1565d8]`}>
       {fullImageUrl && !imageError ? (
         <img
           src={fullImageUrl}
@@ -80,23 +80,23 @@ const TenantAvatar = ({ name, profileImageUrl, size = "w-11 h-11", fontSize = "t
   )
 }
 
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', percentage, progress }) {
+function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]', percentage, progress }) {
   return (
-    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:shadow-sm transition-all cursor-default w-full min-w-0">
-      <div className="flex items-center gap-3">
-        <div className={`h-10 w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
-          {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 stroke-[2.2]" />}
+    <div className="bg-white p-2.5 sm:p-3 lg:p-3.5 rounded-xl sm:rounded-2xl border border-[#e7edf5] shadow-xs flex flex-col justify-between hover:shadow-sm transition-all cursor-default w-full min-w-0 h-full">
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className={`h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
+          {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] stroke-[2.2]" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-1 mb-0.5">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider truncate">{label}</span>
+            <span className="text-[8.5px] sm:text-[9px] lg:text-[10px] font-black text-slate-400 uppercase tracking-wider truncate">{label}</span>
             {percentage && (
               <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${bgClass} ${colorClass}`}>
                 {percentage}
               </span>
             )}
           </div>
-          <div className="text-base sm:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
+          <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
         </div>
       </div>
 
@@ -114,11 +114,11 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
 
 function FilterTab({ label, count, active, onClick, color = 'indigo' }) {
   const colorStyles = {
-    indigo: active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100',
-    emerald: active ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:bg-emerald-50',
-    amber: active ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:bg-amber-50',
-    rose: active ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:bg-rose-50',
-    slate: active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100',
+    indigo: active ? 'bg-[#1d7af2] text-white shadow-sm' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]',
+    emerald: active ? 'bg-[#168a58] text-white shadow-sm' : 'text-slate-600 hover:bg-[#e8faf1] hover:text-[#168a58]',
+    amber: active ? 'bg-[#c27a0c] text-white shadow-sm' : 'text-slate-600 hover:bg-[#fff6e6] hover:text-[#c27a0c]',
+    rose: active ? 'bg-[#d3445b] text-white shadow-sm' : 'text-slate-600 hover:bg-[#fff0f1] hover:text-[#d3445b]',
+    slate: active ? 'bg-[#0b1220] text-white shadow-sm' : 'text-slate-600 hover:bg-[#f0f4f9]',
   }
 
   return (
@@ -207,6 +207,9 @@ export default function ManageRents() {
         if (!activePgId || activePgId !== target.id) {
           setActivePgId(target.id)
         }
+      } else {
+        setSelectedPg(null)
+        if (activePgId) setActivePgId('')
       }
     } catch (err) {
       toast.error('Failed to load properties')
@@ -380,22 +383,22 @@ export default function ManageRents() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16" aria-busy={pgsLoading || loading}>
+    <div className="min-h-screen bg-[#f4f7fb] pb-16" aria-busy={pgsLoading || loading}>
       <SEO
         title="Rent Management - Revenue & Rent Collections"
         description="Monitor PG revenue, track rent collections, manage pending balances, and export financial reports."
       />
 
       {/* STICKY HEADER & EXECUTIVE REVENUE METRICS */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <CreditCard size={14} />
                 <span>Financial Collections</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Rent Management Hub
               </h1>
             </div>
@@ -439,7 +442,7 @@ export default function ManageRents() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* CONTROLS TOOLBAR: SELECTORS, SEARCH, FILTERS & VIEW MODE */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* PG Selector */}
             <CustomDropdown
@@ -483,7 +486,7 @@ export default function ManageRents() {
                 placeholder="Search tenant or bed..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-[#172033] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -536,17 +539,17 @@ export default function ManageRents() {
             <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
               <button
                 onClick={handleExport}
-                className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-sm active:scale-95"
+                className="flex items-center gap-2 px-4 py-2 bg-[#0b1220] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <Download size={14} /> Export CSV
               </button>
 
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+              <div className="flex items-center bg-[#f0f4f9] p-1 rounded-xl border border-[#e7edf5]">
                 <button
                   onClick={() => setViewMode('table')}
-                  className={`p-2 rounded-lg transition-all ${
+                  className={`p-2 rounded-lg transition-all cursor-pointer ${
                     viewMode === 'table'
-                      ? 'bg-white text-indigo-600 shadow-xs'
+                      ? 'bg-white text-[#1d7af2] shadow-xs'
                       : 'text-slate-400 hover:text-slate-700'
                   }`}
                   title="Table View"
@@ -555,9 +558,9 @@ export default function ManageRents() {
                 </button>
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-lg transition-all ${
+                  className={`p-2 rounded-lg transition-all cursor-pointer ${
                     viewMode === 'grid'
-                      ? 'bg-white text-indigo-600 shadow-xs'
+                      ? 'bg-white text-[#1d7af2] shadow-xs'
                       : 'text-slate-400 hover:text-slate-700'
                   }`}
                   title="Cards View"
@@ -570,10 +573,10 @@ export default function ManageRents() {
         </div>
 
         {/* OWNER RECEIPT ID VERIFICATION LOOKUP */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
           <form onSubmit={handleVerifyReceiptLookup} className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-700 shrink-0">
-              <ShieldCheck size={16} className="text-indigo-600" />
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#172033] shrink-0">
+              <ShieldCheck size={16} className="text-[#1d7af2]" />
               <span>Verify Receipt ID</span>
             </div>
             <div className="relative flex-1">
@@ -583,14 +586,14 @@ export default function ManageRents() {
                 value={receiptLookupId}
                 onChange={(e) => setReceiptLookupId(e.target.value)}
                 placeholder="Enter Receipt ID (e.g. MMP-202612-7F3A9C)"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-xs font-bold uppercase tracking-wider text-[#172033] focus:outline-none focus:ring-2 focus:ring-[#1d7af2]/15 focus:border-[#1d7af2]"
               />
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={receiptLookupLoading || !receiptLookupId.trim()}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#1d7af2] hover:bg-[#1565d8] disabled:opacity-50 text-white text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer"
               >
                 {receiptLookupLoading ? 'Verifying...' : 'Verify'}
               </button>
@@ -680,18 +683,18 @@ export default function ManageRents() {
         ) : viewMode === 'table' ? (
 
           /* TABLE VIEW MODE */
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-900 border-b border-slate-800 text-[9px] font-black text-slate-300 uppercase tracking-widest">
-                    <th className="px-6 py-4">Tenant Resident</th>
-                    <th className="px-6 py-4 text-center">Monthly Rent</th>
-                    <th className="px-6 py-4 text-center">Paid Amount</th>
-                    <th className="px-6 py-4 text-center">Outstanding Balance</th>
-                    <th className="px-6 py-4 text-center">Payment Status</th>
-                    <th className="px-6 py-4">Payment Info</th>
-                    <th className="px-6 py-4 text-right">Action</th>
+                  <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                    <th className="px-5 py-3.5">Tenant Resident</th>
+                    <th className="px-4 py-3.5 text-center">Monthly Rent</th>
+                    <th className="px-4 py-3.5 text-center">Paid Amount</th>
+                    <th className="px-4 py-3.5 text-center">Outstanding Balance</th>
+                    <th className="px-4 py-3.5 text-center">Payment Status</th>
+                    <th className="px-4 py-3.5">Payment Info</th>
+                    <th className="px-5 py-3.5 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-900">
@@ -749,11 +752,11 @@ const RentTableRow = React.forwardRef(({ item, navigate, onSendReminder, onOpenT
             profileImageUrl={item.profileImageUrl}
           />
           <div>
-            <h4 className="font-black text-slate-900 text-sm tracking-tight leading-none uppercase group-hover:text-indigo-600 transition-colors">
+            <h4 className="font-black text-[#172033] text-sm tracking-tight leading-none uppercase group-hover:text-[#1d7af2] transition-colors">
               {item.tenantName}
             </h4>
             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
-              <Building2 size={11} className="text-indigo-500 shrink-0" /> {item.bedDetails}
+              <Building2 size={11} className="text-[#1d7af2] shrink-0" /> {item.bedDetails}
             </p>
           </div>
         </div>
@@ -824,7 +827,7 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
     <div
       ref={ref}
       onClick={() => onOpenTenant ? onOpenTenant(item.tenantId || item.id) : navigate('/tenant-details')}
-      className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+      className="bg-white p-5 rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-[#cce1fb] transition-all duration-300 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
     >
       <div>
         <div className="flex items-start justify-between gap-3 mb-4">
@@ -835,11 +838,11 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
               size="w-12 h-12"
             />
             <div className="min-w-0">
-              <h4 className="font-black text-slate-900 text-sm uppercase tracking-tight truncate group-hover:text-indigo-600 transition-colors">
+              <h4 className="font-black text-[#172033] text-sm uppercase tracking-tight truncate group-hover:text-[#1d7af2] transition-colors">
                 {item.tenantName}
               </h4>
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1 truncate">
-                <Building2 size={11} className="text-indigo-500 shrink-0" /> {item.bedDetails}
+                <Building2 size={11} className="text-[#1d7af2] shrink-0" /> {item.bedDetails}
               </p>
             </div>
           </div>
@@ -882,7 +885,7 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
             <WhatsAppIcon className="w-3.5 h-3.5 fill-current" />
             <span>Reminder</span>
           </button>
-          <div className="p-1.5 bg-slate-900 text-white rounded-xl group-hover:bg-indigo-600 transition-all">
+          <div className="p-1.5 bg-[#0b1220] text-white rounded-xl group-hover:bg-[#1d7af2] transition-all">
             <ChevronRight size={14} />
           </div>
         </div>

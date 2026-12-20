@@ -1,33 +1,32 @@
 import { motion } from "framer-motion"
-import { Building2, BedDouble, Sparkles, IndianRupee, FileBarChart2 } from "lucide-react"
+import { Building2, BedDouble, Sparkles } from "lucide-react"
 import PgExterior from "../assets/pg-exterior.jpg"
 import PgRoom from "../assets/pg-room.jpg"
 import PgLounge from "../assets/pg-lounge.jpg"
-import AnimatedCounter from "./AnimatedCounter"
 
 const showcaseItems = [
   {
     image: PgExterior,
     tag: "Property & Floors",
     title: "Multi-Floor PG Control",
-    desc: "Organize every building, floor, and room type in one place. Scale from one hostel to a multi-city PG chain effortlessly.",
+    desc: "Organize buildings, floors, and room types in one place.",
     metric: "Floors • Rooms • Capacity",
     icon: <Building2 size={15} />,
   },
   {
     image: PgRoom,
     tag: "Rooms & Beds",
-    title: "Bed-Level Live Tracking",
+    title: "Bed Availability Tracking",
     desc: "Know which beds are available, occupied, or reserved at a glance — across single, twin, and multi-sharing rooms.",
     metric: "AC & Non-AC Inventory",
     icon: <BedDouble size={15} />,
   },
   {
     image: PgLounge,
-    tag: "Resident Experience",
-    title: "Frictionless Co-Living",
-    desc: "From digital KYC onboarding to automated rent receipts and complaint tracking, give tenants a modern living experience.",
-    metric: "Digital KYC & Billing",
+    tag: "Tenant Dashboard",
+    title: "Tenant Self-Service",
+    desc: "Tenants can view stay and payment history, download receipts for settled rent, and submit complaints.",
+    metric: "Payments • Receipts • Complaints",
     icon: <Sparkles size={15} />,
   },
 ]
@@ -107,62 +106,6 @@ export default function PgShowcaseSection() {
           ))}
         </div>
 
-        {/* Dynamic Rent & Portfolio Calculation Strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.18 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
-        >
-          <div className="p-4 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
-              <IndianRupee size={17} />
-            </div>
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Monthly Rent Tracked</p>
-              <p className="text-base sm:text-lg font-black text-white">
-                <AnimatedCounter to={245000} prefix="₹" suffix="+" />
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
-              <BedDouble size={17} />
-            </div>
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Avg. Occupancy Rate</p>
-              <p className="text-base sm:text-lg font-black text-white">
-                <AnimatedCounter to={94} suffix="%" />
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-purple-500/20 border border-purple-400/30 text-purple-300 flex items-center justify-center shrink-0">
-              <FileBarChart2 size={17} />
-            </div>
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Reports Exported</p>
-              <p className="text-base sm:text-lg font-black text-white">
-                <AnimatedCounter to={1250} suffix="+" />
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
-              <Building2 size={17} />
-            </div>
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Beds Managed Live</p>
-              <p className="text-base sm:text-lg font-black text-white">
-                <AnimatedCounter to={12400} suffix="+" />
-              </p>
-            </div>
-          </div>
-        </motion.div>
       </div>
     </section>
   )

@@ -59,39 +59,39 @@ export default function CustomDropdown({
   return (
     <div className={`relative ${className} ${isOpen ? 'z-[100]' : ''}`} ref={containerRef}>
       {label && (
-        <div className={`absolute -top-2.5 left-5 px-2 ${labelBg} z-20 transition-all duration-300`}>
-          <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest leading-none">{label}</span>
+        <div className={`absolute -top-2.5 left-4 px-2 py-0.5 rounded-md border border-[#cce1fb] ${labelBg} z-20 transition-all duration-300 shadow-2xs`}>
+          <span className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest leading-none block">{label}</span>
         </div>
       )}
 
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 bg-slate-50 border-2 rounded-2xl transition-all duration-300 ${
-          isOpen ? 'border-indigo-500 shadow-xl shadow-indigo-100/50' : 'border-slate-100 hover:border-indigo-300 shadow-sm'
+        className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 bg-white border-2 rounded-2xl transition-all duration-300 cursor-pointer ${
+          isOpen ? 'border-[#1d7af2] shadow-lg shadow-[#1d7af2]/15' : 'border-[#e7edf5] hover:border-[#cce1fb] shadow-sm'
         }`}
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          {Icon && <Icon size={18} className="text-indigo-500 shrink-0" strokeWidth={2.5} />}
-          <span className="text-[11px] font-black text-slate-900 uppercase tracking-widest truncate">
+          {Icon && <Icon size={18} className="text-[#1d7af2] shrink-0" strokeWidth={2.5} />}
+          <span className="text-[11px] font-black text-[#172033] uppercase tracking-widest truncate">
             {getLabel(value)}
           </span>
         </div>
         <ChevronDown
           size={16}
           strokeWidth={3}
-          className={`text-indigo-400 shrink-0 transition-transform duration-500 ${isOpen ? 'rotate-180' : ''}`}
+          className={`text-[#1d7af2]/70 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
       {isOpen && (
-        <div className={`absolute z-[110] left-0 right-0 ${direction === 'up' ? 'bottom-full mb-4' : 'top-full mt-2'} bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-64 overflow-y-auto py-2`}>
+        <div className={`absolute z-[110] left-0 right-0 ${direction === 'up' ? 'bottom-full mb-4' : 'top-full mt-2'} bg-white border border-[#e7edf5] rounded-2xl shadow-2xl max-h-64 overflow-y-auto py-1.5`}>
             {showAll && (
               <button
                 type="button"
                 onClick={() => { onChange('ALL'); setIsOpen(false); }}
-                className={`w-full px-7 py-3 text-left text-[11px] font-black uppercase tracking-widest transition-all ${
-                  (value === 'ALL' || value === '') ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+                className={`w-full px-5 py-2.5 text-left text-[11px] font-black uppercase tracking-widest transition-all ${
+                  (value === 'ALL' || value === '') ? 'bg-[#1d7af2] text-white' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
                 }`}
               >
                 ALL {label}S
@@ -107,8 +107,8 @@ export default function CustomDropdown({
                   key={id}
                   type="button"
                   onClick={() => { onChange(id); setIsOpen(false); }}
-                  className={`w-full px-7 py-3 text-left text-[11px] font-black uppercase tracking-widest transition-all ${
-                    isActive ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+                  className={`w-full px-5 py-2.5 text-left text-[11px] font-black uppercase tracking-widest transition-all ${
+                    isActive ? 'bg-[#1d7af2] text-white' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
                   }`}
                 >
                   {labelText}

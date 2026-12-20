@@ -93,7 +93,7 @@ export default function AdminDeletionRequests() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f4f7fb] py-8 px-4 sm:px-6 lg:px-8">
       <SEO
         title="Deletion Requests | Admin Console"
         description="Monitor all account deletion requests and review PG owner deletion requests."

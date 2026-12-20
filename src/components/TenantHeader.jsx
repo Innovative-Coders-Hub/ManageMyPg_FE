@@ -1,5 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 import {
   LayoutDashboard,
   LogOut,
@@ -39,7 +40,7 @@ export default function TenantHeader({ tenant }) {
     } catch (err) {
       console.error('Logout failed', err)
     } finally {
-      localStorage.clear()
+      clearLocalStoragePreservingAnalyticsConsent()
       window.location.href = '/manage/mypg/signin'
     }
   }
@@ -85,7 +86,7 @@ export default function TenantHeader({ tenant }) {
               </div>
               <div className="hidden sm:block">
                 <span className="block text-sm font-black text-slate-900 uppercase tracking-tight leading-none">ManageMyPg</span>
-                <span className="block text-[8px] font-black text-indigo-600 uppercase tracking-[0.2em] mt-1">Resident Portal</span>
+                <span className="block text-[8px] font-black text-[#1d7af2] uppercase tracking-[0.2em] mt-1">Resident Portal</span>
               </div>
             </Link>
 
@@ -94,7 +95,7 @@ export default function TenantHeader({ tenant }) {
             {/* PG Name Highlight - Professional Badge */}
             {tenant.pgName && (
               <div className="hidden md:flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200 shadow-inner group cursor-default">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm border border-slate-100 group-hover:text-indigo-700 transition-colors">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#1d7af2] shadow-sm border border-slate-100 group-hover:text-[#1665d8] transition-colors">
                   <Building2 size={16} strokeWidth={2.5} />
                 </div>
                 <div>
@@ -111,7 +112,7 @@ export default function TenantHeader({ tenant }) {
               <button
                 key={item.label}
                 onClick={() => scrollToSection(item.id)}
-                className="flex items-center gap-2 px-4 py-2.5 text-[10px] font-black text-slate-500 hover:text-indigo-600 hover:bg-white rounded-xl transition-all uppercase tracking-widest group"
+                className="flex items-center gap-2 px-4 py-2.5 text-[10px] font-black text-slate-500 hover:text-[#1d7af2] hover:bg-white rounded-xl transition-all uppercase tracking-widest group"
               >
                 <item.icon size={14} className="group-hover:scale-110 transition-transform" />
                 {item.label}

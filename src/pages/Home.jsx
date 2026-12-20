@@ -73,63 +73,51 @@ function ForecastBar({ forecast }) {
 /* =====================================================
    KPI METRIC TILE
 ===================================================== */
-const Tile = memo(function Tile({ title, value, to, icon: Icon, gradient, subtitle, badgeText, progressPct }) {
+const Tile = memo(function Tile({ title, value, to, icon: Icon, featured = false, iconBg = 'bg-[#eaf3ff]', iconColor = 'text-[#1d7af2]', subtitle, progressPct }) {
   return (
-    <div className="transition-transform hover:-translate-y-1">
-      <Link to={to} className="block group">
-        <div className="relative overflow-hidden rounded-2xl p-6 border border-slate-200/80 bg-white shadow-xs transition-all duration-300 hover:shadow-xl hover:shadow-indigo-100/60 hover:border-indigo-200">
-          {/* Top Accent Bar */}
-          <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${gradient} opacity-85`} />
-          {/* Subtle background gradient glow */}
-          <div className={`absolute -right-6 -top-6 h-28 w-28 rounded-full bg-gradient-to-br ${gradient} opacity-[0.06] transition-transform duration-500 group-hover:scale-150 pointer-events-none`} />
-
-          <div className="relative flex justify-between items-start pt-0.5">
-            <div className="min-w-0 pr-2">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">
+    <div className="transition-transform hover:-translate-y-0.5 h-full">
+      <Link to={to} className="block group h-full">
+        <div
+          className={`relative overflow-hidden rounded-xl p-3.5 sm:p-4 border h-full flex flex-col justify-between transition-all duration-200 ${
+            featured
+              ? 'bg-gradient-to-br from-[#1d7af2] to-[#1257bd] border-[#1565d8] text-white shadow-[0_6px_18px_rgba(29,122,242,0.2)]'
+              : 'border-[#e7edf5] bg-white text-[#172033] shadow-[0_2px_8px_rgba(15,23,42,0.03)] hover:shadow-md hover:border-[#cce1fb]'
+          }`}
+        >
+          <div className="relative flex justify-between items-start gap-2.5">
+            <div className="min-w-0 pr-1">
+              <span className={`text-[9px] font-black uppercase tracking-wider block mb-0.5 truncate ${featured ? 'text-white/80' : 'text-slate-400'}`}>
                 {title}
               </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+              <h3 className={`text-lg sm:text-xl font-black tracking-tight leading-tight truncate ${featured ? 'text-white' : 'text-[#172033]'}`}>
                 {value}
               </h3>
               {subtitle && (
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mt-1.5 flex items-center gap-1">
+                <p className={`text-[9.5px] font-bold mt-1 truncate ${featured ? 'text-white/80' : 'text-slate-500'}`}>
                   {subtitle}
                 </p>
               )}
             </div>
 
-            <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-md shadow-slate-200 shrink-0 group-hover:scale-110 transition-transform duration-300`}>
-              <Icon size={20} strokeWidth={2.5} />
+            <div
+              className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 group-hover:scale-105 transition-transform duration-200 ${
+                featured ? 'bg-white/20 text-white border border-white/25' : `${iconBg} ${iconColor}`
+              }`}
+            >
+              <Icon size={17} strokeWidth={2.2} />
             </div>
           </div>
 
-          {/* Optional Progress Bar */}
           {typeof progressPct === 'number' && (
-            <div className="mt-4 pt-3 border-t border-slate-100">
-              <div className="flex justify-between items-center text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                <span>Occupancy Level</span>
-                <span className="text-slate-800 font-extrabold">{progressPct}%</span>
-              </div>
-              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="mt-3">
+              <div className={`w-full h-1.5 rounded-full overflow-hidden ${featured ? 'bg-white/20' : 'bg-slate-100'}`}>
                 <div
                   style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
-                  className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full"
+                  className={`h-full rounded-full ${featured ? 'bg-white' : 'bg-[#1d7af2]'}`}
                 />
               </div>
             </div>
           )}
-
-          <div className="mt-5 flex items-center justify-between pt-2">
-            {badgeText ? (
-              <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[9px] font-black uppercase tracking-widest">
-                {badgeText}
-              </span>
-            ) : <div />}
-
-            <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-              View Details <ArrowRight size={12} />
-            </span>
-          </div>
         </div>
       </Link>
     </div>
@@ -157,7 +145,10 @@ export default function Home() {
         }
 
         setDashboardData(res.data);
-        if (res.data?.pgSummaries && res.data.pgSummaries.length > 0) {
+        if (res.data?.pgSummaries && res.data.pgSummaries.length > 1) {
+          setSelectedPgId('overall');
+          localStorage.setItem('selectedPgName', 'Overall Portfolio');
+        } else if (res.data?.pgSummaries && res.data.pgSummaries.length === 1) {
           const first = res.data.pgSummaries[0];
           setSelectedPgId(first.pgId);
           localStorage.setItem('selectedPgName', first.pgName);
@@ -221,17 +212,17 @@ export default function Home() {
   // Render the primary heading while the dashboard request is in flight.
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] pb-16" aria-busy="true">
+      <div className="min-h-screen bg-[#f4f7fb] pb-16" aria-busy="true">
         <SEO title="Owner Dashboard" description="Monitor your PG metrics, occupancy rate, and rent collection at a glance." />
-        <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+        <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+                <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                   <Sparkles size={14} />
                   <span>{dayjs().format('dddd, DD MMMM YYYY')}</span>
                 </div>
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+                <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                   {getGreeting()}, Owner
                 </h1>
               </div>
@@ -256,7 +247,7 @@ export default function Home() {
 
   if (dashboardError) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] px-4 py-12">
+      <div className="min-h-screen bg-[#f4f7fb] px-4 py-12">
         <SEO title="Owner Dashboard" description="Monitor your PG metrics, occupancy rate, and rent collection at a glance." />
         <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
           <h1 className="text-2xl font-black text-slate-900">Dashboard unavailable</h1>
@@ -291,22 +282,22 @@ export default function Home() {
   )
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title={displayData?.name ? `${displayData.name} - Owner Dashboard` : "Owner Dashboard"}
         description="Monitor your PG metrics, occupancy rate, and rent collection at a glance."
       />
 
       {/* HEADER BAR WITH PROPER GREETING & PROPERTY SELECTOR */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Sparkles size={14} />
                 <span>{dayjs().format('dddd, DD MMMM YYYY')}</span>
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                 {getGreeting()}, Owner
               </h1>
             </div>
@@ -384,7 +375,7 @@ export default function Home() {
               {/* QUICK ADD ACTION BUTTON */}
               <Link
                 to="/my-pgs"
-                className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95"
+                className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d7af2] text-white text-[10px] font-black uppercase tracking-widest shadow-[0_4px_14px_rgba(29,122,242,0.25)] hover:bg-[#1565d8] transition-all active:scale-95"
               >
                 <Plus size={16} />
                 <span>Add Property</span>
@@ -395,266 +386,271 @@ export default function Home() {
       </div>
 
       {/* DASHBOARD CONTENT GRID */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 mt-5">
         {/* KPI METRICS GRID */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <Tile
-            title="Total Capacity"
+            title="Bed Occupancy"
             value={`${displayData?.occupiedBeds || 0} / ${displayData?.totalBeds || 0}`}
             to="/tenants"
             icon={Building2}
-            gradient="from-indigo-600 to-blue-700"
-            subtitle={`${displayData?.occupancyRate || 0}% Total Occupancy`}
-            badgeText="Occupancy Status"
+            featured
+            subtitle={`${displayData?.occupancyRate || 0}% occupied`}
             progressPct={displayData?.occupancyRate || 0}
           />
           <Tile
-            title={displayData?.isOverall ? "Total Rent Collected" : "Collected Rents"}
+            title={displayData?.isOverall ? "Total Collected" : "Collected Rent"}
             value={`₹${(displayData?.rentsCollected || 0).toLocaleString()}`}
-            to="/reports"
+            to="/rents"
             icon={IndianRupee}
-            gradient="from-emerald-500 to-teal-600"
-            subtitle={`${collectionEfficiency}% Collection Rate`}
-            badgeText="Collected"
+            iconBg="bg-[#e8faf1]"
+            iconColor="text-[#168a58]"
+            subtitle={`${collectionEfficiency}% collection rate`}
           />
           <Tile
             title="Pending Rents"
             value={`₹${(displayData?.pendingRents || 0).toLocaleString()}`}
             to="/rents"
             icon={Clock}
-            gradient="from-amber-500 to-orange-600"
-            subtitle="Outstanding Payments"
-            badgeText="Action Required"
+            iconBg="bg-[#fff6e6]"
+            iconColor="text-[#c27a0c]"
+            subtitle="Outstanding dues"
           />
           <Tile
-            title="Active Complaints & Vacatings"
+            title="Open Operations"
             value={`${displayData?.openComplaints || 0} Complaints`}
             to="/complaints"
             icon={AlertCircle}
-            gradient="from-rose-500 to-red-600"
-            subtitle={`${displayData?.vacatings || 0} Vacatings Today`}
-            badgeText="Operations"
+            iconBg="bg-[#eaf3ff]"
+            iconColor="text-[#1d7af2]"
+            subtitle={`${displayData?.vacatings || 0} vacatings today`}
           />
         </div>
 
-        {/* REVENUE ANALYTICS + ALERTS & OPERATIONS CENTER */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-          
-          {/* MAIN CHARTS & STATS (LEFT 2 COLS) */}
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* REVENUE COLLECTION CHART CARD */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm overflow-hidden relative group">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">Rent Collection Trends</h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 text-[9px] font-black uppercase tracking-widest">
-                      Live
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                    Monthly income collection history and metrics
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 self-start sm:self-auto">
-                  <div className="text-right">
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Collection Rate</span>
-                    <span className="text-sm font-black text-emerald-600">{collectionEfficiency}%</span>
-                  </div>
-                </div>
+        {/* PROPERTY PORTFOLIO TABLE + ACTION CENTER */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT 8 COLS: PROPERTY PORTFOLIO TABLE */}
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
+            <div className="px-5 py-4 border-b border-[#e7edf5] flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-black text-[#172033] uppercase tracking-tight">Property Portfolio</h2>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                  Occupancy, rent collections, and open tickets by property
+                </p>
               </div>
-
-              <Suspense fallback={<div className="h-48 rounded-xl bg-slate-50 animate-pulse" role="status" aria-label="Loading rent collection chart" />}>
-                <RevenueChart data={displayData?.revenueHistory} />
-              </Suspense>
+              <Link
+                to="/my-pgs"
+                className="text-[10px] font-black text-[#1d7af2] hover:text-[#1565d8] uppercase tracking-widest flex items-center gap-1 shrink-0"
+              >
+                All PGs <ArrowRight size={13} />
+              </Link>
             </div>
 
-            {/* TWO COLUMN SUB-PANEL: OCCUPANCY FORECAST & SYSTEM STATUS */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              
-              {/* OCCUPANCY FORECAST CARD */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                      <PieChart size={18} strokeWidth={2.5} />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">Occupancy Outlook</h3>
-                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">3-Month Forecast</p>
-                    </div>
-                  </div>
-
-                  <ForecastBar forecast={displayData?.occupancyForecast} />
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-slate-400">
-                  <span>Capacity Projection</span>
-                  <span className="text-slate-900 font-extrabold">{displayData?.occupancyRate || 0}% Current</span>
-                </div>
+            {dashboardData?.pgSummaries?.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                      <th className="py-2.5 px-3">Property</th>
+                      <th className="py-2.5 px-2.5">Occupancy</th>
+                      <th className="py-2.5 px-2.5">Collected</th>
+                      <th className="py-2.5 px-2.5">Pending</th>
+                      <th className="py-2.5 px-2.5 text-center hidden sm:table-cell">Tickets</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e7edf5] text-[11.5px]">
+                    {dashboardData.pgSummaries.map((pg) => {
+                      const isFocused = selectedPgId === pg.pgId;
+                      return (
+                        <tr
+                          key={pg.pgId}
+                          onClick={() => {
+                            setSelectedPgId(pg.pgId);
+                            localStorage.setItem('selectedPgName', pg.pgName);
+                          }}
+                          className={`cursor-pointer transition-colors ${
+                            isFocused ? 'bg-[#eaf3ff]/50' : 'hover:bg-[#f8fafc]'
+                          }`}
+                        >
+                          <td className="py-3 px-3 font-bold text-[#172033]">
+                            <div className="flex items-center gap-2">
+                              <div className="h-7 w-7 rounded-lg bg-[#eaf3ff] text-[#1d7af2] flex items-center justify-center shrink-0">
+                                <Building2 size={14} />
+                              </div>
+                              <span className="truncate max-w-[110px] sm:max-w-[140px] xl:max-w-[170px]">{pg.pgName}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            <span className="font-extrabold text-[#172033]">
+                              {pg.occupiedBeds || 0}/{pg.totalBeds || 0}
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-400 ml-1">
+                              ({pg.occupancyRate || 0}%)
+                            </span>
+                          </td>
+                          <td className="py-3 px-2.5 font-extrabold text-[#168a58] whitespace-nowrap">
+                            ₹{(pg.totalRentsCollected || 0).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-2.5 font-extrabold text-[#c27a0c] whitespace-nowrap">
+                            ₹{(pg.pendingRents || 0).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-2.5 text-center hidden sm:table-cell">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black ${
+                              (pg.openComplaints || 0) > 0
+                                ? 'bg-[#fff0f1] text-[#d3445b] border border-[#fecaca]'
+                                : 'bg-[#f0f4f9] text-slate-500'
+                            }`}>
+                              {pg.openComplaints || 0}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <Link
+                              to={`/pg/${pg.pgId}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f0f4f9] hover:bg-[#1d7af2] text-[#172033] hover:text-white text-[9.5px] font-black uppercase tracking-wider transition-colors"
+                            >
+                              Manage <ArrowRight size={11} />
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-
-              {/* SYSTEM OPERATIONAL HEALTH CARD */}
-              <div className="bg-gradient-to-br from-slate-950 via-indigo-950/95 to-slate-900 rounded-2xl p-6 text-white shadow-xl border border-indigo-500/25 relative overflow-hidden flex flex-col justify-between">
-                <div className="relative z-10 space-y-5">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-900">
-                        <Activity size={18} strokeWidth={2.5} />
-                      </div>
-                      <div>
-                        <h3 className="text-xs font-black uppercase tracking-tight">System Status</h3>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Real-time sync</p>
-                      </div>
-                    </div>
-                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 text-[9px] font-black uppercase tracking-widest border border-emerald-500/20">
-                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Active
-                    </span>
-                  </div>
-
-                  <div className="space-y-3.5">
-                    <div className="flex items-center justify-between text-[10px] font-black">
-                      <span className="text-slate-400 uppercase tracking-widest">Active Properties</span>
-                      <span className="text-white font-extrabold">{dashboardData.pgSummaries?.length || 0} Units</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] font-black">
-                      <span className="text-slate-400 uppercase tracking-widest">Database Sync</span>
-                      <span className="text-indigo-400 uppercase tracking-widest">Up to date</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] font-black">
-                      <span className="text-slate-400 uppercase tracking-widest">Today Vacatings</span>
-                      <span className="text-amber-400 font-extrabold">{displayData?.vacatings || 0} Tenants</span>
-                    </div>
-                  </div>
+            ) : (
+              <div className="p-10 text-center flex-1 flex flex-col items-center justify-center">
+                <div className="h-12 w-12 rounded-xl bg-[#eaf3ff] text-[#1d7af2] flex items-center justify-center mb-3">
+                  <Building2 size={22} />
                 </div>
-
+                <p className="text-xs font-black text-[#172033] uppercase">No Properties Added Yet</p>
+                <p className="text-[11px] text-slate-500 mt-1 mb-4">Add your first PG property to start tracking beds and rents.</p>
                 <Link
                   to="/my-pgs"
-                  className="mt-6 w-full py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10 text-center block"
+                  className="px-4 py-2 rounded-xl bg-[#1d7af2] text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-colors"
                 >
-                  Manage Portfolio
+                  + Add Property
                 </Link>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* RIGHT COLUMN: ALERTS & QUICK TIPS HUB */}
-          <div className="space-y-6">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm h-full flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div>
-                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                      <Bell size={20} className="text-rose-500" /> Important Alerts
-                    </h3>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                      Actionable notifications & requests
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-black bg-rose-50 text-rose-600 px-3 py-1 rounded-full uppercase tracking-widest border border-rose-100">
-                    {displayData?.alerts?.length || 0} New
-                  </span>
-                </div>
-
-                {/* ALERTS FEED */}
-                <div className="space-y-3.5">
-                  {displayData?.alerts?.map((alertMsg, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-all group"
-                    >
-                      <div className="mt-0.5 h-7 w-7 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600 shrink-0">
-                        <AlertCircle size={15} />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-black text-slate-900 leading-tight uppercase tracking-tight">
-                          {alertMsg}
-                        </p>
-                        <p className="text-[9px] font-black text-slate-400 mt-1 uppercase tracking-widest">
-                          Requires Action
-                        </p>
-                      </div>
-
-                      <Link
-                        to={alertMsg.includes('tenant') ? '/tenants' : '/complaints'}
-                        className="p-1.5 text-slate-300 group-hover:text-indigo-600 transition-colors"
-                      >
-                        <ArrowUpRight size={18} />
-                      </Link>
-                    </div>
-                  ))}
-
-                  {(!displayData?.alerts || displayData.alerts.length === 0) && (
-                    <div className="text-center py-10 px-4">
-                      <div className="h-14 w-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-500 mx-auto mb-3 border border-emerald-100 shadow-sm">
-                        <ShieldCheck size={28} />
-                      </div>
-                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight">All Operations Smooth</h4>
-                      <p className="text-[9px] font-black text-slate-400 mt-1 uppercase tracking-widest">
-                        No urgent alerts or pending actions.
-                      </p>
-                    </div>
-                  )}
-                </div>
+          {/* RIGHT 4 COLS: ACTION CENTER & QUICK ACTIONS */}
+          <div className="lg:col-span-4 space-y-5">
+            {/* Attention Required Card */}
+            <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+              <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-[#e7edf5]">
+                <h3 className="text-xs font-black text-[#172033] uppercase tracking-widest flex items-center gap-2">
+                  <Bell size={15} className="text-[#1d7af2]" /> Attention Required
+                </h3>
+                <span className="text-[10px] font-black bg-[#f0f4f9] text-slate-600 px-2.5 py-0.5 rounded-full">
+                  {(displayData?.alerts?.length || 0) + (displayData?.openComplaints > 0 ? 1 : 0) + (displayData?.pendingRents > 0 ? 1 : 0)}
+                </span>
               </div>
 
-              {/* QUICK REPORT BANNER CARD */}
-              <div className="mt-8 pt-6 border-t border-slate-100">
-                <div className="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl p-5 text-white shadow-lg shadow-indigo-100 relative overflow-hidden group">
-                  <div className="relative z-10">
-                    <h4 className="text-xs font-black uppercase tracking-tight mb-1 flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-indigo-200" /> Executive Summary
-                    </h4>
-                    <p className="text-[10px] font-bold text-indigo-100 leading-relaxed mb-4 uppercase tracking-widest">
-                      Overall portfolio occupancy is <span className="text-white font-black underline">{displayData?.occupancyRate || 0}%</span>.
-                    </p>
-                    <Link
-                      to="/reports"
-                      className="block w-full py-2.5 bg-white text-indigo-600 rounded-xl text-center text-[10px] font-black uppercase tracking-widest hover:bg-indigo-50 transition-all shadow-md"
-                    >
-                      View Comprehensive Report
-                    </Link>
+              <div className="space-y-2.5">
+                {displayData?.alerts?.map((alertMsg, i) => (
+                  <Link
+                    key={i}
+                    to={alertMsg.includes('tenant') ? '/tenants' : '/complaints'}
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#fff6e6] border border-[#fcd34d]/60 hover:border-[#c27a0c]/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AlertCircle size={15} className="text-[#c27a0c] shrink-0" />
+                      <span className="text-[11px] font-bold text-[#172033] truncate">{alertMsg}</span>
+                    </div>
+                    <ArrowRight size={14} className="text-[#c27a0c] shrink-0" />
+                  </Link>
+                ))}
+
+                {(displayData?.pendingRents || 0) > 0 && (
+                  <Link
+                    to="/rents"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f8fafc] border border-[#e7edf5] hover:border-[#cce1fb] transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Clock size={15} className="text-[#c27a0c] shrink-0" />
+                      <span className="text-[11px] font-bold text-[#172033] truncate">
+                        ₹{displayData.pendingRents.toLocaleString()} pending rent dues
+                      </span>
+                    </div>
+                    <ArrowRight size={14} className="text-slate-400 shrink-0" />
+                  </Link>
+                )}
+
+                {(displayData?.openComplaints || 0) > 0 && (
+                  <Link
+                    to="/complaints"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f8fafc] border border-[#e7edf5] hover:border-[#cce1fb] transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Wrench size={15} className="text-[#1d7af2] shrink-0" />
+                      <span className="text-[11px] font-bold text-[#172033] truncate">
+                        {displayData.openComplaints} open resident complaint(s)
+                      </span>
+                    </div>
+                    <ArrowRight size={14} className="text-slate-400 shrink-0" />
+                  </Link>
+                )}
+
+                {(!displayData?.alerts || displayData.alerts.length === 0) &&
+                  (displayData?.pendingRents || 0) === 0 &&
+                  (displayData?.openComplaints || 0) === 0 && (
+                  <div className="py-5 text-center">
+                    <div className="h-10 w-10 rounded-xl bg-[#e8faf1] text-[#168a58] flex items-center justify-center mx-auto mb-2">
+                      <ShieldCheck size={20} />
+                    </div>
+                    <p className="text-xs font-black text-[#172033]">All Operations Smooth</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">No pending approvals, dues, or complaints.</p>
                   </div>
-                </div>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Actions Card */}
+            <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+              <h3 className="text-xs font-black text-[#172033] uppercase tracking-widest mb-3">Quick Actions</h3>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { label: 'Collect Rent', to: '/rents', icon: Receipt },
+                  { label: 'Tenants', to: '/tenants', icon: Users },
+                  { label: 'Bookings', to: '/bookings', icon: Calendar },
+                  { label: 'My PGs', to: '/pgs', icon: Building2 },
+                ].map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="flex items-center gap-2.5 p-3 rounded-xl bg-[#f8fafc] border border-[#e7edf5] hover:border-[#cce1fb] hover:bg-[#eaf3ff]/50 text-[#172033] hover:text-[#1d7af2] transition-all"
+                  >
+                    <item.icon size={15} className="text-[#1d7af2] shrink-0" />
+                    <span className="text-[11px] font-bold truncate">{item.label}</span>
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
         </div>
 
-        {/* QUICK ACCESS MODULE SHORTCUTS TOOLBAR */}
-        <div className="pt-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-              <LayoutDashboard size={16} className="text-indigo-600" /> Module Navigation Shortcuts
-            </h3>
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Quick Access</span>
+        {/* RENT COLLECTION TREND */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 className="text-sm font-black text-[#172033] uppercase tracking-tight">Rent Collection Trend</h3>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                Monthly rent collection performance for {displayData?.name}
+              </p>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Collection Rate</span>
+                <span className="text-sm font-black text-[#168a58]">{collectionEfficiency}%</span>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
-            {[
-              { label: 'Tenants', to: '/tenants', icon: Users, bg: 'bg-indigo-50 text-indigo-600 border-indigo-100' },
-              { label: 'Manage Rents', to: '/rents', icon: Receipt, bg: 'bg-emerald-50 text-emerald-600 border-emerald-100' },
-              { label: 'Expenses', to: '/expenses', icon: CreditCard, bg: 'bg-amber-50 text-amber-600 border-amber-100' },
-              { label: 'Bookings', to: '/bookings', icon: Calendar, bg: 'bg-blue-50 text-blue-600 border-blue-100' },
-              { label: 'Complaints', to: '/complaints', icon: AlertCircle, bg: 'bg-rose-50 text-rose-600 border-rose-100' },
-              { label: 'Workers', to: '/workers', icon: Wrench, bg: 'bg-purple-50 text-purple-600 border-purple-100' },
-              { label: 'Reports', to: '/reports', icon: BarChart3, bg: 'bg-cyan-50 text-cyan-600 border-cyan-100' },
-              { label: 'My PGs', to: '/my-pgs', icon: Building2, bg: 'bg-slate-100 text-slate-700 border-slate-200' },
-            ].map((action, idx) => (
-              <Link
-                key={idx}
-                to={action.to}
-                className={`flex flex-col items-center justify-center p-3.5 rounded-2xl ${action.bg} border transition-all duration-200 hover:scale-[1.04] hover:shadow-md text-center group`}
-              >
-                <action.icon size={20} strokeWidth={2.5} className="group-hover:scale-110 transition-transform mb-1.5" />
-                <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tight text-center leading-tight line-clamp-1">{action.label}</span>
-              </Link>
-            ))}
-          </div>
+          <Suspense fallback={<div className="h-44 rounded-xl bg-slate-50 animate-pulse" role="status" aria-label="Loading rent collection chart" />}>
+            <RevenueChart data={displayData?.revenueHistory} />
+          </Suspense>
         </div>
       </div>
     </div>

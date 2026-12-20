@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 import {
   LayoutDashboard,
   Users,
@@ -36,7 +37,7 @@ export default function AdminHeader() {
     } catch (err) {
       console.error('Logout failed', err)
     } finally {
-      localStorage.clear()
+      clearLocalStoragePreservingAnalyticsConsent()
       window.location.href = '/application/administrator/login'
     }
   }

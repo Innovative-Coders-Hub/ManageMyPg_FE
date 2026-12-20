@@ -1,5 +1,6 @@
 // src/api/api.js
 import axios from 'axios'
+import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managemypg.com/managemypg'
 
@@ -52,7 +53,7 @@ api.interceptors.response.use(
 
     if (status === 401 && !isLoginRequest && !isPublicRoute) {
       const isAdmin = localStorage.getItem('isAdmin') === 'true' || currentPath.startsWith('/admin') || currentPath.startsWith('/application/administrator')
-      localStorage.clear()
+      clearLocalStoragePreservingAnalyticsConsent()
       window.location.href = isAdmin ? '/application/administrator/login' : '/manage/mypg/signin'
     }
 

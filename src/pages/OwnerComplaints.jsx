@@ -9,7 +9,7 @@ import { getFullImageUrl } from '../api/api'
 import {
   getOwnerComplaints,
   updateComplaintStatus,
-  getAllPgs
+  getApprovedPgs as getAllPgs
 } from '../api/ownerAuth'
 import {
   Filter,
@@ -72,7 +72,7 @@ const TenantAvatar = ({ name, profileImageUrl, size = "w-10 h-10", fontSize = "t
     : null
 
   return (
-    <div className={`${size} rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black ${fontSize} shadow-inner shrink-0 overflow-hidden relative border border-indigo-500`}>
+    <div className={`${size} rounded-2xl bg-[#1d7af2] flex items-center justify-center text-white font-black ${fontSize} shadow-inner shrink-0 overflow-hidden relative border border-[#1565d8]`}>
       {fullImageUrl && !imageError ? (
         <img
           src={fullImageUrl}
@@ -87,15 +87,15 @@ const TenantAvatar = ({ name, profileImageUrl, size = "w-10 h-10", fontSize = "t
   )
 }
 
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50' }) {
+function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]' }) {
   return (
-    <div className="bg-white p-3.5 px-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3.5 hover:shadow-md transition-all cursor-default min-w-[120px]">
-      <div className={`h-10 w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
-        {React.isValidElement(Icon) ? Icon : <Icon className="w-5 h-5 stroke-[2.2]" />}
+    <div className="bg-white p-2.5 sm:p-3 lg:p-3.5 rounded-xl border border-[#e7edf5] shadow-sm flex items-center gap-2.5 sm:gap-3 hover:shadow-md transition-all cursor-default min-w-0 h-full">
+      <div className={`h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0`}>
+        {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 stroke-[2.2]" />}
       </div>
-      <div className="min-w-0">
-        <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
-        <div className="text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[8px] sm:text-[8.5px] lg:text-[9px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest truncate mb-0.5">{label}</div>
+        <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
       </div>
     </div>
   )
@@ -104,7 +104,7 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
 const StatusBadge = ({ status }) => {
   const styles = {
     OPEN: 'bg-amber-50 text-amber-600 border-amber-100',
-    ASSIGNED: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+    ASSIGNED: 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]',
     COMPLETED: 'bg-emerald-50 text-emerald-600 border-emerald-100'
   }
 
@@ -157,8 +157,12 @@ export default function OwnerComplaints() {
         const pgsData = await getAllPgs()
         setPgs(pgsData || [])
 
-        if (!pgId && pgsData && pgsData.length > 0) {
-          setActivePgId(pgsData[0].id)
+        if (pgsData && pgsData.length > 0) {
+          if (!pgId || !pgsData.some(p => p.id === pgId)) {
+            setActivePgId(pgsData[0].id)
+          }
+        } else if (pgId) {
+          setActivePgId('')
         }
       } catch (e) {
         console.error('Failed to load PGs', e)
@@ -274,22 +278,22 @@ export default function OwnerComplaints() {
   const completedCount = allComplaints.filter(c => c.status === 'COMPLETED').length
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Complaints & Service Tickets"
         description="Track and resolve tenant complaints, manage maintenance tickets, and monitor SLA resolution times."
       />
 
       {/* STICKY HEADER & TICKET STATS */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <Wrench size={14} />
                 <span>Service Resolution Desk</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5 whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5 whitespace-nowrap">
                 Complaints Desk
               </h1>
             </div>
@@ -306,8 +310,8 @@ export default function OwnerComplaints() {
                 label="In Progress"
                 value={assignedCount}
                 icon={Activity}
-                colorClass="text-indigo-600"
-                bgClass="bg-indigo-50"
+                colorClass="text-[#1d7af2]"
+                bgClass="bg-[#eaf3ff]"
               />
               <TopStat
                 label="Completed"
@@ -330,7 +334,7 @@ export default function OwnerComplaints() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* TOOLBAR: PROPERTY SCOPE, SEARCH & FILTERS */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <CustomDropdown
               label="Property Scope"
@@ -374,7 +378,7 @@ export default function OwnerComplaints() {
                 placeholder="Search title, tenant or category..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-[#172033] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -393,7 +397,7 @@ export default function OwnerComplaints() {
                   name="fromDate"
                   value={filters.fromDate}
                   onChange={onFilterChange}
-                  className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                  className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                 />
               </div>
 
@@ -404,7 +408,7 @@ export default function OwnerComplaints() {
                   name="toDate"
                   value={filters.toDate}
                   onChange={onFilterChange}
-                  className="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                  className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                 />
               </div>
             </div>
@@ -421,7 +425,7 @@ export default function OwnerComplaints() {
         {/* COMPLAINTS LIST TABLE / CARDS */}
         {loading ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-20 flex flex-col items-center justify-center shadow-sm">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-3" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#1d7af2] mb-3" />
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Syncing Service Tickets...</p>
           </div>
         ) : filteredComplaints.length === 0 ? (
@@ -435,7 +439,7 @@ export default function OwnerComplaints() {
             </p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
             {/* MOBILE CARD VIEW */}
             <div className="md:hidden divide-y divide-slate-100">
               {filteredComplaints.map((c) => (
@@ -472,7 +476,7 @@ export default function OwnerComplaints() {
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); openDetails(c); }}
-                    className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all"
+                    className="w-full py-2.5 bg-[#0b1220] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all cursor-pointer"
                   >
                     Ticket Details
                   </button>
@@ -484,25 +488,25 @@ export default function OwnerComplaints() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-900 border-b border-slate-800 text-[9px] font-black text-slate-300 uppercase tracking-widest">
-                    <th className="py-4 px-6">Issue Title</th>
-                    <th className="py-4 px-6">Category</th>
-                    <th className="py-4 px-6">Tenant Resident</th>
-                    <th className="py-4 px-6">Property</th>
-                    <th className="py-4 px-6">Submitted Date</th>
-                    <th className="py-4 px-6">Lifecycle Status</th>
-                    <th className="py-4 px-6 text-right">Action</th>
+                  <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                    <th className="py-3.5 px-5">Issue Title</th>
+                    <th className="py-3.5 px-4">Category</th>
+                    <th className="py-3.5 px-4">Tenant Resident</th>
+                    <th className="py-3.5 px-4">Property</th>
+                    <th className="py-3.5 px-4">Submitted Date</th>
+                    <th className="py-3.5 px-4">Lifecycle Status</th>
+                    <th className="py-3.5 px-5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-900">
+                <tbody className="divide-y divide-[#e7edf5] text-xs font-bold text-[#172033]">
                   {filteredComplaints.map((c) => (
                     <tr
                       key={c.id}
                       onClick={() => openDetails(c)}
-                      className="hover:bg-slate-50/70 transition-all cursor-pointer group"
+                      className="hover:bg-[#f8fafc] transition-all cursor-pointer group"
                     >
-                      <td className="py-4 px-6">
-                        <div className="font-black text-slate-900 uppercase tracking-tight group-hover:text-indigo-600 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <div className="font-black text-[#172033] uppercase tracking-tight group-hover:text-[#1d7af2] transition-colors">
                           {c.title}
                         </div>
                         <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
@@ -538,7 +542,7 @@ export default function OwnerComplaints() {
                       <td className="py-4 px-6 text-right whitespace-nowrap">
                         <button
                           onClick={(e) => { e.stopPropagation(); openDetails(c); }}
-                          className="px-4 py-2 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-2xs"
+                          className="px-3.5 py-2 bg-[#0b1220] text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all shadow-2xs cursor-pointer"
                         >
                           Ticket Details
                         </button>
@@ -601,16 +605,16 @@ export default function OwnerComplaints() {
                     onClick={e => e.stopPropagation()}
                   >
                 {/* Drawer Header */}
-                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div className="px-6 py-5 bg-[#0b1220] text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <Wrench size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         Ticket Details
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-[#7dd3fc] uppercase tracking-widest mt-0.5 truncate">
                         Ref #{selectedComplaint.id?.slice(-8)} • {selectedComplaint.pgName}
                       </p>
                     </div>
@@ -618,14 +622,14 @@ export default function OwnerComplaints() {
                   <button
                     onClick={closeDetails}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
                 </div>
 
                 {/* Drawer Form / Content Body */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-slate-50/30">
+                <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-[#f4f7fb]">
                   
                   {/* TICKET DETAILS CARD */}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
@@ -664,7 +668,7 @@ export default function OwnerComplaints() {
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs font-bold text-slate-900">
                       <div>
                         <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Category</span>
-                        <span className="text-indigo-600 font-black">{selectedComplaint.category}</span>
+                        <span className="text-[#1d7af2] font-black">{selectedComplaint.category}</span>
                       </div>
                       <div>
                         <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Submission Date</span>
@@ -680,7 +684,7 @@ export default function OwnerComplaints() {
                       <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Submitted By Resident</span>
                       <h4 className="text-xs font-black text-slate-900 uppercase truncate">{selectedComplaint.tenantName}</h4>
                       {(selectedComplaint.floorName || selectedComplaint.roomName || selectedComplaint.bedName) && (
-                        <p className="text-[11px] font-bold text-indigo-600 mt-1 truncate">
+                        <p className="text-[11px] font-bold text-[#1d7af2] mt-1 truncate">
                           {[
                             selectedComplaint.floorName,
                             selectedComplaint.roomName ? `Room ${selectedComplaint.roomName}` : null,
@@ -708,7 +712,7 @@ export default function OwnerComplaints() {
                     </div>
 
                     <div className="relative group">
-                      <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-10">
+                      <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
                         Resolution Notes
                       </label>
                       <textarea
@@ -717,7 +721,7 @@ export default function OwnerComplaints() {
                         readOnly={selectedComplaint.status === 'COMPLETED'}
                         disabled={selectedComplaint.status === 'COMPLETED'}
                         rows={4}
-                        className="w-full bg-slate-50/80 border border-slate-200 rounded-xl p-3 pt-3.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all resize-none disabled:opacity-60"
+                        className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-3 pt-3.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all resize-none disabled:opacity-60"
                         placeholder="Document resolution actions or work notes..."
                       />
                     </div>
@@ -754,7 +758,7 @@ export default function OwnerComplaints() {
                     <button
                       onClick={saveUpdate}
                       disabled={saving}
-                      className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                     >
                       {saving ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

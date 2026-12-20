@@ -6,12 +6,22 @@
 export const MAX_UPLOAD_SIZE_BYTES = 1024 * 1024 // 1 MB backend limit
 export const MAX_UPLOAD_SIZE_LABEL = '1 MB'
 
-function buildCleanFilename(file, fileName) {
-  if (fileName) return fileName
-  const baseName = file?.name
-    ? file.name.replace(/\.[^/.]+$/, '').substring(0, 15).replace(/[^a-zA-Z0-9_-]/g, '_')
-    : 'image'
-  return `${baseName || 'image'}.jpg`
+const MIME_TO_EXT = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+}
+
+function buildCleanFilename(file, fileName, mimeType) {
+  const ext = MIME_TO_EXT[String(mimeType || '').toLowerCase()] || '.jpg'
+  const rawName = fileName || file?.name || 'image'
+  const baseName = rawName
+    .replace(/\.[^/.]+$/, '')
+    .substring(0, 20)
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+  return `${baseName || 'image'}${ext}`
 }
 
 function canvasToBlob(canvas, outputType, quality) {
@@ -46,7 +56,7 @@ export async function compressImage(file, options = {}) {
         let { width, height } = img
 
         if (width <= maxWidth && height <= maxHeight && file.size && file.size <= Math.min(400 * 1024, maxBytes)) {
-          const cleanName = buildCleanFilename(file, fileName)
+          const cleanName = buildCleanFilename(file, fileName, file.type)
           resolve(new File([file], cleanName, { type: file.type, lastModified: Date.now() }))
           return
         }
@@ -79,7 +89,7 @@ export async function compressImage(file, options = {}) {
             if (blob) {
               bestBlob = blob
               if (blob.size <= maxBytes) {
-                const cleanName = buildCleanFilename(file, fileName)
+                const cleanName = buildCleanFilename(file, fileName, outputType)
                 resolve(new File([blob], cleanName, { type: outputType, lastModified: Date.now() }))
                 return
               }
@@ -91,7 +101,7 @@ export async function compressImage(file, options = {}) {
         }
 
         if (bestBlob) {
-          const cleanName = buildCleanFilename(file, fileName)
+          const cleanName = buildCleanFilename(file, fileName, outputType)
           resolve(new File([bestBlob], cleanName, { type: outputType, lastModified: Date.now() }))
         } else {
           resolve(file)

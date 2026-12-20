@@ -74,7 +74,7 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
           className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-xl p-8 relative border border-white/20 my-8"
           onClick={e => e.stopPropagation()}
         >
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 rounded-t-[2.5rem]" />
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-[#1d7af2] rounded-t-[2.5rem]" />
 
           <button
             onClick={onClose}
@@ -86,7 +86,7 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
           <div className="space-y-6">
             {/* Header */}
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm">
+              <div className="h-10 w-10 rounded-xl bg-[#eaf3ff] border border-[#cce1fb] flex items-center justify-center text-[#1d7af2] shadow-sm">
                 <UserPlus size={18} strokeWidth={2.5} />
               </div>
               <div>
@@ -103,26 +103,26 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
               {/* Primary Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="relative group">
-                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-20">Full Name</label>
-                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10">
+                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-20">Full Name</label>
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#1d7af2] pointer-events-none z-10">
                     <User size={16} strokeWidth={2.5} />
                   </div>
                   <input
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                     placeholder="Enter resident name..."
                   />
                 </div>
                 <div className="relative group">
-                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-20">Mobile Number</label>
-                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10">
+                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-20">Mobile Number</label>
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#1d7af2] pointer-events-none z-10">
                     <Phone size={16} strokeWidth={2.5} />
                   </div>
                   <input
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
-                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                     placeholder="10-digit mobile..."
                   />
                 </div>
@@ -130,27 +130,27 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="relative group">
-                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-20">Email Address</label>
-                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10">
+                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-20">Email Address</label>
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#1d7af2] pointer-events-none z-10">
                     <Mail size={16} strokeWidth={2.5} />
                   </div>
                   <input
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                     placeholder="official email..."
                   />
                 </div>
                 <div className="relative group">
-                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-20">Commencement Date</label>
-                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10">
+                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-20">Commencement Date</label>
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#1d7af2] pointer-events-none z-10">
                     <Calendar size={16} strokeWidth={2.5} />
                   </div>
                   <input
                     type="date"
                     value={start}
                     onChange={e => setStart(e.target.value)}
-                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                   />
                 </div>
               </div>
@@ -158,27 +158,27 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
               {/* Financials */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div className="relative group">
-                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-20">Monthly Rent</label>
-                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10">
+                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-20">Monthly Rent</label>
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#1d7af2] pointer-events-none z-10">
                     <CreditCard size={16} strokeWidth={2.5} />
                   </div>
                   <input
                     type="number"
                     value={rent}
                     onChange={e => setRent(Number(e.target.value || 0))}
-                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                   />
                 </div>
                 <div className="relative group">
-                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest z-20">Security Deposit</label>
-                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10">
+                  <label className="absolute -top-2.5 left-5 bg-white px-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-20">Security Deposit</label>
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#1d7af2] pointer-events-none z-10">
                     <ShieldCheck size={16} strokeWidth={2.5} />
                   </div>
                   <input
                     type="number"
                     value={deposit}
                     onChange={e => setDeposit(e.target.value)}
-                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all"
+                    className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-12 pr-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-900 outline-none focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
                     placeholder="Refundable amt..."
                   />
                 </div>
@@ -223,14 +223,14 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
 
               {/* Note */}
               <div className="relative group">
-                <label className="absolute -top-2 left-5 bg-white px-2 text-[9px] font-black uppercase tracking-widest text-indigo-600 z-10 flex items-center gap-2">
+                <label className="absolute -top-2 left-5 bg-white px-2 text-[9px] font-black uppercase tracking-widest text-[#1d7af2] z-10 flex items-center gap-2">
                   <MessageSquare size={10} strokeWidth={3} />
                   Remarks / Internal Notes
                 </label>
                 <textarea
                   value={note}
                   onChange={e => setNote(e.target.value)}
-                  className="w-full border-2 border-slate-100 rounded-2xl p-5 pt-6 text-[11px] font-bold focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 outline-none transition-all bg-slate-50/30 min-h-[80px] text-slate-700"
+                  className="w-full border-2 border-slate-100 rounded-2xl p-5 pt-6 text-[11px] font-bold focus:ring-4 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] outline-none transition-all bg-slate-50/30 min-h-[80px] text-slate-700"
                   placeholder="Additional details for management..."
                 />
               </div>
@@ -246,7 +246,7 @@ export default function TenantModal({ open, defaultRent, onClose, onSave, initia
                 <button
                   onClick={handleSave}
                   disabled={!name || saving}
-                  className="flex-[2] h-[46px] bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all disabled:opacity-40 shadow-lg shadow-slate-100 active:scale-95 flex items-center justify-center gap-2"
+                  className="flex-[2] h-[46px] bg-[#1d7af2] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-lg shadow-blue-100 active:scale-95 flex items-center justify-center gap-2"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 size={16} />}
                   Confirm Onboarding

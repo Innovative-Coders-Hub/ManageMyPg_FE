@@ -15,7 +15,8 @@ import {
   createBed,
   deleteBed,
   activateBed,
-  transferBed
+  transferBed,
+  isPgApproved
 } from '../api/ownerAuth'
 import {
   Building2,
@@ -124,16 +125,16 @@ const RoomCard = React.memo(React.forwardRef(({ room, onAddBed, onDeleteBed, onT
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200 hover:shadow-sm transition-all flex flex-col h-full"
+      className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-[#cce1fb] hover:shadow-sm transition-all flex flex-col h-full"
     >
       <div className="flex justify-between items-start mb-4 pb-3 border-b border-slate-100">
         <div>
           <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
-            <DoorOpen size={16} className="text-indigo-600 shrink-0" />
+            <DoorOpen size={16} className="text-[#1d7af2] shrink-0" />
             {formatRoomName(room.number)}
           </h4>
           <div className="flex gap-1.5 mt-2">
-            <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${room.ac ? 'bg-indigo-50 text-indigo-600 border-indigo-100' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+            <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${room.ac ? 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
               {room.ac ? 'AC' : 'Non-AC'}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 text-[8px] font-black uppercase tracking-widest border border-slate-200">
@@ -149,7 +150,7 @@ const RoomCard = React.memo(React.forwardRef(({ room, onAddBed, onDeleteBed, onT
         </div>
       </div>
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 mt-auto pt-2">
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1">
         <AnimatePresence mode="popLayout">
           {(room.beds || []).map(bed => (
             <Bed
@@ -169,7 +170,7 @@ const RoomCard = React.memo(React.forwardRef(({ room, onAddBed, onDeleteBed, onT
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onAddBed}
-            className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/50 transition-all group cursor-pointer"
+            className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 hover:border-[#1d7af2] hover:text-[#1d7af2] hover:bg-[#eaf3ff]/50 transition-all group cursor-pointer"
             title="Add Bed to Room"
           >
             <Plus size={18} className="group-hover:scale-110 transition-transform mb-0.5" />
@@ -203,7 +204,7 @@ const Bed = React.memo(React.forwardRef(function Bed({ id, name, status, deleted
       onClick={go}
       className={`group relative aspect-square rounded-2xl border flex flex-col items-center justify-center cursor-pointer transition-all duration-300 shadow-sm bg-white hover:shadow-md transform-gpu will-change-transform ${
         status === 'available' ? 'border-emerald-100' :
-        status === 'occupied' ? 'border-indigo-100' :
+        status === 'occupied' ? 'border-[#cce1fb]' :
         status === 'vacating' ? 'border-amber-100' :
         status === 'booked' ? 'border-purple-100' : 'border-slate-100'
       }`}
@@ -233,11 +234,11 @@ const Bed = React.memo(React.forwardRef(function Bed({ id, name, status, deleted
       <div className="absolute bottom-0 left-0 right-0 z-10 px-1 pb-1">
         <div className={`w-full py-0.5 rounded-lg text-center backdrop-blur-md border border-white/30 shadow-sm ${
           status === 'available' ? 'bg-emerald-500/95 text-white' :
-          status === 'occupied' ? 'bg-indigo-600/95 text-white' :
+          status === 'occupied' ? 'bg-[#1d7af2]/95 text-white' :
           status === 'vacating' ? 'bg-amber-500/95 text-white' :
           status === 'booked' ? 'bg-purple-600/95 text-white' : 'bg-slate-500/95 text-white'
         }`}>
-           <span className="text-[7.5px] font-black uppercase tracking-widest truncate block px-1 drop-shadow-sm">
+           <span className="text-[7px] font-black uppercase tracking-normal truncate block px-0.5 drop-shadow-sm">
             {deleted ? 'Deleted' :
              status === 'occupied' || status === 'vacating' ? (tenantName || 'Occupied') :
              status === 'booked' ? 'Booked' : 'Available'}
@@ -252,7 +253,7 @@ const Bed = React.memo(React.forwardRef(function Bed({ id, name, status, deleted
               e.stopPropagation()
               onTransfer()
             }}
-            className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-md flex items-center justify-center hover:scale-110 active:scale-95 text-indigo-500"
+            className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-md flex items-center justify-center hover:scale-110 active:scale-95 text-[#1d7af2]"
             title="Transfer Bed Asset"
           >
             <ArrowRightLeft size={12} />
@@ -509,20 +510,24 @@ export default function PgDetail() {
     })
   };
 
+  const hasBedStatusFilter = Boolean(filters.available || filters.booked || filters.vacatingSoon)
+  const isAnyFilterActive = Boolean(filters.ac || filters.nonac || hasBedStatusFilter)
+
   const filteredFloors = useMemo(() => {
     if (!pg) return []
-    return (pg.floors || []).map(floor => {
-      const rooms = (floor.rooms || [])
-        .filter(matchesRoomFilters)
-        .map(r => ({
-          ...r,
-          beds: filteredBedsForRoom(r),
-        }))
-      return { ...floor, rooms }
-    })
-  }, [pg, filters])
-
-  const isAnyFilterActive = Boolean(filters.ac || filters.nonac || filters.available || filters.booked || filters.vacatingSoon)
+    return (pg.floors || [])
+      .map(floor => {
+        const rooms = (floor.rooms || [])
+          .filter(matchesRoomFilters)
+          .map(r => ({
+            ...r,
+            beds: filteredBedsForRoom(r),
+          }))
+          .filter(room => !hasBedStatusFilter || room.beds.length > 0)
+        return { ...floor, rooms }
+      })
+      .filter(floor => !isAnyFilterActive || floor.rooms.length > 0)
+  }, [pg, filters, hasBedStatusFilter, isAnyFilterActive])
 
   const totalBeds = pg?.floors?.reduce((sum, f) => sum + (f.rooms || []).reduce((rSum, r) => rSum + (r.beds?.filter(b => !b.deleted).length || 0), 0), 0) || 0
   const filledBedsCount = pg?.floors?.reduce((sum, f) => sum + (f.rooms || []).reduce((rSum, r) => rSum + (r.beds || []).filter(b => b.occupied === true && !b.deleted).length, 0), 0) || 0
@@ -530,7 +535,7 @@ export default function PgDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="animate-spin text-indigo-600" size={40} />
           <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Inventorying Portfolio Units...</p>
@@ -541,7 +546,7 @@ export default function PgDetail() {
 
   if (!pg) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -563,18 +568,44 @@ export default function PgDetail() {
     )
   }
 
+  if (pg && !isPgApproved(pg)) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center p-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-white rounded-2xl p-10 text-center max-w-md border border-amber-200 shadow-xl"
+        >
+          <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 mx-auto mb-5 border border-amber-200">
+            <Building2 size={32} />
+          </div>
+          <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Pending Admin Approval</h2>
+          <p className="text-xs font-medium text-slate-600 mb-6 leading-relaxed">
+            <strong>{pg.pgName}</strong> is currently awaiting admin approval. Floor, room, and bed operations are locked until approved.
+          </p>
+          <button
+            onClick={() => navigate('/my-pgs')}
+            className="px-6 py-3 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all cursor-pointer"
+          >
+            Back to My PGs
+          </button>
+        </motion.div>
+      </div>
+    )
+  }
+
   const pgDisplayName = pg?.pgName || 'PG Beds Management'
   const pgAddress = typeof pg?.address === 'string' ? pg.address : pg?.address?.address || 'Beds Management'
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24">
+    <div className="min-h-screen bg-[#f4f7fb] pb-24">
       <SEO
         title={pgDisplayName}
         description={`Manage rooms, beds, and occupancy for ${pgDisplayName} at ${pgAddress}. View floor-wise details and tenant status.`}
         canonical={`/pg/${id}`}
       />
       {/* Compact Single-Bar Header */}
-      <div className="bg-white border-b border-slate-200/80 py-3.5 sticky top-0 z-30 shadow-xs backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header py-3.5 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             
@@ -582,16 +613,16 @@ export default function PgDetail() {
             <div className="flex items-center gap-3 shrink-0">
               <button
                 onClick={() => navigate(-1)}
-                className="h-10 w-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:border-indigo-200 hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+                className="h-10 w-10 rounded-xl bg-[#f4f7fb] border border-[#e2e8f0] flex items-center justify-center text-slate-600 hover:text-[#1d7af2] hover:border-[#cce1fb] hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
                 title="Back"
               >
                 <ArrowLeft size={18} />
               </button>
               <div className="min-w-0">
-                <h1 className="text-lg md:text-xl font-black text-slate-900 uppercase tracking-tight leading-tight truncate">
+                <h1 className="text-lg md:text-xl font-black text-[#172033] uppercase tracking-tight leading-tight truncate">
                   {pgDisplayName}
                 </h1>
-                <p className="text-[10px] font-bold text-slate-400 truncate max-w-xs sm:max-w-sm mt-0.5">
+                <p className="text-[10px] font-bold text-slate-500 truncate max-w-xs sm:max-w-sm mt-0.5">
                   {typeof pg.address === 'string' ? pg.address : pg.address?.address || 'Beds & Layout Management'}
                 </p>
               </div>
@@ -810,14 +841,14 @@ export default function PgDetail() {
                 {/* Drawer Header */}
                 <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <Layers size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         Add New Floor
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                         Construct and configure new floor unit
                       </p>
                     </div>
@@ -825,7 +856,7 @@ export default function PgDetail() {
                   <button
                     onClick={handleCloseAddFloor}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -837,12 +868,12 @@ export default function PgDetail() {
                     <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-emerald-100 shadow-xs">
                       <CheckCircle2 size={32} />
                     </div>
-                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Floor Established Successfully</h3>
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Floor Created Successfully</h3>
                     <p className="text-[10px] font-medium text-slate-500 max-w-xs mx-auto mt-1 mb-8 leading-relaxed">
                       The new floor layout and rooms have been added to your property inventory.
                     </p>
                     <button
-                      className="w-full py-3 bg-slate-900 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest shadow-xs hover:bg-indigo-600 transition-all cursor-pointer"
+                      className="w-full py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest shadow-xs hover:bg-[#1665d8] transition-all cursor-pointer"
                       onClick={() => { resetFloorForm(); setShowAddFloor(false); }}
                     >
                       Return to Property Dashboard
@@ -889,11 +920,11 @@ export default function PgDetail() {
                           {floorForm.rooms.map((room, idx) => (
                             <div key={idx} className="p-4 rounded-xl border border-slate-200/80 bg-white shadow-xs space-y-3">
                               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                                <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">Room #{idx + 1}</span>
+                                <span className="text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">Room #{idx + 1}</span>
                                 <label className="flex items-center gap-2 cursor-pointer group">
                                   <input
                                     type="checkbox"
-                                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/20"
+                                    className="w-4 h-4 rounded border-slate-300 text-[#1d7af2] focus:ring-[#1d7af2]/20"
                                     checked={room.ac}
                                     onChange={(e) => {
                                       const rooms = [...floorForm.rooms]
@@ -901,7 +932,7 @@ export default function PgDetail() {
                                       setFloorForm(prev => ({ ...prev, rooms }))
                                     }}
                                   />
-                                  <span className="text-[9.5px] font-black text-slate-600 uppercase tracking-widest group-hover:text-indigo-600 transition-colors">AC Installed</span>
+                                  <span className="text-[9.5px] font-black text-slate-600 uppercase tracking-widest group-hover:text-[#1d7af2] transition-colors">AC Installed</span>
                                 </label>
                               </div>
                               <div className="grid grid-cols-2 gap-3">
@@ -915,7 +946,7 @@ export default function PgDetail() {
                                       rooms[idx].name = e.target.value
                                       setFloorForm(prev => ({ ...prev, rooms }))
                                     }}
-                                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-slate-50/50"
+                                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] bg-slate-50/50"
                                   />
                                 </div>
                                 <div>
@@ -930,7 +961,7 @@ export default function PgDetail() {
                                         rooms[idx].sharing = Number(e.target.value)
                                         setFloorForm(prev => ({ ...prev, rooms }))
                                       }}
-                                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-slate-50/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] bg-slate-50/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                     />
                                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 font-black uppercase pointer-events-none tracking-tighter">Beds</span>
                                   </div>
@@ -961,7 +992,7 @@ export default function PgDetail() {
                     </button>
                     <button
                       disabled={creatingFloor || !floorForm.name || floorForm.roomCount <= 0}
-                      className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                       onClick={async () => {
                         try {
                           setCreatingFloor(true)
@@ -977,11 +1008,13 @@ export default function PgDetail() {
                             })),
                           }
                           const savedFloorResponse = await createFloor(payload)
-                          const normalizedFloor = normalizeFloorsFromBE([savedFloorResponse])[0]
+                          const savedFloor = savedFloorResponse?.data ?? savedFloorResponse
+                          const normalizedFloor = normalizeFloorsFromBE([savedFloor])[0]
                           setPg(prev => ({
                             ...prev,
                             floors: [...(prev.floors || []), normalizedFloor],
                           }))
+                          setOpenFloors(prev => ({ ...prev, [normalizedFloor.id]: true }))
                           setFloorSuccess(true)
                           toast.success('Floor added successfully')
                         } catch (err) {
@@ -991,7 +1024,7 @@ export default function PgDetail() {
                         }
                       }}
                     >
-                      {creatingFloor ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'Establish Floor'}
+                      {creatingFloor ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'Create Floor'}
                     </button>
                   </div>
                 )}
@@ -1049,14 +1082,14 @@ export default function PgDetail() {
                 {/* Drawer Header */}
                 <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <BedIcon size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         Add New Bed Space
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                         Configure and assign bed to room unit
                       </p>
                     </div>
@@ -1085,7 +1118,7 @@ export default function PgDetail() {
                       </div>
                       <div className="flex-1 p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
                         <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Room Unit</span>
-                        <span className="text-xs font-black text-indigo-600 uppercase">{formatRoomName(showAddBed.roomNumber)}</span>
+                        <span className="text-xs font-black text-[#1d7af2] uppercase">{formatRoomName(showAddBed.roomNumber)}</span>
                       </div>
                     </div>
                   </div>
@@ -1120,7 +1153,7 @@ export default function PgDetail() {
                   </button>
                   <button
                     type="button"
-                    className="flex-1 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-md active:scale-95 cursor-pointer text-center"
+                    className="flex-1 py-3 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all shadow-md active:scale-95 cursor-pointer text-center"
                     onClick={async () => {
                       try {
                         const bedName = bedForm.id?.trim()
@@ -1199,7 +1232,7 @@ export default function PgDetail() {
                       : `Bed ${activateBedTarget.bedName} is now active and ready for bookings.`}
                   </p>
                   <button
-                    className="w-full px-4 py-3 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-lg"
+                    className="w-full px-4 py-3 bg-[#1d7af2] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all shadow-lg"
                     onClick={() => {
                       setDeleteBedTarget(null);
                       setActivateBedTarget(null);
@@ -1315,14 +1348,14 @@ export default function PgDetail() {
                 {/* Drawer Header */}
                 <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <ArrowRightLeft size={20} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
                         Transfer Bed Asset
                       </h3>
-                      <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mt-0.5 truncate">
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
                         Relocate bed space to another room
                       </p>
                     </div>
@@ -1330,7 +1363,7 @@ export default function PgDetail() {
                   <button
                     onClick={() => setTransferBedTarget(null)}
                     className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
-                    title="Close Drawer"
+                    title="Close"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -1341,7 +1374,7 @@ export default function PgDetail() {
                   
                   {/* Current Location Box */}
                   <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs space-y-1.5">
-                    <div className="flex items-center gap-2 text-[9px] font-black text-indigo-600 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest">
                       <BedIcon size={14} />
                       <span>Current Asset Location</span>
                     </div>
@@ -1481,7 +1514,7 @@ export default function PgDetail() {
                       }
                     }}
                   >
-                    {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'Establish Transfer'}
+                    {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'CreateS Transfer'}
                   </button>
                 </div>
               </motion.div>
@@ -1515,12 +1548,12 @@ const Modal = React.forwardRef(({ children, onClose, title, subtitle, icon, clas
       >
         <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100 shadow-sm">
+            <div className="w-12 h-12 bg-[#eaf3ff] text-[#1d7af2] rounded-2xl flex items-center justify-center shrink-0 border border-[#cce1fb] shadow-sm">
               {React.isValidElement(icon) ? icon : React.cloneElement(icon, { size: 22 })}
             </div>
             <div className="min-w-0">
               <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight leading-none truncate">{title}</h3>
-              <p className="text-[9px] font-black text-indigo-600 uppercase tracking-widest mt-1.5 truncate">{subtitle || 'Inventory Protocol'}</p>
+              <p className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest mt-1.5 truncate">{subtitle || 'Inventory Protocol'}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-3 bg-slate-50 rounded-2xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all shrink-0 ml-2 border border-slate-100">
@@ -1546,7 +1579,7 @@ function FormInput({ label, value, onChange, placeholder, type = 'text', readOnl
         readOnly={readOnly}
         placeholder={placeholder}
         required={required}
-        className={`w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all ${readOnly ? 'opacity-50 cursor-not-allowed bg-slate-100' : 'hover:bg-white'} ${type === 'number' ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none' : ''}`}
+        className={`w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all ${readOnly ? 'opacity-50 cursor-not-allowed bg-slate-100' : 'hover:bg-white'} ${type === 'number' ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none' : ''}`}
       />
     </div>
   )

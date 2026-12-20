@@ -103,6 +103,7 @@ function buildPaymentsFromRentResponse(rentResponse = []) {
       amountPaid: r.paidAmount,
       pending: (r.rentAmount ?? 0) - (r.paidAmount ?? 0),
       rent: r.rentAmount,
+      dueDate: r.dueDate,
       modeOfPayment: r.modeOfPayment,
       paidAt: r.paidDate,
       status: r.status,
@@ -114,20 +115,20 @@ function buildPaymentsFromRentResponse(rentResponse = []) {
   return map
 }
 
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', borderClass = 'border-indigo-100', isAccent = false }) {
+function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgClass = 'bg-[#eaf3ff]', borderClass = 'border-[#cce1fb]', isAccent = false }) {
   if (isAccent) {
     colorClass = 'text-white'
-    bgClass = 'bg-indigo-600'
-    borderClass = 'border-indigo-600'
+    bgClass = 'bg-[#1d7af2]'
+    borderClass = 'border-[#1d7af2]'
   }
   return (
-    <div className="flex items-center gap-3 px-3.5 py-2.5 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white transition-all shadow-xs min-w-0">
-      <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 border ${bgClass} ${colorClass} ${borderClass}`}>
-        <Icon size={16} strokeWidth={2.2} />
+    <div className="flex items-center gap-3.5 px-4 py-3.5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 transition-all shadow-xs min-w-0">
+      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${bgClass} ${colorClass} ${borderClass}`}>
+        <Icon size={18} strokeWidth={2.2} />
       </div>
-      <div className="min-w-0">
-        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-        <p className="text-xs font-black text-slate-900 truncate leading-none">{value}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider leading-none mb-1.5 truncate">{label}</p>
+        <p className="text-sm sm:text-base font-black text-slate-900 truncate leading-none">{value}</p>
       </div>
     </div>
   )
@@ -150,7 +151,7 @@ function InfoRow({ label, value, icon: Icon }) {
 export default function BedDetail() {
   const { bedId: routeBedId } = useParams()
   const { activeBedId } = useAppScope()
-  const bedId = activeBedId || routeBedId
+  const bedId = routeBedId || activeBedId
   const navigate = useNavigate()
   const [printedSlips, setPrintedSlips] = useState({})
   const [bed, setBed] = useState(null)
@@ -355,9 +356,9 @@ export default function BedDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="animate-spin text-indigo-600" size={40} />
+          <Loader2 className="animate-spin text-[#1d7af2]" size={40} />
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Bed Allocation Details...</p>
         </div>
       </div>
@@ -366,7 +367,7 @@ export default function BedDetail() {
 
   if (!bed) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center p-4">
         <div className="bg-white p-12 rounded-3xl border border-slate-200/80 text-center shadow-xl max-w-md">
           <AlertCircle size={48} className="mx-auto text-rose-500 mb-6" />
           <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Bed Allocation Not Found</h2>
@@ -383,96 +384,79 @@ export default function BedDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24">
+    <div className="min-h-screen bg-[#f4f7fb] pb-24">
       <SEO
         title={`Bed ${bed.bedName} | ${bed.roomName}`}
         description={`Details for Bed ${bed.bedName} in ${formatRoomName(bed.roomName)} at ${bed.pgName || 'ManageMyPg'}. View resident info, payment history, and bed status.`}
         canonical={`/bed/${bedId}`}
       />
 
-      {/* STICKY HEADER BAR */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      {/* HEADER BAR */}
+      <div className="mmp-page-header py-4 sm:py-5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 md:gap-4 min-w-0">
               <button
                 onClick={() => navigate(-1)}
-                className="h-10 w-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:border-indigo-200 hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+                className="h-9 w-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-white hover:bg-white/20 transition-all shrink-0 cursor-pointer active:scale-95"
                 title="Back to PG Layout"
               >
-                <ArrowLeft size={18} />
+                <ArrowLeft size={16} />
               </button>
 
-              <div className="h-12 w-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center font-black shrink-0 shadow-xs">
-                <BedIcon size={24} />
+              <div className="h-12 w-12 rounded-2xl bg-white/10 border border-white/15 text-blue-300 flex items-center justify-center font-black shrink-0">
+                <BedIcon size={22} />
               </div>
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-100/80 shrink-0">
+                  <span className="text-[9px] font-black text-blue-200 uppercase tracking-widest bg-[#1d7af2]/25 px-2.5 py-0.5 rounded-md border border-blue-400/30 shrink-0">
                     {bed.pgName || 'ManageMyPg'}
                   </span>
-                  <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
+                  <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${
                     bed.deleted
-                      ? 'bg-rose-50 text-rose-600 border-rose-100'
+                      ? 'bg-rose-500/20 text-rose-200 border-rose-400/30'
                       : bed.occupied
-                      ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                      : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
+                      : 'bg-[#1d7af2]/25 text-blue-200 border-blue-400/30'
                   }`}>
                     {bed.deleted ? 'Deleted' : bed.occupied ? 'Occupied' : 'Available'}
                   </span>
                 </div>
-                <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight uppercase truncate leading-tight">
-                  Bed {bed.bedName} <span className="text-slate-400 font-bold text-base md:text-lg">({bed.roomName})</span>
+                <h1 className="text-lg md:text-xl font-black text-white tracking-tight uppercase truncate leading-tight">
+                  Bed {bed.bedName} <span className="text-slate-300 font-bold text-sm md:text-base">({bed.roomName})</span>
                 </h1>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate mt-0.5">
+                <p className="text-[10px] font-bold text-slate-300 uppercase tracking-wider truncate mt-0.5">
                   {bed.floorName} • {formatRoomName(bed.roomName)} • Space {bed.bedName}
                 </p>
               </div>
             </div>
 
-            {/* Quick Executive Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 xl:max-w-3xl">
-              <TopStat label="Space Status" value={bed.deleted ? 'Deleted' : bed.occupied ? 'Occupied' : 'Open'} icon={ShieldCheck} isAccent={bed.occupied || bed.deleted} />
-              <TopStat label="Monthly Rent" value={`₹${(current?.monthlyRent || bed?.monthlyRent || bed?.rent || 0).toLocaleString()}`} icon={IndianRupee} />
-              <TopStat label="Total Paid" value={`₹${totals.paid.toLocaleString()}`} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" borderClass="border-emerald-100" />
-              <TopStat label="Pending Dues" value={`₹${totals.pending.toLocaleString()}`} icon={AlertCircle} isAccent={totals.pending > 0} colorClass="text-rose-600" bgClass="bg-rose-50" borderClass="border-rose-100" />
-            </div>
-
             {/* Action Buttons */}
-            <div className="flex items-center gap-3 self-end xl:self-center shrink-0">
-              {!bed.occupied && !bed.deleted && (
+            {!bed.occupied && !bed.deleted && (
+              <div className="flex items-center gap-3 self-start sm:self-center shrink-0">
                 <button
                   onClick={() => setQuickAssignOpen(true)}
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-sm active:scale-95 cursor-pointer"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-[#1665d8] transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={14} /> Quick Assign Resident
                 </button>
-              )}
-              {bed.occupied && (
-                <button
-                  onClick={() => handleTransferTenant({
-                    floorId: bed.floorId,
-                    floorName: bed.floorName,
-                    roomId: bed.roomId,
-                    roomName: bed.roomName,
-                    bedId: bed.id,
-                    bedName: bed.bedName,
-                    tenantId: current?.id,
-                    tenantName: current?.name
-                  })}
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-sm active:scale-95 cursor-pointer"
-                >
-                  <RefreshCcw size={14} /> Transfer Tenant
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* MAIN CONTENT GRID */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-6">
+        {/* Quick Executive Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <TopStat label="Space Status" value={bed.deleted ? 'Deleted' : bed.occupied ? 'Occupied' : 'Open'} icon={ShieldCheck} isAccent={bed.occupied || bed.deleted} />
+          <TopStat label="Monthly Rent" value={`₹${(current?.monthlyRent || bed?.monthlyRent || bed?.rent || 0).toLocaleString()}`} icon={IndianRupee} />
+          <TopStat label="Total Paid" value={`₹${totals.paid.toLocaleString()}`} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" borderClass="border-emerald-100" />
+          <TopStat label="Pending Dues" value={`₹${totals.pending.toLocaleString()}`} icon={AlertCircle} isAccent={totals.pending > 0} colorClass="text-rose-600" bgClass="bg-rose-50" borderClass="border-rose-100" />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
           {/* LEFT COLUMN: RESIDENT PROFILE & HISTORY (4 COLS) */}
@@ -482,7 +466,7 @@ export default function BedDetail() {
             <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                  <User size={16} className="text-indigo-600" /> Assigned Resident
+                  <User size={16} className="text-[#1d7af2]" /> Assigned Resident
                 </h3>
                 {current && (
                   <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
@@ -496,13 +480,13 @@ export default function BedDetail() {
               {current ? (
                 <div className="space-y-4">
                   <div className="flex items-center gap-3.5 p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80">
-                    <div className="w-11 h-11 bg-indigo-600 text-white rounded-xl flex items-center justify-center text-lg font-black shrink-0 shadow-xs">
+                    <div className="w-11 h-11 bg-[#1d7af2] text-white rounded-xl flex items-center justify-center text-lg font-black shrink-0 shadow-xs">
                       {current.name ? current.name.charAt(0).toUpperCase() : '?'}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Link to={`/tenant/${current.id}`} className="group flex items-center gap-1 hover:text-indigo-600 transition-colors">
-                        <span className="text-xs font-black text-slate-900 uppercase truncate group-hover:text-indigo-600">{current.name}</span>
-                        <ArrowUpRight size={12} className="text-slate-400 group-hover:text-indigo-600 shrink-0" />
+                      <Link to={`/tenant/${current.id}`} className="group flex items-center gap-1 hover:text-[#1d7af2] transition-colors">
+                        <span className="text-xs font-black text-slate-900 uppercase truncate group-hover:text-[#1d7af2]">{current.name}</span>
+                        <ArrowUpRight size={12} className="text-slate-400 group-hover:text-[#1d7af2] shrink-0" />
                       </Link>
                       <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">{current.mobileNumber}</span>
                     </div>
@@ -520,7 +504,7 @@ export default function BedDetail() {
                     <div className="pt-3 grid grid-cols-2 gap-2">
                       <button
                         onClick={() => setVacateModalOpen(true)}
-                        className="py-2.5 px-3 bg-slate-50 text-slate-800 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all border border-slate-200 shadow-xs cursor-pointer text-center"
+                        className="py-2.5 px-3 bg-slate-50 text-slate-800 rounded-xl text-[9px] font-black uppercase tracking-wider hover:bg-slate-100 transition-all border border-slate-200 shadow-xs cursor-pointer text-center whitespace-nowrap"
                       >
                         {current?.end ? 'Update Vacate' : 'Set Vacate'}
                       </button>
@@ -535,7 +519,7 @@ export default function BedDetail() {
                           tenantId: current?.id,
                           tenantName: current?.name
                         })}
-                        className="py-2.5 px-3 bg-indigo-50 text-indigo-600 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-indigo-100 transition-all border border-indigo-100 shadow-xs cursor-pointer text-center flex items-center justify-center gap-1"
+                        className="py-2.5 px-3 bg-[#eaf3ff] text-[#1d7af2] rounded-xl text-[9px] font-black uppercase tracking-wider hover:bg-[#dcebff] transition-all border border-[#cce1fb] shadow-xs cursor-pointer text-center flex items-center justify-center gap-1 whitespace-nowrap"
                       >
                         <RefreshCcw size={12} /> Transfer Tenant
                       </button>
@@ -559,7 +543,7 @@ export default function BedDetail() {
                 </div>
               ) : (
                 <div className="text-center py-6 px-3 space-y-4">
-                  <div className="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto border border-indigo-100 shadow-xs">
+                  <div className="w-14 h-14 bg-[#eaf3ff] text-[#1d7af2] rounded-2xl flex items-center justify-center mx-auto border border-[#cce1fb] shadow-xs">
                     <BedIcon size={28} />
                   </div>
                   <div>
@@ -574,7 +558,7 @@ export default function BedDetail() {
                   <div className="pt-1">
                     <button
                       onClick={() => setQuickAssignOpen(true)}
-                      className="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xs hover:bg-indigo-700 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 bg-[#1d7af2] text-white rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xs hover:bg-[#1665d8] transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <Plus size={14} /> Quick Assign Resident
                     </button>
@@ -587,7 +571,7 @@ export default function BedDetail() {
             <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                  <History size={16} className="text-indigo-600" /> Occupancy History
+                  <History size={16} className="text-[#1d7af2]" /> Occupancy History
                 </h3>
                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{sortedHistory.length} Records</span>
               </div>
@@ -601,7 +585,7 @@ export default function BedDetail() {
                   sortedHistory.map((h, i) => (
                     <div
                       key={i}
-                      className="group p-3 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/20 transition-all cursor-pointer"
+                      className="group p-3 rounded-xl border border-slate-100 hover:border-[#cce1fb] hover:bg-[#eaf3ff]/30 transition-all cursor-pointer"
                       onClick={() => { setHistoryItem(h); setHistoryOpen(true); }}
                     >
                       <div className="flex items-center justify-between">
@@ -611,7 +595,7 @@ export default function BedDetail() {
                             {fmtShort(h.start)} — {h.end ? fmtShort(h.end) : 'Present'}
                           </div>
                         </div>
-                        <ChevronRight size={14} className="text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
+                        <ChevronRight size={14} className="text-slate-300 group-hover:text-[#1d7af2] group-hover:translate-x-0.5 transition-all" />
                       </div>
                     </div>
                   ))
@@ -626,7 +610,7 @@ export default function BedDetail() {
               <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/40">
                 <div>
                   <h3 className="text-base font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                    <CreditCard size={18} className="text-indigo-600" /> Tenant Rent Ledger
+                    <CreditCard size={18} className="text-[#1d7af2]" /> Tenant Rent Ledger
                   </h3>
                   <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Audit Trail & Billing Collections</p>
                 </div>
@@ -664,7 +648,8 @@ export default function BedDetail() {
                     {visiblePeriods.map(p => {
                       const paid = payments[p.key]
                       const status = dueStatus(p, paid)
-                      const isFuture = dayjs(p.from).isAfter(dayjs(), 'month')
+                      const dueDate = paid?.dueDate || p.from
+                      const isBeforeDueDate = dayjs(dueDate).isAfter(dayjs(), 'day')
 
                       const toneStyles = {
                         green: 'bg-emerald-50 text-emerald-600 border-emerald-100',
@@ -674,7 +659,7 @@ export default function BedDetail() {
                       }
 
                       return (
-                        <div key={p.key} className="group p-4 rounded-xl border border-slate-200/80 hover:border-indigo-200 hover:shadow-xs transition-all bg-white">
+                        <div key={p.key} className="group p-4 rounded-xl border border-slate-200/80 hover:border-[#cce1fb] hover:shadow-xs transition-all bg-white">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center gap-3.5">
                               <div className={`w-11 h-11 rounded-xl border flex flex-col items-center justify-center shrink-0 ${toneStyles[status.tone]}`}>
@@ -763,12 +748,12 @@ export default function BedDetail() {
                                             className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition-all border cursor-pointer shadow-xs font-black text-[9px] uppercase tracking-wider ${
                                               isHist
                                                 ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200'
-                                                : 'bg-slate-50 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border-slate-200'
+                                                : 'bg-slate-50 text-slate-700 hover:text-[#1d7af2] hover:bg-[#eaf3ff] hover:border-[#cce1fb] border-slate-200'
                                             }`}
                                             title={isHist ? 'Download Historical Record (Pre-Verification)' : `Download ${r.receiptNumber} • ₹${Number(r.amountPaid || 0).toLocaleString()} • ${r.paymentMode || 'CASH'}`}
                                           >
                                             <Download size={13} />
-                                            {isHist ? 'Historical Slip' : `${r.receiptNumber} (₹${Number(r.amountPaid || 0).toLocaleString()})`}
+                                            {isHist ? 'Download Receipt' : `${r.receiptNumber} (₹${Number(r.amountPaid || 0).toLocaleString()})`}
                                           </button>
                                         )
                                       })
@@ -781,23 +766,37 @@ export default function BedDetail() {
                                         <Download size={13} /> Download
                                       </button>
                                     )}
-                                    <button
-                                      onClick={() => handleEditPayment(p)}
-                                      className="px-3 py-1.5 bg-slate-100 text-slate-800 text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-slate-200 transition-colors shadow-xs cursor-pointer"
-                                    >
-                                      Edit
-                                    </button>
+                                    {!(paid.status === 'PAID' && Number(paid.pending || 0) <= 0) && (
+                                      isBeforeDueDate ? (
+                                        <span className="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
+                                          Available on {dayjs(dueDate).format('DD MMM YYYY')}
+                                        </span>
+                                      ) : (
+                                        <button
+                                          onClick={() => handleEditPayment(p)}
+                                          className="px-3 py-1.5 bg-slate-100 text-slate-800 text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-slate-200 transition-colors shadow-xs cursor-pointer"
+                                        >
+                                          Edit
+                                        </button>
+                                      )
+                                    )}
                                   </>
                                 ) : (
-                                  <button
-                                    onClick={() => {
-                                      setActivePeriod(p)
-                                      setPaymentModalOpen(true)
-                                    }}
-                                    className="px-3 py-1.5 bg-indigo-600 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer flex items-center gap-1"
-                                  >
-                                    <CreditCard size={13} /> Mark Paid
-                                  </button>
+                                  isBeforeDueDate ? (
+                                    <span className="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
+                                      Available on {dayjs(dueDate).format('DD MMM YYYY')}
+                                    </span>
+                                  ) : (
+                                    <button
+                                      onClick={() => {
+                                        setActivePeriod(p)
+                                        setPaymentModalOpen(true)
+                                      }}
+                                      className="px-3 py-1.5 bg-[#1d7af2] text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-[#1665d8] transition-colors shadow-xs cursor-pointer flex items-center gap-1"
+                                    >
+                                      <CreditCard size={13} /> Mark Paid
+                                    </button>
+                                  )
                                 )}
                               </div>
                             </div>
@@ -879,7 +878,7 @@ export default function BedDetail() {
       <HistoryDetailsModal
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
-        history={historyItem}
+        historyItem={historyItem}
       />
 
       <ConfirmModal
@@ -896,17 +895,28 @@ export default function BedDetail() {
 
       <VacateTenantModal
         open={vacateModalOpen}
-        onClose={() => setVacateModalOpen(false)}
+        onClose={(didSettle) => {
+          setVacateModalOpen(false)
+          if (didSettle === true) {
+            fetchBed(true)
+          }
+        }}
         tenant={current}
         currentDate={current?.end}
         onSave={async (vacatingDate) => {
           try {
-            await updateVacatingDate(current.id, vacatingDate)
-            toast.success('Vacating date updated successfully!')
-            setVacateModalOpen(false)
-            fetchBed(true)
+            const res = await updateVacatingDate(current.id, vacatingDate)
+            if (res?.vacated || res?.isVacated) {
+              toast.success('Resident vacated & final settlement confirmed!')
+            } else {
+              toast.success('Vacating date updated successfully!')
+              setVacateModalOpen(false)
+              fetchBed(true)
+            }
+            return res
           } catch (err) {
             toast.error('Failed to update vacating date')
+            throw err
           }
         }}
       />

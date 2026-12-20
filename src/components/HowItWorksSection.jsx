@@ -1,28 +1,27 @@
 import { motion } from "framer-motion"
 import { ClipboardList, UserPlus, BarChart3, ArrowRight, Sparkles } from "lucide-react"
 import PgLounge from "../assets/pg-lounge.jpg"
-import AnimatedCounter from "./AnimatedCounter"
 
 const steps = [
   {
     step: "01",
     title: "Onboard your PG",
-    desc: "Set up your floors, rooms, and beds in under 5 minutes. Our intuitive builder makes it effortless.",
-    badge: "< 5 mins setup",
+    desc: "Organize your property, floors, rooms, and beds to keep your inventory in one place.",
+    badge: "Property setup",
     icon: <ClipboardList className="w-6 h-6" />,
   },
   {
     step: "02",
     title: "Digital Enrollment",
-    desc: "Register tenants, capture KYC documents, and assign beds with a single click. No more paper forms.",
-    badge: "1-click KYC",
+    desc: "Record tenant details, manage documents, and assign beds as residents move in.",
+    badge: "Tenant records",
     icon: <UserPlus className="w-6 h-6" />,
   },
   {
     step: "03",
-    title: "Automate & Scale",
-    desc: "Track occupancy, manage dues, and monitor vacancies. Watch your business grow with zero stress.",
-    badge: "Live autopilot",
+    title: "Manage Rent & Vacancies",
+    desc: "Track rent payments, advances, refunds, outstanding dues, and upcoming vacancies.",
+    badge: "Daily operations",
     icon: <BarChart3 className="w-6 h-6" />,
   },
 ]
@@ -61,7 +60,7 @@ export default function HowItWorksSection() {
             transition={{ duration: 0.55 }}
             className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight"
           >
-            Manage your empire in{" "}
+            Get Your PG Up and Running in{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300">
               3 steps
             </span>
@@ -74,7 +73,7 @@ export default function HowItWorksSection() {
             transition={{ delay: 0.1, duration: 0.55 }}
             className="mt-5 text-slate-200/90 text-base sm:text-lg max-w-xl mx-auto font-medium leading-relaxed"
           >
-            We've distilled complex PG operations into a streamlined workflow designed for busy owners.
+            Manage the full PG lifecycle—from tenant admission and bed allocation to rent tracking and move-out settlement.
           </motion.p>
         </div>
 
@@ -128,33 +127,6 @@ export default function HowItWorksSection() {
           ))}
         </div>
 
-        {/* Dynamic Automation Calculation Strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.18 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8 grid grid-cols-3 gap-2 sm:gap-5 max-w-3xl mx-auto"
-        >
-          <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center min-w-0">
-            <p className="text-base sm:text-2xl font-black text-white">
-              &lt; <AnimatedCounter to={5} suffix=" min" />
-            </p>
-            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-indigo-200 mt-0.5">PG Setup</p>
-          </div>
-          <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center min-w-0">
-            <p className="text-base sm:text-2xl font-black text-emerald-300">
-              <AnimatedCounter to={3} suffix="x" />
-            </p>
-            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-indigo-200 mt-0.5">Faster Collection</p>
-          </div>
-          <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 text-center min-w-0">
-            <p className="text-base sm:text-2xl font-black text-sky-300">
-              <AnimatedCounter to={100} suffix="%" />
-            </p>
-            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-indigo-200 mt-0.5">Audit-Ready Logs</p>
-          </div>
-        </motion.div>
       </div>
     </section>
   )

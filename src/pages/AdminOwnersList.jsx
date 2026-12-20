@@ -193,7 +193,7 @@ export default function AdminOwnersList() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title="Owner Directory"
         description="Comprehensive directory of PG owners registered on ManageMyPg. Manage verification status and view partner details."

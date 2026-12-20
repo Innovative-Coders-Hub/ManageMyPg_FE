@@ -94,7 +94,7 @@ export default function OwnerProfile({ mode = 'profile' }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
         <Loader2 className="animate-spin text-indigo-600" size={36} />
         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Account Profile...</span>
       </div>
@@ -103,7 +103,7 @@ export default function OwnerProfile({ mode = 'profile' }) {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-4">
         <AlertTriangle className="text-rose-500" size={48} />
         <p className="text-slate-600 font-bold text-xs">Failed to load profile. Please try again.</p>
         <button
@@ -116,7 +116,10 @@ export default function OwnerProfile({ mode = 'profile' }) {
     )
   }
 
-  const isMandatory = !profile.isAddress
+  const hasAddressDetails = Boolean(
+    profile.isAddress || (profile.address?.address?.trim() && profile.address?.pinCode?.trim())
+  )
+  const isMandatory = !hasAddressDetails
   const isReadOnly = !isOnboarding
 
   /* ---------- Helpers ---------- */
@@ -232,22 +235,22 @@ export default function OwnerProfile({ mode = 'profile' }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
       <SEO
         title={isOnboarding ? "Complete Your Profile" : "Owner Profile Settings"}
         description="Manage your personal information, security settings, and account preferences."
       />
 
       {/* STICKY HEADER */}
-      <div className="bg-white border-b border-slate-200/80 pt-4 pb-4 sticky top-0 z-30 shadow-sm/50 backdrop-blur-md bg-white/95">
+      <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
                 <User size={14} />
                 <span>Account Administration</span>
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                 Profile Settings
               </h1>
             </div>
@@ -261,55 +264,36 @@ export default function OwnerProfile({ mode = 'profile' }) {
       </div>
 
       {/* MAIN CONTAINER */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-5">
         
-        {/* MANDATORY ACTION BANNER */}
+        {/* MANDATORY ACTION BANNER (only when address details are missing) */}
         {isMandatory && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-800 flex items-center gap-3 shadow-sm"
+            className="rounded-xl border border-amber-200 bg-[#fff6e6] px-4 py-3 text-amber-900 flex items-center gap-3 shadow-2xs"
           >
-            <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
-              <Settings className="text-amber-600 animate-spin-slow" size={20} />
+            <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center shrink-0">
+              <Settings className="text-[#c27a0c] animate-spin-slow" size={16} />
             </div>
             <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-amber-600">Action Required</p>
+              <p className="text-[8.5px] font-black uppercase tracking-widest text-[#c27a0c]">Action Required</p>
               <p className="text-xs font-bold text-amber-900">Please complete your address details to finalize account setup.</p>
             </div>
           </motion.div>
         )}
 
-        {/* SECURITY & PROFILE NOTICE BANNER */}
-        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 text-indigo-950 flex items-start gap-4 shadow-2xs">
-          <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center shrink-0 shadow-2xs border border-indigo-100 text-indigo-600">
-            <ShieldCheck size={22} />
-          </div>
-          <div className="space-y-1.5 flex-1">
-            <p className="text-[9px] font-black uppercase tracking-widest text-indigo-600">Security & Profile Integrity</p>
-            <p className="text-xs font-bold leading-relaxed text-slate-800">
-              Keep your profile updated with correct address details to ensure seamless legal document generation and verified property ownership across all PGs.
-            </p>
-            {isReadOnly && (
-              <div className="pt-2 border-t border-indigo-100/60 flex items-center gap-2 text-[10px] font-bold text-slate-500">
-                <ShieldAlert size={13} className="text-indigo-600 shrink-0" />
-                <span>Primary account credentials are verified. Contact support if you need to alter registered email or phone numbers.</span>
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* MAIN LAYOUT: SIDEBAR & FORM */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
           {/* LEFT SIDEBAR (4 COLS) */}
-          <div className="lg:col-span-4 2xl:col-span-3 space-y-6">
+          <div className="lg:col-span-4 2xl:col-span-3 space-y-4">
             
             {/* AVATAR CARD */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 flex flex-col items-center shadow-sm">
+            <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 sm:p-5 flex flex-col items-center shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
               <div className="relative group">
                 <div
-                  className="h-36 w-36 rounded-full overflow-hidden border-4 border-slate-50 bg-indigo-600 text-white cursor-pointer flex items-center justify-center shadow-inner transition-transform hover:scale-[1.02] relative"
+                  className="h-24 w-24 sm:h-28 sm:w-28 rounded-full overflow-hidden border-4 border-[#f4f7fb] bg-[#1d7af2] text-white cursor-pointer flex items-center justify-center shadow-inner transition-transform hover:scale-[1.02] relative"
                   onClick={() => setShowViewModal(true)}
                 >
                   {profile.profileImageUrl ? (
@@ -319,16 +303,16 @@ export default function OwnerProfile({ mode = 'profile' }) {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="text-3xl font-black uppercase tracking-tight">{profile.fullName?.slice(0, 2).toUpperCase()}</span>
+                    <span className="text-2xl font-black uppercase tracking-tight">{profile.fullName?.slice(0, 2).toUpperCase()}</span>
                   )}
-                  <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="text-white text-[9px] font-black uppercase tracking-widest">View Photo</span>
+                  <div className="absolute inset-0 bg-[#0b1220]/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <span className="text-white text-[9px] font-black uppercase tracking-widest">View</span>
                   </div>
                 </div>
 
                 {!isReadOnly && (
-                  <label className="absolute bottom-1 right-1 bg-slate-900 text-white p-2.5 rounded-xl cursor-pointer shadow-md hover:bg-indigo-600 transition-all border-2 border-white">
-                    <Camera size={16} />
+                  <label className="absolute bottom-0.5 right-0.5 bg-[#0b1220] text-white p-2 rounded-xl cursor-pointer shadow-md hover:bg-[#1d7af2] transition-all border-2 border-white">
+                    <Camera size={14} />
                     <input
                       type="file"
                       hidden
@@ -339,58 +323,58 @@ export default function OwnerProfile({ mode = 'profile' }) {
                 )}
               </div>
 
-              <div className="mt-6 text-center w-full">
-                <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight truncate px-2">{profile.fullName}</h3>
-                <div className="flex items-center justify-center gap-1.5 mt-1 text-slate-400">
+              <div className="mt-4 text-center w-full">
+                <h3 className="text-base font-black text-[#172033] uppercase tracking-tight truncate px-2">{profile.fullName}</h3>
+                <div className="flex items-center justify-center gap-1.5 mt-0.5 text-slate-400">
                   <Mail size={12} />
-                  <span className="text-xs font-bold text-slate-500">{profile.email}</span>
+                  <span className="text-[11px] font-bold text-slate-500 truncate">{profile.email}</span>
                 </div>
 
-                <div className="mt-6 pt-6 border-t border-slate-100 w-full space-y-3">
+                <div className="mt-4 pt-4 border-t border-[#e7edf5] w-full space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Username</span>
-                    <span className="font-black text-slate-900">{profile.username}</span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Username</span>
+                    <span className="font-black text-[#172033] text-[11px]">{profile.username}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Phone</span>
-                    <span className="font-black text-slate-900">{profile.phone || 'N/A'}</span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Phone</span>
+                    <span className="font-black text-[#172033] text-[11px]">{profile.phone || 'N/A'}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Status</span>
-                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md text-[8px] font-black uppercase tracking-widest border border-emerald-100">Verified Owner</span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Status</span>
+                    <span className="px-2 py-0.5 bg-[#e8faf1] text-[#168a58] rounded-md text-[8px] font-black uppercase tracking-widest border border-[#b7f0d3]">Verified Owner</span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* QUICK ACTIONS & LEGAL LINKS */}
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
               <button
                 onClick={() => {
                   setIsPolicyViewOnly(true)
                   setShowDeleteModal(true)
                 }}
-                className="w-full flex items-center gap-3 p-3.5 bg-white rounded-2xl border border-slate-200/80 hover:border-emerald-200 hover:bg-emerald-50/20 transition-all text-left group shadow-2xs"
+                className="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#b7f0d3] hover:bg-[#e8faf1]/40 transition-all text-left group shadow-2xs cursor-pointer"
               >
-                <div className="h-9 w-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:bg-white shadow-2xs transition-colors shrink-0">
-                  <ShieldCheck size={18} />
+                <div className="h-8 w-8 rounded-lg bg-[#e8faf1] flex items-center justify-center text-[#168a58] shadow-2xs transition-colors shrink-0">
+                  <ShieldCheck size={16} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[8px] font-black text-emerald-600 uppercase tracking-widest">Trust & Transparency</p>
-                  <p className="text-xs font-black text-slate-900">Privacy Policy</p>
+                  <p className="text-[8px] font-black text-[#168a58] uppercase tracking-widest">Trust & Transparency</p>
+                  <p className="text-xs font-black text-[#172033]">Privacy Policy</p>
                 </div>
               </button>
 
               <Link
                 to="/terms-and-conditions"
-                className="flex items-center gap-3 p-3.5 bg-white rounded-2xl border border-slate-200/80 hover:border-amber-200 hover:bg-amber-50/20 transition-all text-left group shadow-2xs"
+                className="flex items-center gap-3 p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#fcd34d] hover:bg-[#fff6e6]/40 transition-all text-left group shadow-2xs"
               >
-                <div className="h-9 w-9 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 group-hover:bg-white shadow-2xs transition-colors shrink-0">
-                  <FileText size={18} />
+                <div className="h-8 w-8 rounded-lg bg-[#fff6e6] flex items-center justify-center text-[#c27a0c] shadow-2xs transition-colors shrink-0">
+                  <FileText size={16} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[8px] font-black text-amber-600 uppercase tracking-widest">Legal Agreement</p>
-                  <p className="text-xs font-black text-slate-900">Terms & Conditions</p>
+                  <p className="text-[8px] font-black text-[#c27a0c] uppercase tracking-widest">Legal Agreement</p>
+                  <p className="text-xs font-black text-[#172033]">Terms & Conditions</p>
                 </div>
               </Link>
 
@@ -398,14 +382,14 @@ export default function OwnerProfile({ mode = 'profile' }) {
                 <>
                   <Link
                     to="/change-password"
-                    className="flex items-center gap-3 p-3.5 bg-white rounded-2xl border border-slate-200/80 hover:border-indigo-200 hover:bg-indigo-50/20 transition-all text-left group shadow-2xs"
+                    className="flex items-center gap-3 p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#cce1fb] hover:bg-[#eaf3ff]/50 transition-all text-left group shadow-2xs"
                   >
-                    <div className="h-9 w-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 group-hover:bg-white shadow-2xs transition-colors shrink-0">
-                      <Lock size={18} />
+                    <div className="h-8 w-8 rounded-lg bg-[#eaf3ff] flex items-center justify-center text-[#1d7af2] shadow-2xs transition-colors shrink-0">
+                      <Lock size={16} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[8px] font-black text-indigo-600 uppercase tracking-widest">Security Access</p>
-                      <p className="text-xs font-black text-slate-900">Change Password</p>
+                      <p className="text-[8px] font-black text-[#1d7af2] uppercase tracking-widest">Security Access</p>
+                      <p className="text-xs font-black text-[#172033]">Change Password</p>
                     </div>
                   </Link>
 
@@ -415,14 +399,14 @@ export default function OwnerProfile({ mode = 'profile' }) {
                       setAgreedToDelete(false)
                       setShowDeleteModal(true)
                     }}
-                    className="w-full flex items-center gap-3 p-3.5 bg-rose-50/60 rounded-2xl border border-rose-100 hover:bg-rose-100/60 transition-all text-left group shadow-2xs"
+                    className="w-full flex items-center gap-3 p-3 bg-[#fff0f1]/70 rounded-xl border border-[#fecaca] hover:bg-[#fff0f1] transition-all text-left group shadow-2xs cursor-pointer"
                   >
-                    <div className="h-9 w-9 rounded-xl bg-white flex items-center justify-center text-rose-600 shadow-2xs shrink-0">
-                      <Trash2 size={18} />
+                    <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center text-[#d3445b] shadow-2xs shrink-0">
+                      <Trash2 size={16} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[8px] font-black text-rose-600 uppercase tracking-widest">Account Removal</p>
-                      <p className="text-xs font-black text-rose-600">Delete Account</p>
+                      <p className="text-[8px] font-black text-[#d3445b] uppercase tracking-widest">Account Removal</p>
+                      <p className="text-xs font-black text-[#d3445b]">Delete Account</p>
                     </div>
                   </button>
                 </>
@@ -431,14 +415,14 @@ export default function OwnerProfile({ mode = 'profile' }) {
           </div>
 
           {/* RIGHT FORM CONTENT (8 COLS) */}
-          <div className="lg:col-span-8 2xl:col-span-9 space-y-6">
+          <div className="lg:col-span-8 2xl:col-span-9 space-y-5">
             
             {/* BASIC DETAILS SECTION */}
             <Section
               title="Basic Account Details"
-              icon={<User size={18} />}
-              colorClass="text-indigo-600"
-              bgClass="bg-indigo-50"
+              icon={<User size={16} />}
+              colorClass="text-[#1d7af2]"
+              bgClass="bg-[#eaf3ff]"
             >
               <Input label="Full Name" value={profile.fullName} onChange={v => updateField('fullName', v)} placeholder="John Doe" disabled={isReadOnly} />
               <Input label="Phone Number" value={profile.phone || ''} numeric maxLength={10} onChange={v => updateField('phone', v)} placeholder="10-digit phone" disabled={isReadOnly} />
@@ -449,10 +433,10 @@ export default function OwnerProfile({ mode = 'profile' }) {
             {/* LOCATION INFORMATION SECTION */}
             <Section
               title="Registered Location Information"
-              icon={<MapPin size={18} />}
+              icon={<MapPin size={16} />}
               highlight={isMandatory}
-              colorClass="text-emerald-600"
-              bgClass="bg-emerald-50"
+              colorClass="text-[#168a58]"
+              bgClass="bg-[#e8faf1]"
             >
               <div className="sm:col-span-2">
                 <Input
@@ -486,8 +470,8 @@ export default function OwnerProfile({ mode = 'profile' }) {
                   disabled={isReadOnly}
                 />
                 {pinLoading && (
-                  <div className="absolute right-3 bottom-2.5">
-                    <Loader2 className="animate-spin text-indigo-600" size={16} />
+                  <div className="absolute right-3 bottom-2">
+                    <Loader2 className="animate-spin text-[#1d7af2]" size={15} />
                   </div>
                 )}
               </div>
@@ -520,11 +504,11 @@ export default function OwnerProfile({ mode = 'profile' }) {
 
             {/* SAVE BUTTON FOR ONBOARDING / EDITING */}
             {!isReadOnly && (
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-end gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => navigate(-1)}
-                  className="px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all"
+                  className="px-5 py-2.5 bg-white border border-[#e2e8f0] text-slate-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#f8fafc] transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -537,7 +521,7 @@ export default function OwnerProfile({ mode = 'profile' }) {
                     (areas.length > 1 && !profile.address?.areaLocality)
                   }
                   onClick={handleSubmit}
-                  className="px-8 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-md shadow-indigo-100 disabled:opacity-50 active:scale-95 flex items-center gap-2"
+                  className="px-6 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.25)] disabled:opacity-50 active:scale-95 flex items-center gap-2 cursor-pointer"
                 >
                   {saving ? (
                     <>
@@ -548,6 +532,25 @@ export default function OwnerProfile({ mode = 'profile' }) {
                     'Save Profile Updates'
                   )}
                 </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* SECURITY & PROFILE NOTICE BANNER (BOTTOM) */}
+        <div className="rounded-xl border border-[#cce1fb] bg-[#eaf3ff]/60 p-3.5 sm:p-4 text-[#172033] flex items-start gap-3 shadow-2xs">
+          <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0 shadow-2xs border border-[#cce1fb] text-[#1d7af2]">
+            <ShieldCheck size={17} />
+          </div>
+          <div className="space-y-1 flex-1 min-w-0">
+            <p className="text-[8.5px] font-black uppercase tracking-widest text-[#1d7af2]">Security &amp; Profile Integrity</p>
+            <p className="text-[11px] font-semibold leading-relaxed text-slate-700">
+              Keep your profile updated with correct address details to ensure seamless legal document generation and verified property ownership across all PGs.
+            </p>
+            {isReadOnly && (
+              <div className="pt-1.5 border-t border-[#cce1fb]/70 flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
+                <ShieldAlert size={12} className="text-[#1d7af2] shrink-0" />
+                <span>Primary account credentials are verified. Contact support if you need to alter registered email or phone numbers.</span>
               </div>
             )}
           </div>
@@ -729,7 +732,7 @@ export default function OwnerProfile({ mode = 'profile' }) {
               </div>
               <button
                 onClick={() => setShowViewModal(false)}
-                className="w-full bg-slate-900 text-white py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all"
+                className="w-full bg-[#0b1220] text-white py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all cursor-pointer"
               >
                 Close Preview
               </button>
@@ -741,23 +744,23 @@ export default function OwnerProfile({ mode = 'profile' }) {
   )
 }
 
-function Section({ title, icon, children, highlight, colorClass = "text-indigo-600", bgClass = "bg-indigo-50" }) {
+function Section({ title, icon, children, highlight, colorClass = "text-[#1d7af2]", bgClass = "bg-[#eaf3ff]" }) {
   return (
     <section
-      className={`bg-white rounded-2xl border p-6 sm:p-8 transition-all ${
-        highlight ? 'border-amber-200 shadow-md' : 'border-slate-200/80 shadow-sm'
+      className={`bg-white rounded-2xl border p-4 sm:p-5 transition-all ${
+        highlight ? 'border-amber-200 shadow-md' : 'border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)]'
       }`}
     >
-      <div className="flex items-center gap-3 mb-6">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${highlight ? 'bg-amber-100 text-amber-600' : `${bgClass} ${colorClass} border border-slate-100`}`}>
+      <div className="flex items-center gap-2.5 mb-4">
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${highlight ? 'bg-amber-100 text-amber-600' : `${bgClass} ${colorClass} border border-[#e7edf5]`}`}>
           {icon}
         </div>
         <div className="flex items-center gap-3 flex-1">
-          <h2 className={`text-xs font-black uppercase tracking-widest ${highlight ? 'text-amber-600' : colorClass}`}>{title}</h2>
-          <div className="h-[1px] flex-1 bg-slate-100" />
+          <h2 className={`text-[11px] font-black uppercase tracking-widest ${highlight ? 'text-amber-600' : colorClass}`}>{title}</h2>
+          <div className="h-[1px] flex-1 bg-[#e7edf5]" />
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {children}
       </div>
     </section>
@@ -774,14 +777,14 @@ function Input({ label, value, onChange, disabled, numeric, maxLength, placehold
 
   return (
     <div className="space-y-1">
-      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">{label}</label>
+      <label className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest ml-1">{label}</label>
       <input
         value={value}
         disabled={disabled}
         onChange={handleChange}
         placeholder={placeholder}
-        className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all ${
-          disabled ? 'opacity-50 cursor-not-allowed bg-slate-100' : 'hover:bg-white'
+        className={`w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3.5 py-2 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all ${
+          disabled ? 'opacity-60 cursor-not-allowed bg-slate-100' : 'hover:bg-white'
         }`}
       />
     </div>
