@@ -151,6 +151,15 @@ export async function downloadRentReceiptPDF(receiptData = {}) {
     : (billing?.period?.to ? dayjs(billing.period.to).format('DD MMM YYYY') : '-')
 
   const amountPaid = Number(billing?.amount?.paid) || 0
+  const monthlyRent = Number(billing?.amount?.monthlyRent ?? 0)
+  const referralDiscountAmount = Number(billing?.amount?.referralDiscountAmount ?? 0)
+  const appliedReferrals = Array.isArray(billing?.amount?.appliedReferrals) ? billing.amount.appliedReferrals : []
+  const referralCode = getValidString(billing?.amount?.referralCode, '') || 'Referral'
+  const netPayable = billing?.amount?.netPayable != null
+    ? Number(billing.amount.netPayable)
+    : Math.max(0, monthlyRent - referralDiscountAmount)
+  const totalPaid = billing?.amount?.totalPaid != null ? Number(billing.amount.totalPaid) : amountPaid
+  const hasReferralDiscount = referralDiscountAmount > 0
   const paymentMode = billing?.payment?.mode || 'CASH'
   const roomBedParts = [getValidString(bed?.roomName), getValidString(bed?.bedName)].filter(Boolean)
   const roomBed = roomBedParts.length ? roomBedParts.join(' / ') : '-'
@@ -257,25 +266,45 @@ export async function downloadRentReceiptPDF(receiptData = {}) {
     ['Payment Mode', paymentMode],
     ['Payment Status', 'PAID / CLEARED']
   ]
+  if (hasReferralDiscount) {
+    details.push(['Actual Rent', `INR ${monthlyRent.toLocaleString('en-IN')}`])
+    if (appliedReferrals.length > 0) {
+      const couponSummary = appliedReferrals
+        .map(rw => `${rw.referralCode} (-INR ${Number(rw.discountAmount ?? rw.discountValue ?? 0).toLocaleString('en-IN')})`)
+        .join(', ')
+      details.push(['Referral Coupon', couponSummary])
+    } else {
+      details.push([`Referral (${referralCode})`, `-INR ${referralDiscountAmount.toLocaleString('en-IN')}`])
+    }
+    details.push(['After Coupon', `INR ${netPayable.toLocaleString('en-IN')}`])
+    if (Math.abs(totalPaid - amountPaid) > 0.01) {
+      details.push(['Total Paid (Month)', `INR ${totalPaid.toLocaleString('en-IN')}`])
+    }
+  }
+
+  const rowStep = hasReferralDiscount ? 6.2 : 7.5
+  const rowHeight = hasReferralDiscount ? 5.8 : 7
 
   details.forEach(([label, value], idx) => {
     doc.setFillColor(idx % 2 === 0 ? 248 : 255, idx % 2 === 0 ? 250 : 255, idx % 2 === 0 ? 252 : 255)
-    doc.rect(12, y - 4, 124, 7, 'F')
+    doc.rect(12, y - 4, 124, rowHeight, 'F')
 
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.5)
+    doc.setFontSize(hasReferralDiscount ? 7 : 7.5)
     doc.setTextColor(100, 116, 139)
     doc.text(label, 15, y)
 
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
+    doc.setFontSize(hasReferralDiscount ? 7.2 : 8)
     doc.setTextColor(...darkSlate)
-    if (label === 'Payment Status') {
+    if (label === 'Payment Status' || label.startsWith('Referral')) {
       doc.setTextColor(...emeraldGreen)
     }
-    doc.text(String(value), 55, y)
+    const maxTextWidth = 78
+    const clipped = doc.splitTextToSize(String(value), maxTextWidth)[0] || String(value)
+    doc.text(clipped, 55, y)
 
-    y += 7.5
+    y += rowStep
   })
 
   // 6. COMPACT AMOUNT HIGHLIGHT BOX

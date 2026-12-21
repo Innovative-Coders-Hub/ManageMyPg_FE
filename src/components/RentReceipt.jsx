@@ -121,6 +121,15 @@ export default function RentReceipt({
   }, [verificationUrl])
 
   const amountPaid = Number(billing?.amount?.paid) || 0
+  const monthlyRent = Number(billing?.amount?.monthlyRent ?? 0)
+  const referralDiscountAmount = Number(billing?.amount?.referralDiscountAmount ?? 0)
+  const appliedReferrals = Array.isArray(billing?.amount?.appliedReferrals) ? billing.amount.appliedReferrals : []
+  const referralCode = billing?.amount?.referralCode || ''
+  const netPayable = billing?.amount?.netPayable != null
+    ? Number(billing.amount.netPayable)
+    : Math.max(0, monthlyRent - referralDiscountAmount)
+  const totalPaid = billing?.amount?.totalPaid != null ? Number(billing.amount.totalPaid) : amountPaid
+  const hasReferralDiscount = referralDiscountAmount > 0
   const periodFrom = billing?.period?.from ? new Date(billing.period.from).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'
   const periodTo = billing?.period?.to ? new Date(billing.period.to).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'
   const issuedDate = receipt?.issuedAt ? new Date(receipt.issuedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -180,6 +189,45 @@ export default function RentReceipt({
             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Payment Status</span>
             <span className="text-emerald-600 font-black flex items-center gap-1"><CheckCircle2 size={12} /> PAID</span>
           </div>
+          {hasReferralDiscount && (
+            <div className="pt-2 mt-1 border-t border-emerald-200 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Actual Rent</span>
+                <span className="text-slate-900">₹{monthlyRent.toLocaleString('en-IN')}</span>
+              </div>
+              {appliedReferrals.length > 0 ? (
+                appliedReferrals.map((rw, idx) => (
+                  <div key={rw.rewardId || idx} className="flex items-center justify-between">
+                    <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider">
+                      Coupon ({rw.referralCode})
+                    </span>
+                    <span className="text-emerald-700 font-black">
+                      -₹{Number(rw.discountAmount ?? rw.discountValue ?? 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider">
+                    Coupon ({referralCode || 'Referral'})
+                  </span>
+                  <span className="text-emerald-700 font-black">
+                    -₹{referralDiscountAmount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] font-black text-indigo-700 uppercase tracking-widest">Payable After Coupon</span>
+                <span className="text-indigo-700 font-black">₹{netPayable.toLocaleString('en-IN')}</span>
+              </div>
+              {Math.abs(totalPaid - amountPaid) > 0.01 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Total Paid (Month)</span>
+                  <span className="text-slate-900">₹{totalPaid.toLocaleString('en-IN')}</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Compact Amount Box */}

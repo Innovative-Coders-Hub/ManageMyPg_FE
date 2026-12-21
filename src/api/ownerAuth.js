@@ -516,3 +516,10 @@ export async function getPgReferralsByMonth(pgId, month) {
   })
   return res.data
 }
+
+export async function getEligibleReferrals(tenantId, month) {
+  const res = await api.get(`/mmp/tenants/${tenantId}/referrals/eligible`, {
+    params: month ? { month } : {}
+  })
+  return res.data
+}
