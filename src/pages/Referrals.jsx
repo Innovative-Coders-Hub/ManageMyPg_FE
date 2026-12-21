@@ -38,6 +38,10 @@ const STATUS_BADGE = {
     label: 'Expired',
     cls: 'bg-rose-50 text-rose-700 border-rose-200',
   },
+  NO_CODE: {
+    label: 'No Code',
+    cls: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
 }
 
 const formatDate = (iso) => {
@@ -264,12 +268,18 @@ export default function Referrals() {
                         : `₹${item.discountValue} OFF`
                       : ''
                   return (
-                    <div key={item.rewardId} className="p-4 space-y-3 text-xs">
+                    <div key={item.rewardId || item.referredTenantId} className="p-4 space-y-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-700 font-black">
-                          <span>{item.referralCode}</span>
-                          {discountText ? <span className="text-[10px] font-bold">• {discountText}</span> : null}
-                        </div>
+                        {item.referralCode ? (
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-700 font-black">
+                            <span>{item.referralCode}</span>
+                            {discountText ? <span className="text-[10px] font-bold">• {discountText}</span> : null}
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-100 text-amber-700 font-bold">
+                            <span>No Reward Code</span>
+                          </div>
+                        )}
                         <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${badge.cls}`}>
                           {badge.label}
                         </span>
@@ -326,11 +336,17 @@ export default function Referrals() {
                           : `₹${item.discountValue} OFF`
                         : ''
                     return (
-                      <tr key={item.rewardId} className="hover:bg-slate-50/70 transition-colors">
+                      <tr key={item.rewardId || item.referredTenantId} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-3.5 px-4 align-top">
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-700 font-black">
-                            <span>{item.referralCode}</span>
-                          </div>
+                          {item.referralCode ? (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-700 font-black">
+                              <span>{item.referralCode}</span>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-100 text-amber-700 font-bold">
+                              <span>No Code</span>
+                            </div>
+                          )}
                           {discountText && (
                             <div className="text-[11px] font-bold text-slate-600 mt-1">
                               {discountText}
