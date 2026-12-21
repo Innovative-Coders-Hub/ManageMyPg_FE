@@ -122,7 +122,8 @@ export default function TenantDetails() {
         pending: payload.pending,
         modeOfPayment: payload.modeOfPayment,
         paidDate: payload.paidDate,
-        remarks: payload.remarks
+        remarks: payload.remarks,
+        referralRewardIds: payload.referralRewardIds || []
       }
 
       await markRentAsPaid(tenantId, requestBody)
@@ -130,7 +131,7 @@ export default function TenantDetails() {
       toast.success('Payment recorded successfully!')
       fetchDetails(true)
     } catch (err) {
-      toast.error('Failed to record payment')
+      toast.error(err?.response?.data?.message || 'Failed to record payment')
       console.error(err)
     }
   }
@@ -202,6 +203,12 @@ export default function TenantDetails() {
         },
         amount: {
           paid: targetReceipt?.amountPaid ?? rent.paidAmount,
+          totalPaid: rent.paidAmount,
+          monthlyRent: rent.rentAmount,
+          referralDiscountAmount: rent.referralDiscountAmount || 0,
+          referralCode: rent.referralCode || '',
+          netPayable: rent.netPayableAmount ?? Math.max(0, Number(rent.rentAmount || 0) - Number(rent.referralDiscountAmount || 0)),
+          appliedReferrals: rent.appliedReferrals || [],
           inWords: `${numberToWords(targetReceipt?.amountPaid ?? rent.paidAmount)} only`
         },
         payment: {
@@ -499,8 +506,13 @@ export default function TenantDetails() {
                           <td className="px-5 py-4">
                             <div className="flex flex-col">
                               <span className="text-[11px] font-black text-slate-900 tracking-tight">₹{(rent.rentAmount + (rent.charges || 0) + (rent.lateFee || 0)).toLocaleString()}</span>
-                              {(rent.charges > 0 || rent.lateFee > 0 || rent.refundAmount > 0) && (
+                              {(rent.charges > 0 || rent.lateFee > 0 || rent.refundAmount > 0 || Number(rent.referralDiscountAmount || 0) > 0) && (
                                 <div className="flex flex-wrap gap-1 mt-0.5">
+                                  {Number(rent.referralDiscountAmount || 0) > 0 && (
+                                    <span className="text-[7px] px-1 bg-emerald-50 text-emerald-700 rounded font-black uppercase">
+                                      {rent.referralCode || 'Coupon'}: -₹{Number(rent.referralDiscountAmount).toLocaleString('en-IN')}
+                                    </span>
+                                  )}
                                   {rent.charges > 0 && <span className="text-[7px] px-1 bg-blue-50 text-blue-600 rounded font-black uppercase">Chg: ₹{rent.charges}</span>}
                                   {rent.lateFee > 0 && <span className="text-[7px] px-1 bg-amber-50 text-amber-600 rounded font-black uppercase">Fee: ₹{rent.lateFee}</span>}
                                   {rent.refundAmount > 0 && <span className="text-[7px] px-1 bg-rose-50 text-rose-600 rounded font-black uppercase">Ref: ₹{rent.refundAmount}</span>}
@@ -711,13 +723,26 @@ export default function TenantDetails() {
         {selectedRent && (
           <PaymentModal
             isOpen={!!selectedRent}
+            tenantId={tenantId}
             onClose={() => setSelectedRent(null)}
             onSave={handlePayment}
             period={{
               key: selectedRent.rentMonth,
               label: selectedRent.rentMonth,
               from: selectedRent.dueDate,
-              to: selectedRent.dueDate
+              to: selectedRent.dueDate,
+              __existing: selectedRent.id ? {
+                paymentId: selectedRent.id,
+                rent: selectedRent.rentAmount,
+                amountPaid: selectedRent.paidAmount,
+                pending: selectedRent.pending,
+                modeOfPayment: selectedRent.modeOfPayment,
+                remarks: selectedRent.remarks,
+                referralDiscountAmount: selectedRent.referralDiscountAmount || 0,
+                referralCode: selectedRent.referralCode || '',
+                netPayableAmount: selectedRent.netPayableAmount,
+                appliedReferrals: selectedRent.appliedReferrals || []
+              } : null
             }}
             defaultRent={selectedRent.rentAmount}
           />

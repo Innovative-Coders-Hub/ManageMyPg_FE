@@ -97,12 +97,21 @@ function buildPaymentsFromRentResponse(rentResponse = []) {
   const map = {}
   rentResponse.forEach(r => {
     const key = dayjs(r.rentMonth + '-01').format('YYYY-MM')
+    const rentAmt = Number(r.rentAmount ?? 0)
+    const refDiscount = Number(r.referralDiscountAmount ?? 0)
+    const netPayable = r.netPayableAmount != null ? Number(r.netPayableAmount) : Math.max(0, rentAmt - refDiscount)
+    const paidAmt = Number(r.paidAmount ?? 0)
     map[key] = {
       key,
       paymentId: r.id,
       amountPaid: r.paidAmount,
-      pending: (r.rentAmount ?? 0) - (r.paidAmount ?? 0),
+      pending: r.pending != null ? Number(r.pending) : Math.max(0, netPayable - paidAmt),
       rent: r.rentAmount,
+      referralDiscountAmount: refDiscount,
+      referralCode: r.referralCode || '',
+      netPayableAmount: netPayable,
+      appliedReferrals: Array.isArray(r.appliedReferrals) ? r.appliedReferrals : [],
+      remarks: r.remarks || '',
       dueDate: r.dueDate,
       modeOfPayment: r.modeOfPayment,
       paidAt: r.paidDate,
@@ -685,9 +694,14 @@ export default function BedDetail() {
                               <div className="sm:text-right">
                                 <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Collection</div>
                                 <div className="text-xs font-black text-slate-900">
-                                  ₹{(paid ? paid.amountPaid : current.monthlyRent).toLocaleString()}
-                                  {paid?.pending > 0 && <span className="text-[9px] text-amber-600 font-bold ml-1">(-₹{paid.pending})</span>}
+                                  ₹{(paid ? Number(paid.amountPaid || 0) : Number(current.monthlyRent || 0)).toLocaleString('en-IN')}
+                                  {paid?.pending > 0 && <span className="text-[9px] text-amber-600 font-bold ml-1">(-₹{Number(paid.pending).toLocaleString('en-IN')})</span>}
                                 </div>
+                                {paid?.referralDiscountAmount > 0 && (
+                                  <div className="text-[9px] font-bold text-emerald-700 mt-0.5">
+                                    Rent ₹{Number(paid.rent || 0).toLocaleString('en-IN')} • Coupon {paid.referralCode || 'Applied'} (-₹{Number(paid.referralDiscountAmount).toLocaleString('en-IN')})
+                                  </div>
+                                )}
                               </div>
 
                                 <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -738,7 +752,16 @@ export default function BedDetail() {
                                                   status: paid.status,
                                                   pending: paid.pending,
                                                   period: { from: r?.billingPeriodFrom || p.from, to: r?.billingPeriodTo || p.to },
-                                                  amount: { paid: amt, inWords: `${numberToWords(amt)} only` },
+                                                  amount: {
+                                                    paid: amt,
+                                                    totalPaid: paid.amountPaid,
+                                                    monthlyRent: paid.rent,
+                                                    referralDiscountAmount: paid.referralDiscountAmount || 0,
+                                                    referralCode: paid.referralCode || '',
+                                                    netPayable: paid.netPayableAmount ?? Math.max(0, Number(paid.rent || 0) - Number(paid.referralDiscountAmount || 0)),
+                                                    appliedReferrals: paid.appliedReferrals || [],
+                                                    inWords: `${numberToWords(amt)} only`
+                                                  },
                                                   payment: { mode: r?.paymentMode || paid.modeOfPayment || 'CASH', paidAt: r?.paidAt || paid.paidAt },
                                                   remarks: r?.remarks || ''
                                                 }
@@ -847,6 +870,7 @@ export default function BedDetail() {
 
       <PaymentModal
         isOpen={paymentModalOpen}
+        tenantId={current?.id}
         onClose={() => setPaymentModalOpen(false)}
         period={activePeriod}
         defaultRent={defaultRent}
@@ -863,7 +887,7 @@ export default function BedDetail() {
               modeOfPayment: payload.modeOfPayment,
               paidDate: payload.paidDate,
               remarks: payload.remarks,
-              referralCode: payload.referralCode || null
+              referralRewardIds: payload.referralRewardIds || []
             }
             await markRentAsPaid(current.id, requestBody)
             setPaymentModalOpen(false)

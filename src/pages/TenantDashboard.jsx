@@ -395,6 +395,12 @@ export default function TenantDashboard() {
         },
         amount: {
           paid: paidAmount,
+          totalPaid: rent.paidAmount,
+          monthlyRent: rent.rentAmount,
+          referralDiscountAmount: rent.referralDiscountAmount || 0,
+          referralCode: rent.referralCode || '',
+          netPayable: rent.netPayableAmount ?? Math.max(0, Number(rent.rentAmount || 0) - Number(rent.referralDiscountAmount || 0)),
+          appliedReferrals: rent.appliedReferrals || [],
           inWords: `${numberToWords(paidAmount)} only`
         },
         payment: {
@@ -956,7 +962,14 @@ export default function TenantDashboard() {
                         <div className="font-black text-slate-900 uppercase">{r.rentMonth}</div>
                         <div className="text-[8.5px] text-slate-400 font-black uppercase tracking-widest">Due: {r.dueDate}</div>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-600">₹{r.rentAmount}</td>
+                      <td className="px-4 py-3.5 text-slate-600">
+                        <div>₹{r.rentAmount}</div>
+                        {Number(r.referralDiscountAmount || 0) > 0 && (
+                          <div className="text-[8.5px] text-emerald-700 font-black mt-0.5">
+                            {r.referralCode || 'Coupon'} (-₹{Number(r.referralDiscountAmount).toLocaleString('en-IN')})
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-3.5 text-emerald-600">₹{r.paidAmount}</td>
                       <td className="px-4 py-3.5 text-rose-600">₹{r.pending}</td>
                       <td className="px-4 py-3.5">

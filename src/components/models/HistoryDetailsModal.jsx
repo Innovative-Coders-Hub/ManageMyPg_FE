@@ -256,7 +256,7 @@ export default function HistoryDetailsModal({
                                 ) : (
                                   <>
                                     <div>
-                                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Total Rent</p>
+                                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Actual Rent</p>
                                       <p className="text-[11px] font-black text-slate-900">₹{Number(r.rentAmount || 0).toLocaleString('en-IN')}</p>
                                     </div>
                                     <div className="text-right">
@@ -266,6 +266,18 @@ export default function HistoryDetailsModal({
                                   </>
                                 )}
                               </div>
+                              {Number(r.referralDiscountAmount || 0) > 0 && (
+                                <div className="mt-2 pt-1.5 border-t border-emerald-100 bg-emerald-50/70 rounded-lg px-2 py-1 text-[9px] font-bold text-emerald-800 space-y-0.5">
+                                  <div className="flex justify-between">
+                                    <span>Coupon ({r.referralCode || 'Referral'})</span>
+                                    <span>-₹{Number(r.referralDiscountAmount).toLocaleString('en-IN')}</span>
+                                  </div>
+                                  <div className="flex justify-between text-emerald-900 font-black">
+                                    <span>After Coupon</span>
+                                    <span>₹{Number(r.netPayableAmount ?? Math.max(0, Number(r.rentAmount || 0) - Number(r.referralDiscountAmount || 0))).toLocaleString('en-IN')}</span>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </div>
                         )
