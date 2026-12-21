@@ -495,7 +495,12 @@ export default function TenantDetails() {
                               {rent.rentMonth || (isSettlement ? 'Final Settlement' : 'Rental Payment')}
                             </span>
                             {rent.modeOfPayment && (
-                              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{rent.modeOfPayment}</span>
+                              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block">{rent.modeOfPayment}</span>
+                            )}
+                            {isSettlement && rent.remarks && (
+                              <span className="text-[9px] font-bold text-slate-500 block mt-1 max-w-xs leading-snug">
+                                {rent.remarks}
+                              </span>
                             )}
                           </td>
                           <td className="px-5 py-4">

@@ -169,7 +169,8 @@ export default function ManageRents() {
     setReceiptLookupLoading(true)
     setReceiptLookupError('')
     try {
-      const data = await lookupPaymentReceipt(trimmed)
+      const activePgId = selectedPgId && selectedPgId !== 'overall' ? selectedPgId : ''
+      const data = await lookupPaymentReceipt(trimmed, activePgId)
       setReceiptLookupResult(data)
     } catch (err) {
       setReceiptLookupResult(null)

@@ -956,17 +956,42 @@ export default function TenantDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-bold">
-                  {rents.map((r, idx) => (
+                  {rents.map((r, idx) => {
+                    const isSettlement = !r.rentMonth || (typeof r.remarks === 'string' && r.remarks.startsWith('Final Settlement:'))
+                    return (
                     <tr key={r.id || idx} className="hover:bg-slate-50/80 transition-colors group">
                       <td className="px-6 py-3.5">
-                        <div className="font-black text-slate-900 uppercase">{r.rentMonth}</div>
-                        <div className="text-[8.5px] text-slate-400 font-black uppercase tracking-widest">Due: {r.dueDate}</div>
+                        <div className="font-black text-slate-900 uppercase">
+                          {r.rentMonth || (isSettlement ? 'Final Settlement' : 'Rental Payment')}
+                        </div>
+                        <div className="text-[8.5px] text-slate-400 font-black uppercase tracking-widest">
+                          {isSettlement ? 'Settlement' : 'Due'}: {r.dueDate || '—'}
+                        </div>
+                        {isSettlement && r.remarks && (
+                          <div className="text-[9px] text-slate-500 font-bold mt-1 max-w-xs leading-snug">
+                            {r.remarks}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-slate-600">
-                        <div>₹{r.rentAmount}</div>
+                        <div>₹{Number(r.rentAmount || 0).toLocaleString('en-IN')}</div>
                         {Number(r.referralDiscountAmount || 0) > 0 && (
                           <div className="text-[8.5px] text-emerald-700 font-black mt-0.5">
                             {r.referralCode || 'Coupon'} (-₹{Number(r.referralDiscountAmount).toLocaleString('en-IN')})
+                          </div>
+                        )}
+                        {(Number(r.charges || 0) > 0 || Number(r.refundAmount || 0) > 0) && (
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {Number(r.charges || 0) > 0 && (
+                              <span className="text-[8px] px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded font-black">
+                                Chg: ₹{Number(r.charges).toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {Number(r.refundAmount || 0) > 0 && (
+                              <span className="text-[8px] px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded font-black">
+                                Refund: ₹{Number(r.refundAmount).toLocaleString('en-IN')}
+                              </span>
+                            )}
                           </div>
                         )}
                       </td>
@@ -1027,7 +1052,8 @@ export default function TenantDashboard() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {rents.length === 0 && (
                     <tr>
                       <td colSpan="8" className="px-6 py-12 text-center">

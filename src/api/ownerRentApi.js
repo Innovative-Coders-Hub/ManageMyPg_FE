@@ -25,16 +25,18 @@ export async function getPgRentStatus(pgId, month, year) {
   return res.data
 }
 
-export async function verifyPaymentReceipt({ receipt, v = 'v1', sig }) {
-  const res = await api.get('/mmp/receipts/verify', {
-    params: { receipt, v, sig }
-  })
+export async function verifyPaymentReceipt({ receipt, v = 'v1', sig, pgId, tenantId }) {
+  const params = { receipt, v, sig }
+  if (pgId && pgId !== 'overall') params.pgId = pgId
+  if (tenantId) params.tenantId = tenantId
+  const res = await api.get('/mmp/receipts/verify', { params })
   return res.data
 }
 
-export async function lookupPaymentReceipt(receiptNumber) {
-  const res = await api.get('/mmp/receipts/lookup', {
-    params: { receiptNumber }
-  })
+export async function lookupPaymentReceipt(receiptNumber, pgId, tenantId) {
+  const params = { receiptNumber }
+  if (pgId && pgId !== 'overall') params.pgId = pgId
+  if (tenantId) params.tenantId = tenantId
+  const res = await api.get('/mmp/receipts/lookup', { params })
   return res.data
 }

@@ -29,12 +29,17 @@ export default function VerifyReceipt() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
 
+  const activePgId = (() => {
+    const raw = sessionStorage.getItem('activePgId') || localStorage.getItem('selectedPgId') || ''
+    return raw && raw !== 'overall' ? raw : ''
+  })()
+
   useEffect(() => {
     if (!receiptParam || !sigParam) return
     let active = true
     setLoading(true)
     setError('')
-    verifyPaymentReceipt({ receipt: receiptParam, v: versionParam, sig: sigParam })
+    verifyPaymentReceipt({ receipt: receiptParam, v: versionParam, sig: sigParam, pgId: activePgId })
       .then((data) => {
         if (active) setResult(data)
       })
@@ -48,7 +53,7 @@ export default function VerifyReceipt() {
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [receiptParam, sigParam, versionParam])
+  }, [receiptParam, sigParam, versionParam, activePgId])
 
   const handleManualLookup = async (e) => {
     e.preventDefault()
@@ -57,7 +62,7 @@ export default function VerifyReceipt() {
     setLoading(true)
     setError('')
     try {
-      const data = await lookupPaymentReceipt(trimmed)
+      const data = await lookupPaymentReceipt(trimmed, activePgId)
       setResult(data)
     } catch (err) {
       setResult(null)
@@ -196,7 +201,7 @@ export default function VerifyReceipt() {
               </div>
             )}
 
-            {(result.status === 'ACTIVE' || result.status === 'VOIDED') && (
+            {(result.status === 'ACTIVE' || result.status === 'VOIDED' || result.status === 'NOT_SETTLED') && (
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="flex items-start gap-2.5">
                   <User size={16} className="text-indigo-500 shrink-0 mt-0.5" />
@@ -219,13 +224,18 @@ export default function VerifyReceipt() {
                 <div className="flex items-start gap-2.5">
                   <CreditCard size={16} className="text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-widest text-slate-400">Amount Recorded</div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-slate-400">Amount Recorded (Net Paid)</div>
                     <div className="font-black text-emerald-700 text-sm mt-0.5">
                       ₹{Number(result.amountPaid || 0).toLocaleString('en-IN')}
                     </div>
                     <div className="text-[11px] font-bold text-slate-500">
-                      Monthly Total: ₹{Number(result.monthlyRentTotal || 0).toLocaleString('en-IN')} • {result.paymentMode || 'CASH'}
+                      Actual Rent: ₹{Number(result.monthlyRentTotal || 0).toLocaleString('en-IN')} • {result.paymentMode || 'CASH'}
                     </div>
+                    {Number(result.referralDiscountAmount || 0) > 0 && (
+                      <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-black text-emerald-700">
+                        Referral: {result.referralCode || 'APPLIED'} (-₹{Number(result.referralDiscountAmount).toLocaleString('en-IN')})
+                      </div>
+                    )}
                   </div>
                 </div>
 
