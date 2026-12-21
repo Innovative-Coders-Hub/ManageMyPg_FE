@@ -271,6 +271,8 @@ export async function updateVacatingDate(tenantId, payload) {
       suddenVacation: payload.suddenVacation ?? false,
       settledPaidAmount: payload.settledPaidAmount ?? null,
       settledRefundAmount: payload.settledRefundAmount ?? null,
+      adjustAdvanceAgainstDues: payload.adjustAdvanceAgainstDues ?? null,
+      approvedAdvanceRefund: payload.approvedAdvanceRefund ?? null,
       paymentMode: payload.paymentMode || null,
       settlementNotes: payload.settlementNotes || null,
       confirmSettlement: payload.confirmSettlement ?? null

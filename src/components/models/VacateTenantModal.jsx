@@ -18,6 +18,8 @@ export default function VacateTenantModal({
   const [previewSummary, setPreviewSummary] = useState(null)
   const [settledPaidAmount, setSettledPaidAmount] = useState('')
   const [settledRefundAmount, setSettledRefundAmount] = useState('')
+  const [adjustAdvanceAgainstDues, setAdjustAdvanceAgainstDues] = useState(true)
+  const [approvedAdvanceRefund, setApprovedAdvanceRefund] = useState('')
   const [paymentMode, setPaymentMode] = useState('CASH')
   const [settlementNotes, setSettlementNotes] = useState('')
   const [settlementResult, setSettlementResult] = useState(null)
@@ -36,6 +38,8 @@ export default function VacateTenantModal({
     setPreviewSummary(null)
     setSettledPaidAmount('')
     setSettledRefundAmount('')
+    setAdjustAdvanceAgainstDues(true)
+    setApprovedAdvanceRefund('')
     setPaymentMode('CASH')
     setSettlementNotes('')
     setSettlementResult(null)
@@ -89,6 +93,13 @@ export default function VacateTenantModal({
           suddenVacation,
         })
         setPreviewSummary(preview)
+        const initAdjust = preview?.adjustAdvanceAgainstDues !== false
+        setAdjustAdvanceAgainstDues(initAdjust)
+        setApprovedAdvanceRefund(
+          preview?.ownerControlledAdvance
+            ? String(preview?.approvedAdvanceRefund ?? 0)
+            : ''
+        )
         setSettledPaidAmount('')
         setSettledRefundAmount('')
         return
@@ -110,13 +121,70 @@ export default function VacateTenantModal({
     }
   }
 
+  const computeLivePreview = (preview) => {
+    if (!preview) {
+      return {
+        pending: 0,
+        refund: 0,
+        advanceAdjusted: 0,
+        advanceRetained: 0,
+        maxRefundable: 0,
+        approvedRefund: 0,
+      }
+    }
+    if (!preview.ownerControlledAdvance) {
+      return {
+        pending: Number(preview.pendingAmount || 0),
+        refund: Number(preview.totalRefundAmount ?? preview.refundAmount ?? 0),
+        advanceAdjusted: Number(preview.advanceAdjustedAmount || 0),
+        advanceRetained: Number(preview.advanceRetainedAmount || 0),
+        maxRefundable: Number(preview.maxRefundableAdvance || 0),
+        approvedRefund: Number(preview.approvedAdvanceRefund || 0),
+      }
+    }
+    const maxRefundable = Number(preview.maxRefundableAdvance ?? preview.advanceAfterPgCharges ?? 0)
+    const totalDues = Number(preview.totalPayable || 0)
+    const unusedRentRefund = Number(preview.unusedRentRefund || 0)
+    const rawEntered = approvedAdvanceRefund === ''
+      ? (adjustAdvanceAgainstDues ? Math.max(0, maxRefundable - totalDues) : maxRefundable)
+      : Number(approvedAdvanceRefund)
+    const clampedRefund = Number.isFinite(rawEntered)
+      ? Math.min(maxRefundable, Math.max(0, rawEntered))
+      : 0
+    const advanceAdjusted = adjustAdvanceAgainstDues
+      ? Math.min(totalDues, Math.max(0, maxRefundable - clampedRefund))
+      : 0
+    const pending = Math.max(0, totalDues - advanceAdjusted)
+    const advanceRetained = Math.max(0, maxRefundable - advanceAdjusted - clampedRefund)
+    const refund = clampedRefund + unusedRentRefund
+    return {
+      pending,
+      refund,
+      advanceAdjusted,
+      advanceRetained,
+      maxRefundable,
+      approvedRefund: clampedRefund,
+    }
+  }
+
+  const livePreview = computeLivePreview(previewSummary)
+
   const handleConfirmSettlement = async () => {
     if (!previewSummary) return
-    const calcPending = Number(previewSummary.pendingAmount || 0)
-    const calcRefund = Number(previewSummary.refundAmount || 0)
+    const calcPending = livePreview.pending
+    const calcRefund = livePreview.refund
     const paidNum = Number(settledPaidAmount || 0)
-    const refundNum = Number(settledRefundAmount || 0)
+    const refundNum = previewSummary.ownerControlledAdvance
+      ? livePreview.approvedRefund
+      : Number(settledRefundAmount || 0)
 
+    if (previewSummary.ownerControlledAdvance) {
+      const entered = Number(approvedAdvanceRefund || 0)
+      if (!Number.isFinite(entered) || entered < 0 || entered > livePreview.maxRefundable) {
+        toast.error(`Approved advance refund must be between ₹0 and ₹${livePreview.maxRefundable.toLocaleString('en-IN')}`)
+        return
+      }
+    }
     if (calcPending > 0 && (!settledPaidAmount.trim() || !Number.isFinite(paidNum) || paidNum <= 0)) {
       toast.error('Please enter a valid paid amount')
       return
@@ -129,11 +197,11 @@ export default function VacateTenantModal({
       toast.error('Please enter a negotiation reason for paying less than calculated due')
       return
     }
-    if (calcPending <= 0 && calcRefund > 0 && (!settledRefundAmount.trim() || !Number.isFinite(refundNum) || refundNum <= 0)) {
+    if (!previewSummary.ownerControlledAdvance && calcPending <= 0 && calcRefund > 0 && (!settledRefundAmount.trim() || !Number.isFinite(refundNum) || refundNum <= 0)) {
       toast.error('Please enter a valid refund amount')
       return
     }
-    if (calcPending <= 0 && calcRefund > 0 && refundNum > calcRefund) {
+    if (!previewSummary.ownerControlledAdvance && calcPending <= 0 && calcRefund > 0 && refundNum > calcRefund) {
       toast.error('Refund amount cannot exceed the calculated refundable advance')
       return
     }
@@ -146,8 +214,10 @@ export default function VacateTenantModal({
         noticeDate: suddenVacation ? null : (savedNoticeDate || null),
         suddenVacation,
         confirmSettlement: true,
+        adjustAdvanceAgainstDues: previewSummary.ownerControlledAdvance ? adjustAdvanceAgainstDues : null,
+        approvedAdvanceRefund: previewSummary.ownerControlledAdvance ? livePreview.approvedRefund : null,
         settledPaidAmount: calcPending > 0 ? paidNum : 0,
-        settledRefundAmount: calcPending <= 0 && calcRefund > 0 ? refundNum : 0,
+        settledRefundAmount: calcRefund > 0 ? refundNum : 0,
         paymentMode,
         settlementNotes: settlementNotes.trim() || null,
       })
@@ -197,9 +267,9 @@ export default function VacateTenantModal({
   const summaryExtraStayCharge = Number(summary?.extraStayCharge ?? 0)
   const summaryShortfallDays = Number(summary?.noticeShortfallDays ?? 0)
   const summaryShortfallCharge = Number(summary?.noticeShortfallCharge ?? 0)
-  const previewPendingAmount = Number(previewSummary?.pendingAmount ?? 0)
-  const previewTotalRefund = Number(previewSummary?.totalRefundAmount ?? previewSummary?.refundAmount ?? 0)
-  const previewHasRefund = previewPendingAmount <= 0 && previewTotalRefund > 0
+  const previewPendingAmount = livePreview.pending
+  const previewTotalRefund = livePreview.refund
+  const previewHasRefund = previewTotalRefund > 0
 
   return (
     <AnimatePresence>
@@ -348,10 +418,21 @@ export default function VacateTenantModal({
                         <span className="font-black text-slate-900">₹{summaryTotalPayable.toLocaleString('en-IN')}</span>
                       </div>
                     ) : null}
-                    {!summaryNoAdvanceReturn && <div className={`flex items-center justify-between py-1 border-b border-slate-200/60 ${summaryAdvanceRefund <= 0 ? 'line-through text-slate-400' : ''}`}>
-                      <span className={`text-[10px] font-black uppercase tracking-wider ${summaryAdvanceRefund <= 0 ? 'text-slate-400' : 'text-slate-500'}`}>Advance / Security Deposit</span>
-                      <span className={`font-black ${summaryAdvanceRefund <= 0 ? 'text-slate-400' : 'text-slate-900'}`}>₹{summaryAdvance.toLocaleString('en-IN')}</span>
-                    </div>}
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-black uppercase tracking-wider ${summaryNoAdvanceReturn || summaryAdvanceRefund <= 0 ? 'line-through text-slate-400' : 'text-slate-500'}`}>
+                          Advance / Security Deposit
+                        </span>
+                        {summaryNoAdvanceReturn && (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600 text-[8px] font-black uppercase tracking-wider">
+                            Strict Non-Refundable
+                          </span>
+                        )}
+                      </div>
+                      <span className={`font-black ${summaryNoAdvanceReturn || summaryAdvanceRefund <= 0 ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                        ₹{summaryAdvance.toLocaleString('en-IN')}
+                      </span>
+                    </div>
                     {!summaryNoAdvanceReturn && summaryAdvanceApplied > 0 && (
                       <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Advance Applied</span>
@@ -410,9 +491,14 @@ export default function VacateTenantModal({
                     {previewSummary.lastPaidDate && (
                       <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
-                          Last Paid ({previewSummary.daysSinceLastPaid || 0}d ago)
+                          Last Paid Cycle ({previewSummary.daysSinceLastPaid || 0}d ago)
                         </span>
-                        <span className="font-black text-slate-800">{dayjs(previewSummary.lastPaidDate).format('DD MMM YYYY')}</span>
+                        <span className="font-black text-slate-800">
+                          {dayjs(previewSummary.lastPaidDate).format('DD MMM YYYY')}
+                          {previewSummary.actualLastPaidDate && previewSummary.actualLastPaidDate !== previewSummary.lastPaidDate
+                            ? ` (Paid ${dayjs(previewSummary.actualLastPaidDate).format('DD MMM YYYY')})`
+                            : ''}
+                        </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
@@ -475,53 +561,144 @@ export default function VacateTenantModal({
                         <span className="font-black text-slate-900">₹{Number(previewSummary.totalPayable || 0).toLocaleString('en-IN')}</span>
                       </div>
                     ) : null}
-                    {!(previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate) && <div className={`flex items-center justify-between py-1 border-b border-slate-200/60 ${Number(previewSummary.advanceRefund || 0) <= 0 ? 'line-through text-slate-400' : ''}`}>
-                      <span className={`text-[10px] font-black tracking-wider ${Number(previewSummary.advanceRefund || 0) <= 0 ? 'text-slate-400' : 'text-slate-500'}`}>Advance / Security Deposit</span>
-                      <span className={`font-black ${Number(previewSummary.advanceRefund || 0) <= 0 ? 'text-slate-400' : 'text-slate-900'}`}>₹{Number(previewSummary.advanceAmount || 0).toLocaleString('en-IN')}</span>
-                    </div>}
-                    {!(previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate)
-                      && Number(previewSummary.advanceAdjustedAmount || 0) > 0 && (
-                      <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                        <span className="text-[10px] font-black text-slate-500 tracking-wider">Advance Applied</span>
-                        <span className="font-black text-slate-900">− ₹{Number(previewSummary.advanceAdjustedAmount).toLocaleString('en-IN')}</span>
+                    {(() => {
+                      const isSuddenNoNotice = previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate
+                      const isNonRefundableAdvance = isSuddenNoNotice || Number(previewSummary.advanceRefund || 0) <= 0
+                      return (
+                        <>
+                          <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                            <div className="flex items-center gap-2">
+                              <span className={`text-[10px] font-black tracking-wider ${isNonRefundableAdvance ? 'line-through text-slate-400' : 'text-slate-500'}`}>
+                                Advance / Security Deposit
+                              </span>
+                              {isSuddenNoNotice && (
+                                <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600 text-[8px] font-black uppercase tracking-wider">
+                                  Strict Non-Refundable
+                                </span>
+                              )}
+                            </div>
+                            <span className={`font-black ${isNonRefundableAdvance ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                              ₹{Number(previewSummary.advanceAmount || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          {!isSuddenNoNotice && livePreview.advanceAdjusted > 0 && (
+                            <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                              <span className="text-[10px] font-black text-slate-500 tracking-wider">Advance Applied</span>
+                              <span className="font-black text-slate-900">− ₹{livePreview.advanceAdjusted.toLocaleString('en-IN')}</span>
+                            </div>
+                          )}
+                          {!isSuddenNoNotice
+                            && previewSummary.suddenUnpaidCurrentRent !== true
+                            && previewSummary.sameMonthPaidRentNoRefund !== true
+                            && Number(previewSummary.pgFixedChargesDeduction || 0) > 0 && (
+                            <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                              <span className="text-[10px] font-black text-slate-500 tracking-wider">PG Fixed Charge Deducted from Advance</span>
+                              <span className="font-black text-rose-600">− ₹{Number(previewSummary.pgFixedChargesDeduction).toLocaleString('en-IN')}</span>
+                            </div>
+                          )}
+                          {!isSuddenNoNotice && livePreview.advanceRetained > 0 && (
+                            <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                              <span className="text-[10px] font-black text-rose-600 tracking-wider">Advance Not Refunded</span>
+                              <span className="font-black text-rose-600">₹{livePreview.advanceRetained.toLocaleString('en-IN')}</span>
+                            </div>
+                          )}
+                        </>
+                      )
+                    })()}
+                    {previewSummary.ownerControlledAdvance && (
+                      <div className="my-2 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-black text-indigo-900 uppercase tracking-wider">
+                            Owner Advance Settlement
+                          </span>
+                          <span className="text-[10px] font-black text-indigo-700">
+                            Available: ₹{livePreview.maxRefundable.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        {Number(previewSummary.totalPayable || 0) > 0 && (
+                          <label className="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-indigo-100 cursor-pointer">
+                            <span className="text-[10px] font-bold text-slate-700">
+                              Adjust pending / stay dues from advance
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={adjustAdvanceAgainstDues}
+                              onChange={(e) => {
+                                const nextAdj = e.target.checked
+                                setAdjustAdvanceAgainstDues(nextAdj)
+                                const suggested = nextAdj
+                                  ? Math.max(0, livePreview.maxRefundable - Number(previewSummary.totalPayable || 0))
+                                  : livePreview.maxRefundable
+                                setApprovedAdvanceRefund(String(suggested))
+                              }}
+                              className="h-4 w-4 accent-[#1d7af2] cursor-pointer"
+                            />
+                          </label>
+                        )}
+                        <div>
+                          <label className="text-[9px] font-black text-indigo-800 uppercase tracking-wider block mb-1">
+                            Approved Advance Refund (₹0 – ₹{livePreview.maxRefundable.toLocaleString('en-IN')})
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            max={livePreview.maxRefundable}
+                            step="0.01"
+                            value={approvedAdvanceRefund}
+                            onChange={(e) => setApprovedAdvanceRefund(e.target.value)}
+                            className="w-full bg-white border border-indigo-200 rounded-lg px-3 py-1.5 text-xs font-black text-slate-900 focus:border-[#1d7af2] outline-none"
+                          />
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            {Number(previewSummary.totalPayable || 0) > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAdjustAdvanceAgainstDues(true)
+                                  setApprovedAdvanceRefund(String(Math.max(0, livePreview.maxRefundable - Number(previewSummary.totalPayable || 0))))
+                                }}
+                                className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-black text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                              >
+                                Suggested (₹{Math.max(0, livePreview.maxRefundable - Number(previewSummary.totalPayable || 0)).toLocaleString('en-IN')})
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setApprovedAdvanceRefund(String(livePreview.maxRefundable))}
+                              className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-black text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              Full Advance (₹{livePreview.maxRefundable.toLocaleString('en-IN')})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setApprovedAdvanceRefund('0')}
+                              className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[9px] font-black text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
+                              Retain All (₹0)
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     )}
-                    {!(previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate)
-                      && previewSummary.suddenUnpaidCurrentRent !== true
-                      && previewSummary.sameMonthPaidRentNoRefund !== true
-                      && Number(previewSummary.pgFixedChargesDeduction || 0) > 0 && (
-                      <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                        <span className="text-[10px] font-black text-slate-500 tracking-wider">PG Fixed Charge Deducted from Advance</span>
-                        <span className="font-black text-rose-600">− ₹{Number(previewSummary.pgFixedChargesDeduction).toLocaleString('en-IN')}</span>
+                    {previewTotalRefund > 0 && (
+                      <div className="flex items-center justify-between mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+                        <span className="text-[10px] font-black text-emerald-800 tracking-wider">
+                          Advance Refund to Tenant
+                        </span>
+                        <span className="text-sm font-black text-emerald-800">
+                          ₹{previewTotalRefund.toLocaleString('en-IN')}
+                        </span>
                       </div>
                     )}
-                    {!(previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate)
-                      && Number(previewSummary.advanceRetainedAmount || 0) > 0 && (
-                      <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                        <span className="text-[10px] font-black text-rose-600 tracking-wider">Advance Not Refunded</span>
-                        <span className="font-black text-rose-600">₹{Number(previewSummary.advanceRetainedAmount).toLocaleString('en-IN')}</span>
-                      </div>
-                    )}
-                    <div className={`flex items-center justify-between ${
-                      previewHasRefund
-                        ? 'mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5'
-                        : 'pt-1'
-                    }`}>
-                      <span className={`text-[10px] font-black tracking-wider ${
-                        previewHasRefund ? 'text-emerald-800' : 'text-slate-800'
-                      }`}>
-                        {previewPendingAmount > 0
-                          ? 'Net Amount to be Paid'
-                          : previewHasRefund
-                            ? 'Total Refund'
-                            : 'Net Balance'}
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[10px] font-black tracking-wider text-slate-800">
+                        {previewPendingAmount > 0 ? 'Tenant Still Needs to Pay' : 'Net Payable by Tenant'}
                       </span>
                       <span className={`text-sm font-black ${
                         previewPendingAmount > 0
                           ? 'text-rose-600'
                           : 'text-emerald-700'
                       }`}>
-                        ₹{(previewPendingAmount > 0 ? previewPendingAmount : previewTotalRefund).toLocaleString('en-IN')}
+                        ₹{previewPendingAmount.toLocaleString('en-IN')}
                       </span>
                     </div>
                     {previewSummary.suddenUnpaidCurrentRent === true && (
@@ -531,7 +708,7 @@ export default function VacateTenantModal({
                       )}
                   </div>
 
-                  {Number(previewSummary.pendingAmount || 0) > 0 ? (
+                  {previewPendingAmount > 0 ? (
                     <div className="space-y-3 bg-[#eaf3ff]/50 border border-[#cce1fb] rounded-2xl p-4">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -542,7 +719,7 @@ export default function VacateTenantModal({
                             type="number"
                             min="0"
                             step="0.01"
-                            placeholder={`Up to ₹${Number(previewSummary.pendingAmount).toLocaleString('en-IN')}`}
+                            placeholder={`Up to ₹${previewPendingAmount.toLocaleString('en-IN')}`}
                             value={settledPaidAmount}
                             onChange={(e) => setSettledPaidAmount(e.target.value)}
                             className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-black text-slate-900 focus:border-[#1d7af2] outline-none"
@@ -565,15 +742,15 @@ export default function VacateTenantModal({
                         </div>
                       </div>
 
-                      {Number(settledPaidAmount || 0) < Number(previewSummary.pendingAmount || 0) && (
+                      {Number(settledPaidAmount || 0) < previewPendingAmount && (
                         <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[9.5px] font-bold text-amber-900">
-                          Amount is less than calculated due (₹{Number(previewSummary.pendingAmount).toLocaleString('en-IN')}). This will be marked as negotiated settlement. Please enter the reason below.
+                          Amount is less than calculated due (₹{previewPendingAmount.toLocaleString('en-IN')}). This will be marked as negotiated settlement. Please enter the reason below.
                         </div>
                       )}
 
                       <div>
                         <label className="text-[9px] font-black text-slate-600 uppercase tracking-wider block mb-1">
-                          {Number(settledPaidAmount || 0) < Number(previewSummary.pendingAmount || 0)
+                          {Number(settledPaidAmount || 0) < previewPendingAmount
                             ? 'Negotiation / Settlement Reason *'
                             : 'Settlement Notes (Optional)'}
                         </label>
@@ -586,7 +763,7 @@ export default function VacateTenantModal({
                         />
                       </div>
                     </div>
-                  ) : Number(previewSummary.refundAmount || 0) > 0 ? (
+                  ) : !previewSummary.ownerControlledAdvance && Number(previewSummary.refundAmount || 0) > 0 ? (
                     <div className="space-y-3 bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4">
                       <div className="grid grid-cols-2 gap-3">
                         <div>

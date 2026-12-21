@@ -242,17 +242,32 @@ export default function HistoryDetailsModal({
                                 />
                               )}
                               <div className="pt-2 mt-2 border-t border-slate-100 flex justify-between items-end">
-                                {isSettlement && Number(r.rentAmount || 0) === 0 ? (
-                                  <>
-                                    <div>
-                                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Charges</p>
-                                      <p className="text-[11px] font-black text-slate-900">₹{Number(r.charges || 0).toLocaleString('en-IN')}</p>
+                                {isSettlement ? (
+                                  <div className="w-full space-y-1.5">
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div>
+                                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Rent Dues</p>
+                                        <p className="text-[11px] font-black text-slate-900">₹{Number(r.rentAmount || 0).toLocaleString('en-IN')}</p>
+                                      </div>
+                                      <div className="text-right">
+                                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Charges</p>
+                                        <p className="text-[11px] font-black text-slate-900">₹{Number(r.charges || 0).toLocaleString('en-IN')}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Paid</p>
+                                        <p className="text-[11px] font-black text-[#1d7af2]">₹{paidAmount.toLocaleString('en-IN')}</p>
+                                      </div>
+                                      <div className="text-right">
+                                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Refund</p>
+                                        <p className="text-[11px] font-black text-emerald-600">₹{refundAmount.toLocaleString('en-IN')}</p>
+                                      </div>
                                     </div>
-                                    <div className="text-right">
-                                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Refund</p>
-                                      <p className="text-[11px] font-black text-emerald-600">₹{Number(r.refundAmount || 0).toLocaleString('en-IN')}</p>
-                                    </div>
-                                  </>
+                                    {r.remarks && (
+                                      <p className="text-[8.5px] font-bold text-slate-500 bg-slate-50 rounded-md px-2 py-1 border border-slate-100 leading-snug">
+                                        {r.remarks}
+                                      </p>
+                                    )}
+                                  </div>
                                 ) : (
                                   <>
                                     <div>
