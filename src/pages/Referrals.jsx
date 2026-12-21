@@ -23,11 +23,11 @@ const MONTHS_SHORT = [
 
 const STATUS_BADGE = {
   AVAILABLE: {
-    label: 'Available',
+    label: 'Not Used',
     cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   },
   UPCOMING: {
-    label: 'Upcoming',
+    label: 'Not Used',
     cls: 'bg-blue-50 text-blue-700 border-blue-200',
   },
   REDEEMED: {
@@ -303,10 +303,23 @@ export default function Referrals() {
                         <div className="text-right">
                           {item.redeemed
                             ? `Used: ${item.redeemedAt ? formatDate(item.redeemedAt) : item.redeemedMonth}`
+                            : !item.referralCode
+                            ? 'Code not issued'
+                            : item.status === 'EXPIRED'
+                            ? 'Not used before expiry'
+                            : item.status === 'UPCOMING'
+                            ? `Upcoming • ${item.eligibleFromMonth || '—'}`
                             : `Eligible: ${item.eligibleFromMonth || '—'}`}
                         </div>
                         <div>Created: {formatDate(item.codeCreatedAt || item.promotionCreatedAt)}</div>
-                        <div className="text-right">Expiry: {item.codeExpireAt ? formatDate(item.codeExpireAt) : 'No Expiry'}</div>
+                        <div className="text-right">
+                          Expiry:{' '}
+                          {!item.referralCode
+                            ? '—'
+                            : item.codeExpireAt
+                            ? formatDate(item.codeExpireAt)
+                            : 'No Expiry'}
+                        </div>
                       </div>
                     </div>
                   )
@@ -317,7 +330,7 @@ export default function Referrals() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200/80 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  <tr className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[10px] font-black uppercase tracking-wider">
                     <th className="py-3.5 px-4">Referral Code</th>
                     <th className="py-3.5 px-4">Referred By</th>
                     <th className="py-3.5 px-4">Referred Tenant</th>
@@ -376,7 +389,12 @@ export default function Referrals() {
                             Created: {formatDate(item.codeCreatedAt || item.promotionCreatedAt)}
                           </div>
                           <div className="text-slate-500 mt-0.5">
-                            Expiry: {item.codeExpireAt ? formatDate(item.codeExpireAt) : 'No Expiry'}
+                            Expiry:{' '}
+                            {!item.referralCode
+                              ? '—'
+                              : item.codeExpireAt
+                              ? formatDate(item.codeExpireAt)
+                              : 'No Expiry'}
                           </div>
                         </td>
 
@@ -387,6 +405,12 @@ export default function Referrals() {
                           <div className="text-[11px] text-slate-500 mt-1">
                             {item.redeemed
                               ? `Used: ${item.redeemedAt ? formatDate(item.redeemedAt) : item.redeemedMonth}`
+                              : !item.referralCode
+                              ? 'Code not issued'
+                              : item.status === 'EXPIRED'
+                              ? 'Not used before expiry'
+                              : item.status === 'UPCOMING'
+                              ? `Upcoming • Eligible from: ${item.eligibleFromMonth || '—'}`
                               : `Eligible from: ${item.eligibleFromMonth || '—'}`}
                           </div>
                         </td>
