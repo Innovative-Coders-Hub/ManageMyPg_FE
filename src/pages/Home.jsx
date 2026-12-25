@@ -615,7 +615,7 @@ export default function Home() {
                   { label: 'Collect Rent', to: '/rents', icon: Receipt },
                   { label: 'Tenants', to: '/tenants', icon: Users },
                   { label: 'Bookings', to: '/bookings', icon: Calendar },
-                  { label: 'My PGs', to: '/pgs', icon: Building2 },
+                  { label: 'My PGs', to: '/my-pgs', icon: Building2 },
                 ].map((item) => (
                   <Link
                     key={item.to}

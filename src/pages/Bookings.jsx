@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import PageLoader from '../components/PageLoader'
 import SEO from '../components/SEO'
 import {
   Calendar,
@@ -357,9 +358,8 @@ export default function Bookings() {
 
   if (loading && !pgs.length) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-indigo-600" size={36} />
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Bookings Hub...</span>
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
+        <PageLoader show={true} fullScreen={false} message="Loading bookings hub" />
       </div>
     )
   }

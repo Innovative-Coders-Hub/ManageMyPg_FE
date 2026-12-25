@@ -37,6 +37,7 @@ import {
 import { getTenantDetails, approveTenant, markRentAsPaid, getPgDetailsById, getOwnerProfile, assignTenantToBed } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import PaymentModal from '../components/models/PaymentModal'
+import PageLoader from '../components/PageLoader'
 import { printRentReceipt } from '../components/PrintRentReceipt'
 import { numberToWords } from '../components/utills/numberUtils'
 import TenantDocumentViewer from '../components/TenantDocumentViewer'
@@ -178,6 +179,7 @@ export default function TenantDetails() {
 
     const receiptData = {
       receipt: {
+        id: targetReceipt?.id || null,
         receiptNumber: targetReceipt?.receiptNumber || '',
         verificationUrl: targetReceipt?.verificationUrl || null,
         isHistorical,
@@ -224,10 +226,7 @@ export default function TenantDetails() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="animate-spin text-indigo-600" size={40} />
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Retrieving Resident Profile...</p>
-        </div>
+        <PageLoader show={true} fullScreen={false} message="Retrieving resident profile" />
       </div>
     )
   }
@@ -475,7 +474,7 @@ export default function TenantDetails() {
                   <tbody className="divide-y divide-slate-100">
                     {tenant.rentResponse && tenant.rentResponse.length > 0 ? (
                       tenant.rentResponse.map((rent, idx) => {
-                        const isSettlement = typeof rent.remarks === 'string' && rent.remarks.startsWith('Final Settlement:')
+                        const isSettlement = !rent.rentMonth || (typeof rent.remarks === 'string' && rent.remarks.startsWith('Final Settlement:'))
                         const dueDate = rent.dueDate || (rent.rentMonth ? `${rent.rentMonth}-01` : null)
                         const isBeforeDueDate = dueDate && dayjs(dueDate).isValid() && dayjs(dueDate).isAfter(dayjs(), 'day')
                         const paidAmount = Number(rent.paidAmount || 0)
@@ -510,17 +509,17 @@ export default function TenantDetails() {
                           </td>
                           <td className="px-5 py-4">
                             <div className="flex flex-col">
-                              <span className="text-[11px] font-black text-slate-900 tracking-tight">₹{(rent.rentAmount + (rent.charges || 0) + (rent.lateFee || 0)).toLocaleString()}</span>
-                              {(rent.charges > 0 || rent.lateFee > 0 || rent.refundAmount > 0 || Number(rent.referralDiscountAmount || 0) > 0) && (
+                              <span className="text-[11px] font-black text-slate-900 tracking-tight">₹{(Number(rent.rentAmount || 0) + Number(rent.lateFee || 0)).toLocaleString('en-IN')}</span>
+                              {((isSettlement && (Number(rent.charges || 0) > 0 || refundAmount > 0)) || Number(rent.lateFee || 0) > 0 || Number(rent.referralDiscountAmount || 0) > 0) && (
                                 <div className="flex flex-wrap gap-1 mt-0.5">
                                   {Number(rent.referralDiscountAmount || 0) > 0 && (
                                     <span className="text-[7px] px-1 bg-emerald-50 text-emerald-700 rounded font-black uppercase">
                                       {rent.referralCode || 'Coupon'}: -₹{Number(rent.referralDiscountAmount).toLocaleString('en-IN')}
                                     </span>
                                   )}
-                                  {rent.charges > 0 && <span className="text-[7px] px-1 bg-blue-50 text-blue-600 rounded font-black uppercase">Chg: ₹{rent.charges}</span>}
-                                  {rent.lateFee > 0 && <span className="text-[7px] px-1 bg-amber-50 text-amber-600 rounded font-black uppercase">Fee: ₹{rent.lateFee}</span>}
-                                  {rent.refundAmount > 0 && <span className="text-[7px] px-1 bg-rose-50 text-rose-600 rounded font-black uppercase">Ref: ₹{rent.refundAmount}</span>}
+                                  {isSettlement && Number(rent.charges || 0) > 0 && <span className="text-[7px] px-1 bg-blue-50 text-blue-600 rounded font-black uppercase">Chg: ₹{Number(rent.charges).toLocaleString('en-IN')}</span>}
+                                  {Number(rent.lateFee || 0) > 0 && <span className="text-[7px] px-1 bg-amber-50 text-amber-600 rounded font-black uppercase">Fee: ₹{Number(rent.lateFee).toLocaleString('en-IN')}</span>}
+                                  {isSettlement && refundAmount > 0 && <span className="text-[7px] px-1 bg-rose-50 text-rose-600 rounded font-black uppercase">Ref: ₹{refundAmount.toLocaleString('en-IN')}</span>}
                                 </div>
                               )}
                             </div>

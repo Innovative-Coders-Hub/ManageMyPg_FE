@@ -147,7 +147,7 @@ export default function PrivacyPolicy() {
       id: 'sec-6',
       title: '6. Data Retention',
       content:
-        'Account information is retained while your account remains active. Upon completed account deletion, personal identifiers, login credentials, FCM tokens, profile photos, and uploaded KYC documents are removed or anonymized. Historical rent ledgers, bed occupancy history, and deletion audit metadata may remain retained for accounting, tax, dispute-resolution, security, and legal compliance purposes. Backup retention schedules are governed by operational infrastructure policies.',
+        'Account information is retained while your account remains active. Upon completed account deletion, personal identifiers, login credentials, FCM tokens, profile photos, and uploaded KYC documents are removed or anonymized. Historical rent ledgers, payment receipt snapshots, bed occupancy history, and deletion audit metadata may remain retained for accounting, tax, dispute-resolution, security, and legal compliance purposes. Backup retention schedules are governed by operational infrastructure policies.',
     },
     {
       id: 'sec-7',
@@ -177,10 +177,13 @@ export default function PrivacyPolicy() {
       content: (
         <ul className="space-y-2">
           <li>
-            <strong className="text-white">Camera:</strong> Capture profile photos and identity documents.
+            <strong className="text-white">Camera:</strong> Scan PG self-registration and payment receipt QR codes, and capture profile, complaint, or document photos. Requested only when you use those features.
           </li>
           <li>
-            <strong className="text-white">Photos/Storage:</strong> Upload profile images and documents.
+            <strong className="text-white">Biometrics (Optional):</strong> On-device Fingerprint / Face Unlock for optional Biometric App Lock. Matching is performed strictly by your device OS; ManageMyPG never accesses, stores, or transmits biometric templates.
+          </li>
+          <li>
+            <strong className="text-white">Photos/Storage:</strong> Upload profile images, complaint photos, promotion banners, and documents, and save downloaded PDF rent receipts.
           </li>
           <li>
             <strong className="text-white">Internet:</strong> Communicate securely with ManageMyPG servers.
@@ -198,7 +201,13 @@ export default function PrivacyPolicy() {
         <div className="space-y-3">
           <ul className="space-y-2">
             <li>
-              <strong className="text-white">Firebase Cloud Messaging (FCM):</strong> Used to register device tokens and deliver push notifications. ManageMyPG mobile does not include Firebase Analytics or crash-reporting SDKs in its direct app dependencies.
+              <strong className="text-white">Firebase Cloud Messaging (FCM):</strong> Used to register device tokens and deliver push notifications (including complaint updates, rent confirmations, booking alerts, promotions, and account deletion updates). ManageMyPG mobile does not include Firebase Analytics or Crashlytics SDKs in its resolved release dependencies.
+            </li>
+            <li>
+              <strong className="text-white">Google ML Kit Barcode Scanning:</strong> Used on-device in the Android app to scan PG registration and payment receipt QR codes via Google Play services.
+            </li>
+            <li>
+              <strong className="text-white">PDF Receipts, Promotions &amp; Referrals:</strong> Verified monthly rent payments generate downloadable PDF rent receipts with HMAC-signed QR verification URLs (containing no tenant PII or amounts). PG Owners may publish promotional offers (broadcast via push notifications to active tenants) and track referral reward codes/discounts applied to rent.
             </li>
             <li>
               <strong className="text-white">Postal Pincode Lookup (api.postalpincode.in):</strong> When you enter a six-digit postal pincode in address forms, only that pincode is sent to retrieve locality and city suggestions.

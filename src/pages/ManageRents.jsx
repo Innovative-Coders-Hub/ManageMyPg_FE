@@ -312,20 +312,27 @@ export default function ManageRents() {
       item.paymentMode || 'N/A'
     ])
 
+    const sanitizeCsvCell = (cell) => {
+      let s = String(cell ?? '')
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s
+      return `"${s.replace(/"/g, '""')}"`
+    }
+
     const csvContent = [
       headers.join(','),
-      ...csvData.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      ...csvData.map(row => row.map(sanitizeCsvCell).join(','))
     ].join('\n')
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
     const link = document.createElement('a')
     const url = URL.createObjectURL(blob)
     link.setAttribute('href', url)
-    link.setAttribute('download', `rent_report_${selectedPg?.pgName || 'property'}_${month}_${year}.csv`)
+    link.setAttribute('download', `rent_report_${String(selectedPg?.pgName || 'property').replace(/[^a-zA-Z0-9_-]/g, '_')}_${month}_${year}.csv`)
     link.style.visibility = 'hidden'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
     toast.success('Report exported as CSV')
   }
 

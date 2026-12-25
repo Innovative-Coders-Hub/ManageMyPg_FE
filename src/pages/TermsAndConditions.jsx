@@ -393,7 +393,12 @@ export default function TermsAndConditions() {
                 value="support@managemypg.com"
                 href="mailto:support@managemypg.com"
               />
-              <ContactCard icon={Phone} label="Customer Helpline" value="Official Helpline" />
+              <ContactCard
+                icon={Phone}
+                label="Customer Helpline"
+                value="+91 9493777076"
+                href="tel:+919493777076"
+              />
             </div>
           </motion.section>
 

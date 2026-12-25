@@ -4,7 +4,7 @@ import { useAppScope } from '../context/AppScopeContext'
 import toast from 'react-hot-toast'
 import { createPg, updatePgPricing, uploadPgTerms } from '../api/ownerPgApi'
 import { getAllPgs } from '../api/ownerDashboardApi'
-import { getFullImageUrl } from '../api/api'
+import { getFullImageUrl, API_BASE_URL } from '../api/api'
 import SEO from '../components/SEO'
 import {
   Plus,
@@ -30,6 +30,9 @@ import {
   Search,
   SlidersHorizontal,
   Bed,
+  BedDouble,
+  Layers,
+  UserCheck,
   Check,
   ExternalLink,
   ShieldCheck,
@@ -204,7 +207,7 @@ export default function MyPgs() {
   }
 
   const fetchAddressFromPincode = async (pin) => {
-    if (pin.length !== 6) return
+    if (!/^\d{6}$/.test(pin)) return
     setPinLoading(true)
     setPinError('')
     try {
@@ -867,7 +870,7 @@ export default function MyPgs() {
 
               <div className="inline-block p-5 bg-slate-50 rounded-2xl border border-slate-200 relative group">
                 <img
-                  src={`${import.meta.env.VITE_API_BASE_URL}/mmp/pg/${showQrFor}/qr`}
+                  src={`${API_BASE_URL}/mmp/pg/${encodeURIComponent(showQrFor)}/qr`}
                   alt="Registration QR Code"
                   className="w-48 h-48 mix-blend-multiply mx-auto"
                 />
@@ -881,7 +884,7 @@ export default function MyPgs() {
                     const pg = pgs.find(p => p.id === showQrFor)
                     const pgName = pg?.pgName || 'PG'
                     const safeName = pgName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pg'
-                    const qrUrl = `${import.meta.env.VITE_API_BASE_URL}/mmp/pg/${showQrFor}/qr`
+                    const qrUrl = `${API_BASE_URL}/mmp/pg/${encodeURIComponent(showQrFor)}/qr`
                     setSharingQr(true)
                     try {
                       const res = await fetch(qrUrl)
@@ -943,10 +946,10 @@ export default function MyPgs() {
                   Share QR
                 </button>
                 <a
-                  href={`${import.meta.env.VITE_API_BASE_URL}/mmp/pg/${showQrFor}/qr`}
+                  href={`${API_BASE_URL}/mmp/pg/${encodeURIComponent(showQrFor)}/qr`}
                   download={`${(pgs.find(p => p.id === showQrFor)?.pgName || 'pg').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pg'}-registration-qr.png`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="py-2.5 px-4 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-sm flex items-center justify-center gap-2"
                 >
                   <Download size={14} />
@@ -1196,11 +1199,44 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
 
 const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
   const { setActivePgDetailId } = useAppScope()
-  const occupancyPct = pg.totalBeds > 0 ? Math.round(((pg.filledBeds || 0) / pg.totalBeds) * 100) : 0
+  const totalBeds = Number(pg.totalBeds) || 0
+  const filledBeds = Number(pg.filledBeds) || 0
+  const vacantBeds = Math.max(0, totalBeds - filledBeds)
+  const floorsCount = pg.pgFloors || pg.totalFloors || 0
+  const occupancyPct = totalBeds > 0 ? Math.round((filledBeds / totalBeds) * 100) : 0
+  const barWidth = filledBeds > 0 ? Math.max(occupancyPct, 5) : 0
   const isApproved = Boolean(pg.approved || pg.status === 'APPROVED')
   const hasRates = Array.isArray(pg.pricingList) && pg.pricingList.length > 0
   const hasTerms = Boolean(pg.termsAndConditionsUrl)
   const canManage = isApproved && hasRates && hasTerms
+
+  const occupancyTone = !isApproved
+    ? {
+        bar: 'bg-gradient-to-r from-amber-400 to-orange-400',
+        pctText: 'text-amber-600',
+        badge: 'bg-amber-50 text-amber-700 border-amber-200',
+        badgeLabel: 'Pending Review'
+      }
+    : occupancyPct >= 75
+      ? {
+          bar: 'bg-gradient-to-r from-emerald-500 to-teal-400',
+          pctText: 'text-emerald-600',
+          badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          badgeLabel: vacantBeds === 0 ? 'Full House' : 'High Demand'
+        }
+      : occupancyPct >= 40
+        ? {
+            bar: 'bg-gradient-to-r from-[#1d7af2] to-[#38bdf8]',
+            pctText: 'text-[#1565d8]',
+            badge: 'bg-[#eaf3ff] text-[#1565d8] border-[#cce1fb]',
+            badgeLabel: 'Healthy'
+          }
+        : {
+            bar: 'bg-gradient-to-r from-[#1d7af2] via-[#259bf5] to-emerald-500',
+            pctText: 'text-[#172033]',
+            badge: 'bg-[#eaf3ff] text-[#1565d8] border-[#cce1fb]',
+            badgeLabel: `${vacantBeds} Open`
+          }
 
   const handleBlockedManage = () => {
     if (!isApproved) onUnapproved?.()
@@ -1210,11 +1246,11 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
   return (
     <div
       ref={ref}
-      className="group rounded-2xl border border-[#e7edf5] hover:border-[#cce1fb] shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col justify-between bg-white"
+      className="group rounded-2xl border border-[#e1e9f3] hover:border-[#b9d4fa] shadow-[0_2px_10px_rgba(11,18,32,0.04)] hover:shadow-[0_14px_30px_rgba(29,122,242,0.10)] transition-all duration-300 relative overflow-hidden flex flex-col justify-between bg-white"
     >
-      {/* TOP 40% NAVBAR-MATCHED GRADIENT HEADER BAND */}
-      <div className="relative p-5 pb-6 text-white overflow-hidden bg-gradient-to-br from-[#0b1220] via-[#101a2d] to-[#172542]">
-        <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none" />
+      {/* TOP NAVBAR-MATCHED GRADIENT HEADER BAND */}
+      <div className="relative p-5 pb-5 text-white overflow-hidden bg-gradient-to-br from-[#0b1220] via-[#101a2d] to-[#172542]">
+        <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#1d7af2]/20 blur-2xl pointer-events-none" />
         <div className="relative z-10 flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -1250,59 +1286,124 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
         </div>
       </div>
 
-      {/* BOTTOM 60% BODY & ACTIONS */}
-      <div className="p-5 pt-4 flex-1 flex flex-col justify-between bg-gradient-to-b from-slate-50/70 to-white">
-        <div>
-          {/* STATS GRID */}
-          <div className="grid grid-cols-3 gap-2.5 mb-4">
-            <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} />
-            <StatItem label="Total Beds" value={pg.totalBeds || 0} />
-            <StatItem label="Occupied" value={pg.filledBeds || 0} isAccent />
+      {/* BRAND ACCENT SEAM */}
+      <div
+        className={`h-[3px] w-full ${
+          isApproved
+            ? 'bg-gradient-to-r from-[#1d7af2] via-[#38bdf8] to-emerald-400'
+            : 'bg-gradient-to-r from-amber-400 via-orange-300 to-amber-400/60'
+        }`}
+      />
+
+      {/* CARD BODY: METRICS & OCCUPANCY */}
+      <div className="p-5 pb-4 flex-1 flex flex-col justify-between bg-gradient-to-b from-[#f6f9fe] via-[#fbfdff] to-white space-y-3.5">
+        {/* STATS GRID */}
+        <div className="grid grid-cols-3 gap-2.5">
+          <StatItem
+            label="Floors"
+            value={floorsCount}
+            icon={Layers}
+            tone="slate"
+          />
+          <StatItem
+            label="Total Beds"
+            value={totalBeds}
+            icon={BedDouble}
+            tone="blue"
+          />
+          <StatItem
+            label="Occupied"
+            value={filledBeds}
+            icon={UserCheck}
+            tone="emerald"
+          />
+        </div>
+
+        {/* OCCUPANCY GAUGE CARD */}
+        <div className="bg-white p-3.5 rounded-xl border border-[#e3ebf5] shadow-[0_1px_3px_rgba(11,18,32,0.03)]">
+          <div className="flex justify-between items-center gap-2 mb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest truncate">
+                Occupancy Rate
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider border shrink-0 ${occupancyTone.badge}`}>
+                {occupancyTone.badgeLabel}
+              </span>
+            </div>
+            <span className={`text-sm font-black tabular-nums leading-none shrink-0 ${occupancyTone.pctText}`}>
+              {occupancyPct}%
+            </span>
           </div>
 
-          {/* OCCUPANCY BAR */}
-          <div className="mb-5 bg-white p-3 rounded-xl border border-slate-200/70 shadow-2xs">
-            <div className="flex justify-between items-center text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
-              <span>Occupancy Rate</span>
-              <span className="text-slate-800 font-extrabold">{occupancyPct}%</span>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden ring-1 ring-inset ring-slate-200/70">
+            <div
+              className={`h-full rounded-full transition-all duration-500 relative ${occupancyTone.bar}`}
+              style={{ width: `${barWidth}%` }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-b from-white/30 to-transparent" />
             </div>
-            <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  isApproved ? 'bg-gradient-to-r from-indigo-500 to-emerald-500' : 'bg-amber-400'
-                }`}
-                style={{ width: `${occupancyPct}%` }}
-              />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-100 text-[10px] font-bold">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="inline-flex items-center gap-1.5 text-slate-700 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="tabular-nums font-extrabold text-slate-900">{filledBeds}</span> occupied
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-slate-500 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
+                <span className="tabular-nums font-extrabold text-slate-700">{vacantBeds}</span> available
+              </span>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* FOOTER ACTIONS */}
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-1.5">
-            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!isApproved} />
-            <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} disabled={!isApproved} />
-            <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} disabled={!isApproved} />
-          </div>
-
-          {canManage ? (
-            <Link
-              to="/pg-details"
-              onClick={() => setActivePgDetailId(pg.id)}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-indigo-600 transition-all active:scale-95 shadow-sm whitespace-nowrap"
-            >
-              Manage <ArrowRight size={13} />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={handleBlockedManage}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-amber-100 transition-all active:scale-95 whitespace-nowrap cursor-not-allowed"
-            >
-              Manage <AlertCircle size={13} />
-            </button>
-          )}
+      {/* TINTED FOOTER ACTIONS BAND */}
+      <div className="px-5 py-3.5 bg-[#f4f8fd] border-t border-[#e5edf7] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <ActionButton
+            icon={<QrCode size={13} />}
+            label="QR"
+            onClick={onQr}
+            disabled={!isApproved}
+            tone="blue"
+          />
+          <ActionButton
+            icon={<IndianRupee size={13} />}
+            label="Rates"
+            onClick={onPricing}
+            disabled={!isApproved}
+            tone="emerald"
+            needsAttention={isApproved && !hasRates}
+          />
+          <ActionButton
+            icon={<FileText size={13} />}
+            label="T&C"
+            onClick={onTerms}
+            disabled={!isApproved}
+            tone="slate"
+            needsAttention={isApproved && !hasTerms}
+          />
         </div>
+
+        {canManage ? (
+          <Link
+            to="/pg-details"
+            onClick={() => setActivePgDetailId(pg.id)}
+            className="group/btn flex items-center justify-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-[#0b1220] to-[#132544] hover:from-[#1d7af2] hover:to-[#1565d8] text-white rounded-xl font-black text-[9px] uppercase tracking-widest transition-all duration-200 active:scale-95 shadow-[0_4px_12px_rgba(11,18,32,0.18)] hover:shadow-[0_6px_16px_rgba(29,122,242,0.32)] hover:-translate-y-[1px] whitespace-nowrap"
+          >
+            Manage <ArrowRight size={13} className="transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleBlockedManage}
+            className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-amber-100 transition-all active:scale-95 whitespace-nowrap cursor-not-allowed"
+          >
+            Manage <AlertCircle size={13} />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -1363,28 +1464,28 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
       </div>
 
       {/* RIGHT METRICS & ACTIONS */}
-      <div className="flex-1 p-4 sm:p-5 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 bg-gradient-to-b from-slate-50/50 to-white">
+      <div className="flex-1 p-4 sm:p-5 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 bg-gradient-to-b from-[#f6f9fe] to-white">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-0">
-          <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} />
-          <StatItem label="Beds" value={pg.totalBeds || 0} />
-          <StatItem label="Occupied" value={pg.filledBeds || 0} isAccent />
-          <StatItem label="Rate" value={`${occupancyPct}%`} />
+          <StatItem label="Floors" value={pg.pgFloors || pg.totalFloors || 0} icon={Layers} tone="slate" />
+          <StatItem label="Beds" value={pg.totalBeds || 0} icon={BedDouble} tone="blue" />
+          <StatItem label="Occupied" value={pg.filledBeds || 0} icon={UserCheck} tone="emerald" />
+          <StatItem label="Rate" value={`${occupancyPct}%`} icon={Percent} tone="indigo" />
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
           <div className="flex items-center gap-1.5">
-            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!isApproved} />
-            <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} disabled={!isApproved} />
-            <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} disabled={!isApproved} />
+            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!isApproved} tone="blue" />
+            <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} disabled={!isApproved} tone="emerald" needsAttention={isApproved && !hasRates} />
+            <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} disabled={!isApproved} tone="slate" needsAttention={isApproved && !hasTerms} />
           </div>
 
           {canManage ? (
             <Link
               to="/pg-details"
               onClick={() => setActivePgDetailId(pg.id)}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-indigo-600 transition-all active:scale-95 shadow-sm whitespace-nowrap"
+              className="group/btn flex items-center justify-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-[#0b1220] to-[#132544] hover:from-[#1d7af2] hover:to-[#1565d8] text-white rounded-xl font-black text-[9px] uppercase tracking-widest transition-all duration-200 active:scale-95 shadow-[0_4px_12px_rgba(11,18,32,0.18)] hover:shadow-[0_6px_16px_rgba(29,122,242,0.32)] whitespace-nowrap"
             >
-              Manage <ArrowRight size={13} />
+              Manage <ArrowRight size={13} className="transition-transform duration-200 group-hover/btn:translate-x-0.5" />
             </Link>
           ) : (
             <button
@@ -1401,30 +1502,86 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
   )
 })
 
-function StatItem({ label, value, isAccent = false }) {
+const STAT_TONES = {
+  slate: {
+    card: 'bg-white border-slate-200/80 hover:border-slate-300',
+    iconWrap: 'bg-slate-100 text-slate-600 border-slate-200/80',
+    value: 'text-[#172033]'
+  },
+  blue: {
+    card: 'bg-[#f1f7ff] border-[#d6e6fc] hover:border-[#b3d1fa]',
+    iconWrap: 'bg-white text-[#1d7af2] border-[#cce1fb]',
+    value: 'text-[#0f3d7a]'
+  },
+  emerald: {
+    card: 'bg-emerald-50/75 border-emerald-200/75 hover:border-emerald-300',
+    iconWrap: 'bg-white text-emerald-600 border-emerald-200/80',
+    value: 'text-emerald-700'
+  },
+  indigo: {
+    card: 'bg-indigo-50/65 border-indigo-200/75 hover:border-indigo-300',
+    iconWrap: 'bg-white text-indigo-600 border-indigo-200/80',
+    value: 'text-indigo-700'
+  }
+}
+
+function StatItem({ label, value, icon: Icon, tone = 'slate', isAccent = false }) {
+  const styles = STAT_TONES[isAccent ? 'emerald' : tone] || STAT_TONES.slate
   return (
-    <div className="bg-white/90 rounded-xl p-2.5 border border-slate-200/70 flex flex-col items-start transition-colors hover:bg-white hover:border-indigo-200 shadow-2xs min-w-0">
-      <span className="text-[7.5px] sm:text-[8px] font-black text-slate-400 uppercase tracking-wider mb-0.5 truncate w-full">{label}</span>
-      <span className={`text-sm sm:text-base font-black leading-none ${isAccent ? 'text-emerald-600' : 'text-slate-900'}`}>{value}</span>
+    <div className={`rounded-xl p-2.5 border flex flex-col justify-between transition-all duration-200 shadow-[0_1px_2px_rgba(11,18,32,0.03)] hover:shadow-sm min-w-0 ${styles.card}`}>
+      <div className="flex items-center justify-between gap-1.5 mb-1.5">
+        <span className="text-[7.5px] sm:text-[8px] font-black text-slate-500 uppercase tracking-wider truncate">
+          {label}
+        </span>
+        {Icon && (
+          <span className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 shadow-2xs ${styles.iconWrap}`}>
+            <Icon size={12} strokeWidth={2.5} />
+          </span>
+        )}
+      </div>
+      <span className={`text-lg font-black tabular-nums leading-none ${styles.value}`}>
+        {value}
+      </span>
     </div>
   )
 }
 
-function ActionButton({ icon, label, onClick, disabled = false }) {
+const ACTION_TONES = {
+  blue: {
+    icon: 'text-[#1d7af2]',
+    hover: 'hover:border-[#b9d4fa] hover:bg-[#eaf3ff] hover:text-[#1565d8]'
+  },
+  emerald: {
+    icon: 'text-emerald-600',
+    hover: 'hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700'
+  },
+  slate: {
+    icon: 'text-slate-600',
+    hover: 'hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+  }
+}
+
+function ActionButton({ icon, label, onClick, disabled = false, tone = 'slate', needsAttention = false }) {
+  const styles = ACTION_TONES[tone] || ACTION_TONES.slate
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={disabled ? undefined : onClick}
-      title={disabled ? 'Available after Admin Approval' : label}
-      className={`flex items-center gap-1 px-2.5 py-2 rounded-xl border transition-all shrink-0 shadow-2xs ${
+      title={disabled ? 'Available after Admin Approval' : needsAttention ? `${label} (setup required)` : label}
+      className={`relative flex items-center gap-1.5 px-2.5 py-2 rounded-xl border transition-all duration-200 shrink-0 ${
         disabled
           ? 'bg-slate-100 border-slate-200/60 text-slate-400 opacity-50 cursor-not-allowed'
-          : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:border-indigo-200 hover:bg-white hover:text-indigo-600 cursor-pointer'
+          : needsAttention
+            ? 'bg-amber-50/90 border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer shadow-2xs hover:-translate-y-[1px]'
+            : `bg-white border-[#dde6f2] text-slate-700 cursor-pointer shadow-[0_1px_2px_rgba(11,18,32,0.04)] hover:shadow-sm hover:-translate-y-[1px] ${styles.hover}`
       }`}
     >
-      <span className={disabled ? 'text-slate-400' : 'text-slate-400 hover:text-indigo-600'}>{icon}</span>
+      <span className={disabled ? 'text-slate-400' : needsAttention ? 'text-amber-600' : styles.icon}>{icon}</span>
       <span className="text-[9px] font-black uppercase tracking-wider">{label}</span>
+      {needsAttention && !disabled && (
+        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+      )}
     </button>
   )
 }

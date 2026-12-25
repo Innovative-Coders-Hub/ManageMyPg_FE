@@ -281,7 +281,7 @@ const hideSidebar =
               <Route path="/manage/mypg/signup" element={<SignUpPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
               <Route path="/change-password" element={<RequireAuthenticated><ChangePasswordScreen /></RequireAuthenticated>} />
-              <Route path="/login" element={<Login />} />
+              <Route path="/login" element={<Navigate to="/manage/mypg/signin" replace />} />
               <Route path="/application/administrator/login" element={<AdminLogin />} />
               <Route path="/admin/dashboard" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
               <Route path="/admin/owners" element={<RequireAdmin><AdminOwnersList /></RequireAdmin>} />
@@ -334,14 +334,14 @@ const hideSidebar =
 // Simple admin guard
 function RequireAdmin({ children }){
   const { pathname } = useLocation()
-  const isAdmin = typeof window !== 'undefined' && localStorage.getItem('isAdmin') === 'true'
+  const isAdmin = typeof window !== 'undefined' && localStorage.getItem('isAdmin') === 'true' && Boolean(localStorage.getItem('accessToken'))
   if (!isAdmin) return <Navigate to="/application/administrator/login" state={{ from: pathname }} replace />
   return children
 }
 
 function RequireOwner({ children }) {
   const { pathname, search } = useLocation()
-  const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true'
+  const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true' && Boolean(localStorage.getItem('accessToken'))
 
   if (!isOwner) {
     return <Navigate to="/manage/mypg/signin" state={{ from: `${pathname}${search || ''}` }} replace />
@@ -351,7 +351,7 @@ function RequireOwner({ children }) {
 }
 function RequireTenant({ children }) {
   const { pathname } = useLocation()
-  const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true'
+  const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true' && Boolean(localStorage.getItem('accessToken'))
 
   if (!isTenant) {
     return <Navigate to="/manage/mypg/signin" state={{ from: pathname }} replace />
@@ -361,10 +361,11 @@ function RequireTenant({ children }) {
 }
 function RequireAuthenticated({ children }) {
   const { pathname, search } = useLocation()
+  const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('accessToken'))
   const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true'
   const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true'
 
-  if (!isOwner && !isTenant) {
+  if (!hasToken || (!isOwner && !isTenant)) {
     return <Navigate to="/manage/mypg/signin" state={{ from: `${pathname}${search || ''}` }} replace />
   }
 

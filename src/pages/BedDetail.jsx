@@ -27,6 +27,7 @@ import {
 } from "../components/utills/billingUtils"
 import { numberToWords } from '../components/utills/numberUtils'
 import { formatRoomName } from '../components/utills/stringUtils'
+import PageLoader from '../components/PageLoader'
 import { printRentReceipt } from '../components/PrintRentReceipt'
 import QuickAssignModal from '../components/models/QuickAssignModal'
 import TenantModal from '../components/models/TenantModal'
@@ -221,7 +222,7 @@ export default function BedDetail() {
 
   useEffect(() => {
     if (!bedId) {
-      navigate('/mypgs', { replace: true })
+      navigate('/my-pgs', { replace: true })
       return
     }
     fetchBed()
@@ -286,6 +287,21 @@ export default function BedDetail() {
     setPaymentModalOpen(true)
   }
 
+  function csvCell(val) {
+    let s = String(val ?? '')
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s
+    return `"${s.replace(/"/g, '""')}"`
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
   function exportPaymentsCSV() {
     const rows = [['Bed', 'Tenant', 'Period', 'From', 'To', 'Status', 'Paid', 'Pending', 'Mode', 'Paid At']]
     visiblePeriods.forEach(p => {
@@ -303,28 +319,36 @@ export default function BedDetail() {
         pay?.paidAt ? fmtShort(pay.paidAt) : ''
       ])
     })
-    const csv = rows.map(r => r.join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
+    const csv = rows.map(r => r.map(csvCell).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `payments-${bed.bedName}-${dayjs().format('YYYYMMDD')}.csv`
+    a.download = `payments-${String(bed.bedName || 'bed').replace(/[^a-zA-Z0-9_-]/g, '_')}-${dayjs().format('YYYYMMDD')}.csv`
+    document.body.appendChild(a)
     a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
   }
 
   function printPayments() {
-    const win = window.open('', '_blank')
+    const win = window.open('', '_blank', 'noopener,noreferrer')
+    if (!win) {
+      toast.error('Please allow pop-ups to print payment history')
+      return
+    }
+    const safeBedName = escapeHtml(bed.bedName)
     const rows = visiblePeriods.map(p => {
       const pay = payments[p.key]
       return `
         <tr>
-          <td>${p.label}</td>
-          <td>${fmtShort(p.from)}</td>
-          <td>${fmtShort(p.to)}</td>
-          <td>${pay ? pay.status : 'DUE'}</td>
-          <td>₹${pay ? pay.amountPaid : 0}</td>
-          <td>₹${pay ? pay.pending : current?.monthlyRent || 0}</td>
-          <td>${pay?.modeOfPayment || '—'}</td>
+          <td>${escapeHtml(p.label)}</td>
+          <td>${escapeHtml(fmtShort(p.from))}</td>
+          <td>${escapeHtml(fmtShort(p.to))}</td>
+          <td>${escapeHtml(pay ? pay.status : 'DUE')}</td>
+          <td>₹${escapeHtml(pay ? pay.amountPaid : 0)}</td>
+          <td>₹${escapeHtml(pay ? pay.pending : current?.monthlyRent || 0)}</td>
+          <td>${escapeHtml(pay?.modeOfPayment || '—')}</td>
         </tr>
       `
     }).join('')
@@ -332,7 +356,7 @@ export default function BedDetail() {
     win.document.write(`
       <html>
         <head>
-          <title>Payments - ${bed.bedName}</title>
+          <title>Payments - ${safeBedName}</title>
           <style>
             body { font: 14px system-ui; padding: 16px; }
             table { border-collapse: collapse; width: 100%; }
@@ -341,7 +365,7 @@ export default function BedDetail() {
           </style>
         </head>
         <body>
-          <h3>Payments — ${bed.bedName}</h3>
+          <h3>Payments — ${safeBedName}</h3>
           <table>
             <thead>
               <tr>
@@ -366,10 +390,7 @@ export default function BedDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="animate-spin text-[#1d7af2]" size={40} />
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Bed Allocation Details...</p>
-        </div>
+        <PageLoader show={true} fullScreen={false} message="Loading bed allocation" />
       </div>
     )
   }
@@ -739,6 +760,7 @@ export default function BedDetail() {
                                               const amt = r?.amountPaid ?? paid.amountPaid
                                               const receiptData = {
                                                 receipt: {
+                                                  id: r?.id || null,
                                                   receiptNumber: r?.receiptNumber || '',
                                                   verificationUrl: r?.verificationUrl || null,
                                                   isHistorical: isHist,
