@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import dayjs from 'dayjs'
 import { motion, AnimatePresence } from 'framer-motion'
+import PageLoader from '../components/PageLoader'
 import SEO from '../components/SEO'
 import PageHeader from '../components/PageHeader'
 import {
@@ -271,9 +272,8 @@ export default function Tenants() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-indigo-600" size={36} />
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Accessing Resident Registry...</span>
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
+        <PageLoader show={true} fullScreen={false} message="Accessing resident registry" />
       </div>
     )
   }
@@ -548,9 +548,9 @@ export default function Tenants() {
                     {/* CARD FOOTER ACTIONS */}
                     <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
                       <a
-                        href={`https://wa.me/${t.phone}`}
+                        href={`https://wa.me/${String(t.phone || '').replace(/\D/g, '')}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         className="flex-1 py-2 px-3 bg-emerald-50 text-emerald-600 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100 shadow-2xs flex items-center justify-center gap-1.5"
                         title="Chat on WhatsApp"
@@ -675,9 +675,9 @@ export default function Tenants() {
                           <td className="py-3.5 px-6 text-right">
                             <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               <a
-                                href={`https://wa.me/${t.phone}`}
+                                href={`https://wa.me/${String(t.phone || '').replace(/\D/g, '')}`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="p-2 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100"
                                 title="Chat on WhatsApp"
                               >

@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageHeader from '../components/PageHeader'
+import PageLoader from '../components/PageLoader'
 import SEO from '../components/SEO'
 import { formatRoomName } from '../components/utills/stringUtils'
 import {
@@ -448,7 +449,7 @@ export default function PgDetail() {
 
   useEffect(() => {
     if (!id) {
-      navigate('/mypgs', { replace: true })
+      navigate('/my-pgs', { replace: true })
       return
     }
     async function fetchPg() {
@@ -536,10 +537,7 @@ export default function PgDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="animate-spin text-indigo-600" size={40} />
-          <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Inventorying Portfolio Units...</p>
-        </div>
+        <PageLoader show={true} fullScreen={false} message="Loading property units" />
       </div>
     )
   }
@@ -558,7 +556,7 @@ export default function PgDetail() {
           <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">PG Not Found</h2>
           <p className="text-slate-500 font-medium mb-8">We couldn't locate the PG details you're looking for.</p>
           <button
-            onClick={() => navigate('/mypgs')}
+            onClick={() => navigate('/my-pgs')}
             className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
           >
             Back to Portfolio

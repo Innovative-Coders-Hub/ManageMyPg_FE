@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import PageLoader from '../components/PageLoader'
 import SEO from '../components/SEO'
 import {
   X,
@@ -94,9 +95,8 @@ export default function OwnerProfile({ mode = 'profile' }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-indigo-600" size={36} />
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Account Profile...</span>
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
+        <PageLoader show={true} fullScreen={false} message="Loading account profile" />
       </div>
     )
   }
@@ -590,15 +590,15 @@ export default function OwnerProfile({ mode = 'profile' }) {
               </div>
 
               <div className="p-6 max-h-[60vh] overflow-y-auto bg-white custom-scrollbar text-xs font-bold text-slate-600 space-y-4">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Last Updated: June 2026</p>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Last Updated: December 2026</p>
                 <div className="space-y-4 text-xs font-medium text-slate-600 leading-relaxed">
                   <section>
                     <h5 className="text-xs font-black text-slate-900 uppercase tracking-widest mb-1">1. Purpose</h5>
                     <p>This policy outlines the procedure for requesting account deletion and data removal under ManageMyPG privacy standards.</p>
                   </section>
                   <section>
-                    <h5 className="text-xs font-black text-slate-900 uppercase tracking-widest mb-1">2. Data Deletion Scope</h5>
-                    <p>Upon account deletion, profile photos, personal identification information, and access credentials will be permanently erased.</p>
+                    <h5 className="text-xs font-black text-slate-900 uppercase tracking-widest mb-1">2. Data Deletion &amp; Retention Scope</h5>
+                    <p>Once approved and completed, personal profile information, uploaded photos/documents, push notification tokens, and login credentials are deleted or anonymized. Historical rent ledgers, bed-occupancy history, payment receipts, and deletion audit records may be retained for legitimate accounting, tax, dispute-resolution, or legal requirements.</p>
                   </section>
                   {!isPolicyViewOnly && (
                     <div className="space-y-3 mt-4">

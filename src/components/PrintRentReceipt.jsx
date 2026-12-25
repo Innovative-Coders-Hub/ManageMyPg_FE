@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import dayjs from 'dayjs'
 import QRCode from 'qrcode'
+import api from '../api/api'
 
 function numberToWords(num) {
   const n = Math.floor(Number(num) || 0)
@@ -82,7 +83,48 @@ export async function downloadRentReceiptPDF(receiptData = {}) {
   const { receipt, pg, owner, tenant, bed, billing } = receiptData
   const isHistorical = Boolean(receipt?.isHistorical) || !receipt?.verificationUrl
   const receiptNumber = getValidString(receipt?.receiptNumber, '')
-  const verificationUrl = !isHistorical ? getValidString(receipt?.verificationUrl, '') : null
+  const rawVerificationUrl = !isHistorical ? getValidString(receipt?.verificationUrl, '') : null
+  const verificationUrl = (() => {
+    if (!rawVerificationUrl) return null
+    try {
+      const parsed = new URL(rawVerificationUrl)
+      if (parsed.protocol === 'https:' && /(^|\.)managemypg\.com$/i.test(parsed.hostname)) {
+        return parsed.toString()
+      }
+    } catch {
+      // Invalid URL ignored
+    }
+    return null
+  })()
+
+  if (receipt?.id) {
+    try {
+      const res = await api.get(`/mmp/receipts/${encodeURIComponent(receipt.id)}/pdf`, { responseType: 'blob' })
+      const blob = new Blob([res.data], { type: 'application/pdf' })
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      const safeNo = (receiptNumber || receipt.id).replace(/[^a-zA-Z0-9_-]/g, '_')
+      link.download = `Rent_Receipt_${safeNo}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+      return
+    } catch (e) {
+      const status = e?.response?.status
+      if (status === 401 || status === 403 || status === 404 || status === 409) {
+        throw new Error(
+          status === 409
+            ? 'Receipt download is only available for active receipts after full monthly settlement.'
+            : 'Unable to download this receipt. Please verify your session and permissions.'
+        )
+      }
+      if (import.meta.env.DEV) {
+        console.warn('Backend receipt PDF download failed, falling back to client generator (status:', status || 'network', ')')
+      }
+    }
+  }
 
   if (receipt?.downloadable === false || (billing?.status && billing.status !== 'PAID') || Number(billing?.pending || 0) > 0) {
     throw new Error('Receipt download is only available after the full monthly rent is paid.')

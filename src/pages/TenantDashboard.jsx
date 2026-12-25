@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
+import React, { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
@@ -135,16 +135,16 @@ export default function TenantDashboard() {
     return () => window.removeEventListener('promotionsUpdated', loadPromos)
   }, [tenant?.pgDetailsId, tenant?.pgId])
 
-  useEffect(() => {
-    async function fetchTenant() {
-      try {
-        const tenantId = localStorage.getItem('tenantId')
-        if (!tenantId) {
-          throw new Error('Tenant ID not found')
-        }
-        const data = await getTenantDetails(tenantId)
-        const loaded = data.tenantDetails || data
-        setTenant(loaded)
+  const fetchTenant = useCallback(async ({ autoOpenKyc = false, isInitial = false } = {}) => {
+    try {
+      const tenantId = localStorage.getItem('tenantId')
+      if (!tenantId) {
+        throw new Error('Tenant ID not found')
+      }
+      const data = await getTenantDetails(tenantId)
+      const loaded = data.tenantDetails || data
+      setTenant(loaded)
+      if (autoOpenKyc) {
         const loadedHasPhoto = Boolean(
           loaded?.profileImageUrl ||
           loaded?.documents?.some(d => String(d.type).toUpperCase() === 'PHOTO')
@@ -155,15 +155,24 @@ export default function TenantDashboard() {
         if (!loadedHasPhoto || !loadedHasAadhaar) {
           setKycModalOpen(true)
         }
-      } catch (e) {
-        console.error(e)
+      }
+      return loaded
+    } catch (e) {
+      console.error(e)
+      if (isInitial) {
         setError('Failed to load dashboard. Please sign in again.')
-      } finally {
+      }
+      return null
+    } finally {
+      if (isInitial) {
         setLoading(false)
       }
     }
-    fetchTenant()
   }, [])
+
+  useEffect(() => {
+    fetchTenant({ autoOpenKyc: true, isInitial: true })
+  }, [fetchTenant])
 
   const [deletionModalOpen, setDeletionModalOpen] = useState(false)
   const [deletionEligibility, setDeletionEligibility] = useState(null)
@@ -263,20 +272,17 @@ export default function TenantDashboard() {
     }
     try {
       setKycUploading(true)
-      const updated = await uploadTenantKycDocuments({
+      await uploadTenantKycDocuments({
         photo: !hasPhoto ? kycPhotoFile : null,
         aadhaar: !hasAadhaar ? kycAadhaarFile : null
       })
-      setTenant(updated)
       setKycPhotoFile(null)
       setKycAadhaarFile(null)
+      setKycModalOpen(false)
       toast.success('KYC documents uploaded successfully!')
-      const stillMissing = !(
-        (updated?.profileImageUrl || updated?.documents?.some(d => String(d.type).toUpperCase() === 'PHOTO')) &&
-        updated?.documents?.some(d => String(d.type).toUpperCase() === 'AADHAAR')
-      )
-      if (!stillMissing) {
-        setKycModalOpen(false)
+      const refreshed = await fetchTenant({ autoOpenKyc: false, isInitial: false })
+      if (!refreshed) {
+        toast.error('Documents uploaded, but failed to refresh dashboard. Please reload.')
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Failed to upload KYC documents.')
@@ -289,12 +295,15 @@ export default function TenantDashboard() {
     if (!tenant) return {}
     const totalPaid = rents.reduce((sum, r) => sum + (r.paidAmount || 0), 0)
     const totalPending = rents.reduce((sum, r) => sum + (r.pending || 0), 0)
+    const settlementRent = rents.find(
+      r => !r?.rentMonth || (typeof r?.remarks === 'string' && r.remarks.startsWith('Final Settlement:'))
+    )
     const firstRent = rents[0] || {}
     return {
       totalPaid,
       totalPending,
-      advance: firstRent.advance || 0,
-      refund: firstRent.refundAmount || 0,
+      advance: tenant?.advance ?? firstRent.advance ?? 0,
+      refund: Number(settlementRent?.refundAmount || 0),
       months: rents.length
     }
   }, [tenant, rents])
@@ -309,10 +318,12 @@ export default function TenantDashboard() {
         />
         <div className="sticky top-0 z-[60] h-14 border-b border-slate-100 bg-white" />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" role="status" aria-label="Loading tenant dashboard">
-          <section className="rounded-3xl bg-gradient-to-r from-slate-950 via-indigo-950/90 to-slate-900 p-6 sm:p-8 text-white">
-            <p className="text-[10px] font-black text-indigo-300 uppercase tracking-widest">Resident Portal</p>
+          <section className="rounded-3xl bg-gradient-to-r from-[#0b1220] via-[#132544] to-[#1a3a6e] p-6 sm:p-8 text-white">
+            <p className="text-[10px] font-black text-[#7dd3fc] uppercase tracking-widest">Resident Portal</p>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight mt-2">Loading your dashboard...</h1>
-            <div className="mt-4 h-3 w-48 rounded bg-white/10 animate-pulse" />
+            <div className="mt-4 h-1 w-48 rounded-full bg-white/15 overflow-hidden">
+              <div className="mmp-loader-shimmer h-full w-2/5 rounded-full bg-gradient-to-r from-[#1d7af2] via-[#7dd3fc] to-[#1d7af2]" />
+            </div>
           </section>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 4 }, (_, index) => (
@@ -364,6 +375,7 @@ export default function TenantDashboard() {
 
     const receiptData = {
       receipt: {
+        id: targetReceipt?.id || null,
         receiptNumber: targetReceipt?.receiptNumber || '',
         verificationUrl: targetReceipt?.verificationUrl || null,
         isHistorical,
@@ -980,7 +992,7 @@ export default function TenantDashboard() {
                             {r.referralCode || 'Coupon'} (-₹{Number(r.referralDiscountAmount).toLocaleString('en-IN')})
                           </div>
                         )}
-                        {(Number(r.charges || 0) > 0 || Number(r.refundAmount || 0) > 0) && (
+                        {isSettlement && (Number(r.charges || 0) > 0 || Number(r.refundAmount || 0) > 0) && (
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {Number(r.charges || 0) > 0 && (
                               <span className="text-[8px] px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded font-black">

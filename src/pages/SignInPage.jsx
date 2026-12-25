@@ -24,7 +24,7 @@ import PgSignIn from '../assets/pg-signin.jpg'
 export default function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const redirectFrom = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : null
+  const redirectFrom = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//') ? location.state.from : null
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)

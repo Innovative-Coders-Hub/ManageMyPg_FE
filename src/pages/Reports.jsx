@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import PageHeader from "../components/PageHeader"
 import CustomDropdown from "../components/CustomDropdown"
+import PageLoader from "../components/PageLoader"
 import SEO from "../components/SEO"
 import {
   Download,
@@ -342,9 +343,8 @@ export default function Reports() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-indigo-600" size={36} />
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Compiling Business Analytics...</span>
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
+        <PageLoader show={true} fullScreen={false} message="Compiling business analytics" />
       </div>
     )
   }
