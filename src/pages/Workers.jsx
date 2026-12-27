@@ -152,6 +152,7 @@ export default function Workers() {
   const [formData, setFormData] = useState({
     fullName: '',
     mobileNumber: '',
+    email: '',
     role: 'MAINTENANCE',
     salary: '',
     joiningDate: dayjs().format('YYYY-MM-DD'),
@@ -241,16 +242,28 @@ export default function Workers() {
     }
   }, [workers])
 
+  const isLoginRole = (role) => role === 'SUPERVISOR' || role === 'MANAGER'
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
   const handleAddSubmit = async (e) => {
     e.preventDefault()
     if (!formData.fullName || !formData.mobileNumber || !formData.salary) {
       toast.error('Please fill all required fields')
       return
     }
+    const trimmedEmail = (formData.email || '').trim().toLowerCase()
+    if (isLoginRole(formData.role) && !trimmedEmail) {
+      toast.error('Email address is required for Supervisor and Manager roles')
+      return
+    }
+    if (trimmedEmail && !emailRegex.test(trimmedEmail)) {
+      toast.error('Please enter a valid email address')
+      return
+    }
 
     setSubmitting(true)
     try {
-      const payload = { ...formData, pgId, salary: parseFloat(formData.salary) }
+      const payload = { ...formData, email: trimmedEmail || null, pgId, salary: parseFloat(formData.salary) }
       await createWorker(payload, selectedFile)
       toast.success('Worker registered successfully')
       setShowAddModal(false)
@@ -265,10 +278,21 @@ export default function Workers() {
 
   const handleEditSubmit = async (e) => {
     e.preventDefault()
+    const trimmedEmail = (formData.email || '').trim().toLowerCase()
+    if (isLoginRole(formData.role) && !trimmedEmail) {
+      toast.error('Email address is required for Supervisor and Manager roles')
+      return
+    }
+    if (trimmedEmail && !emailRegex.test(trimmedEmail)) {
+      toast.error('Please enter a valid email address')
+      return
+    }
+
     setSubmitting(true)
     try {
       const payload = {
         fullName: formData.fullName,
+        email: trimmedEmail || null,
         role: formData.role,
         salary: parseFloat(formData.salary),
         address: formData.address
@@ -282,7 +306,7 @@ export default function Workers() {
       resetForm()
       fetchWorkers()
     } catch (e) {
-      toast.error('Failed to update worker')
+      toast.error(e.response?.data?.message || 'Failed to update worker')
     } finally {
       setSubmitting(false)
     }
@@ -313,6 +337,7 @@ export default function Workers() {
     setFormData({
       fullName: '',
       mobileNumber: '',
+      email: '',
       role: 'MAINTENANCE',
       salary: '',
       joiningDate: dayjs().format('YYYY-MM-DD'),
@@ -328,6 +353,7 @@ export default function Workers() {
     setFormData({
       fullName: worker.fullName || '',
       mobileNumber: worker.mobileNumber || '',
+      email: worker.email || '',
       role: worker.role || 'MAINTENANCE',
       salary: worker.salary || '',
       joiningDate: worker.joiningDate || dayjs().format('YYYY-MM-DD'),
@@ -534,6 +560,12 @@ export default function Workers() {
                           <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Mobile</span>
                           <span className="font-black text-slate-900">{worker.mobileNumber}</span>
                         </div>
+                        {worker.email && (
+                          <div className="flex items-center justify-between text-[11px] gap-2">
+                            <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest shrink-0">Email</span>
+                            <span className="font-bold text-slate-700 truncate">{worker.email}</span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Monthly Salary</span>
                           <span className="font-black text-emerald-600">₹{worker.salary?.toLocaleString()}</span>
@@ -709,6 +741,22 @@ export default function Workers() {
                           className="w-full"
                           labelBg="bg-white"
                         />
+                      </div>
+
+                      <div>
+                        <FormInput
+                          label={isLoginRole(formData.role) ? 'Email Address' : 'Email Address (Optional)'}
+                          type="email"
+                          value={formData.email}
+                          onChange={v => setFormData({...formData, email: v.trim()})}
+                          placeholder={isLoginRole(formData.role) ? 'Required for mobile app OTP login' : 'worker@example.com'}
+                          required={isLoginRole(formData.role)}
+                        />
+                        {isLoginRole(formData.role) && (
+                          <p className="mt-1.5 text-[10px] font-semibold text-indigo-600">
+                            Required so this {formData.role.toLowerCase()} can verify via email OTP and sign in on the ManageMyPG mobile app only.
+                          </p>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

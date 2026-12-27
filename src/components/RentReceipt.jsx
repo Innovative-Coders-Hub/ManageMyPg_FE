@@ -130,8 +130,12 @@ export default function RentReceipt({
     : Math.max(0, monthlyRent - referralDiscountAmount)
   const totalPaid = billing?.amount?.totalPaid != null ? Number(billing.amount.totalPaid) : amountPaid
   const hasReferralDiscount = referralDiscountAmount > 0
+  const stayType = String(receipt?.stayType || billing?.stayType || tenant?.joiningType || 'MONTHLY').toUpperCase()
+  const isShortTerm = stayType === 'DAILY' || stayType === 'WEEKLY'
+  const stayTypeLabel = stayType === 'DAILY' ? 'Daily' : stayType === 'WEEKLY' ? 'Weekly' : 'Monthly'
   const periodFrom = billing?.period?.from ? new Date(billing.period.from).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'
   const periodTo = billing?.period?.to ? new Date(billing.period.to).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'
+  const periodLabel = periodFrom !== '-' && periodTo !== '-' && periodFrom === periodTo ? periodFrom : `${periodFrom} to ${periodTo}`
   const issuedDate = receipt?.issuedAt ? new Date(receipt.issuedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 
   return (
@@ -178,8 +182,12 @@ export default function RentReceipt({
             </span>
           </div>
           <div className="flex items-center justify-between py-0.5 border-b border-slate-200/60">
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Billing Period</span>
-            <span className="text-slate-800">{periodFrom} to {periodTo}</span>
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Stay Type</span>
+            <span className="text-slate-900">{stayTypeLabel}</span>
+          </div>
+          <div className="flex items-center justify-between py-0.5 border-b border-slate-200/60">
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{isShortTerm ? 'Stay Period' : 'Billing Period'}</span>
+            <span className="text-slate-800">{periodLabel}</span>
           </div>
           <div className="flex items-center justify-between py-0.5 border-b border-slate-200/60">
             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Payment Mode</span>
@@ -192,7 +200,7 @@ export default function RentReceipt({
           {hasReferralDiscount && (
             <div className="pt-2 mt-1 border-t border-emerald-200 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Actual Rent</span>
+                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{isShortTerm ? 'Stay Rent' : 'Actual Rent'}</span>
                 <span className="text-slate-900">₹{monthlyRent.toLocaleString('en-IN')}</span>
               </div>
               {appliedReferrals.length > 0 ? (
@@ -222,7 +230,7 @@ export default function RentReceipt({
               </div>
               {Math.abs(totalPaid - amountPaid) > 0.01 && (
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Total Paid (Month)</span>
+                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{isShortTerm ? 'Total Paid (Stay)' : 'Total Paid (Month)'}</span>
                   <span className="text-slate-900">₹{totalPaid.toLocaleString('en-IN')}</span>
                 </div>
               )}

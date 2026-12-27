@@ -175,22 +175,40 @@ export async function downloadRentReceiptPDF(receiptData = {}) {
   const paidAtRaw = billing?.payment?.paidAt || receipt?.issuedAt
   const paidDate = paidAtRaw && dayjs(paidAtRaw).isValid() ? dayjs(paidAtRaw).format('DD MMM YYYY') : '-'
 
-  let periodStart = billing?.period?.from && dayjs(billing.period.from).isValid()
-    ? dayjs(billing.period.from)
-    : null
-  if (tenant?.dateOfJoining && dayjs(tenant.dateOfJoining).isValid()) {
-    const joinD = dayjs(tenant.dateOfJoining)
-    if (periodStart) {
-      const targetDay = Math.min(joinD.date(), periodStart.daysInMonth())
-      periodStart = periodStart.date(targetDay)
-    } else {
-      periodStart = joinD
+  const stayType = String(receipt?.stayType || billing?.stayType || tenant?.joiningType || 'MONTHLY').toUpperCase()
+  const isShortTerm = stayType === 'DAILY' || stayType === 'WEEKLY'
+  const stayTypeLabel = stayType === 'DAILY' ? 'Daily' : stayType === 'WEEKLY' ? 'Weekly' : 'Monthly'
+
+  let periodFrom = '-'
+  let periodTo = '-'
+  if (isShortTerm) {
+    const rawFrom = billing?.period?.from || tenant?.dateOfJoining
+    const rawTo = billing?.period?.to || tenant?.expectedCheckoutDate || rawFrom
+    const startD = rawFrom && dayjs(rawFrom).isValid() ? dayjs(rawFrom) : null
+    const endD = rawTo && dayjs(rawTo).isValid() ? dayjs(rawTo) : startD
+    periodFrom = startD ? startD.format('DD MMM YYYY') : '-'
+    periodTo = endD ? endD.format('DD MMM YYYY') : periodFrom
+  } else {
+    let periodStart = billing?.period?.from && dayjs(billing.period.from).isValid()
+      ? dayjs(billing.period.from)
+      : null
+    if (tenant?.dateOfJoining && dayjs(tenant.dateOfJoining).isValid()) {
+      const joinD = dayjs(tenant.dateOfJoining)
+      if (periodStart) {
+        const targetDay = Math.min(joinD.date(), periodStart.daysInMonth())
+        periodStart = periodStart.date(targetDay)
+      } else {
+        periodStart = joinD
+      }
     }
+    periodFrom = periodStart ? periodStart.format('DD MMM YYYY') : '-'
+    periodTo = periodStart
+      ? periodStart.add(30, 'day').format('DD MMM YYYY')
+      : (billing?.period?.to ? dayjs(billing.period.to).format('DD MMM YYYY') : '-')
   }
-  const periodFrom = periodStart ? periodStart.format('DD MMM YYYY') : '-'
-  const periodTo = periodStart
-    ? periodStart.add(30, 'day').format('DD MMM YYYY')
-    : (billing?.period?.to ? dayjs(billing.period.to).format('DD MMM YYYY') : '-')
+  const periodLabel = periodFrom !== '-' && periodTo !== '-' && periodFrom === periodTo
+    ? periodFrom
+    : `${periodFrom} to ${periodTo}`
 
   const amountPaid = Number(billing?.amount?.paid) || 0
   const monthlyRent = Number(billing?.amount?.monthlyRent ?? 0)
@@ -303,13 +321,14 @@ export async function downloadRentReceiptPDF(receiptData = {}) {
   const details = [
     ['Received From', tenantName],
     ['Room / Bed Space', roomBed],
-    ['Billing Period', `${periodFrom} to ${periodTo}`],
+    ['Stay Type', stayTypeLabel],
+    [isShortTerm ? 'Stay Period' : 'Billing Period', periodLabel],
     ['Paid Date', paidDate],
     ['Payment Mode', paymentMode],
     ['Payment Status', 'PAID / CLEARED']
   ]
   if (hasReferralDiscount) {
-    details.push(['Actual Rent', `INR ${monthlyRent.toLocaleString('en-IN')}`])
+    details.push([isShortTerm ? 'Stay Rent' : 'Actual Rent', `INR ${monthlyRent.toLocaleString('en-IN')}`])
     if (appliedReferrals.length > 0) {
       const couponSummary = appliedReferrals
         .map(rw => `${rw.referralCode} (-INR ${Number(rw.discountAmount ?? rw.discountValue ?? 0).toLocaleString('en-IN')})`)
@@ -320,7 +339,7 @@ export async function downloadRentReceiptPDF(receiptData = {}) {
     }
     details.push(['After Coupon', `INR ${netPayable.toLocaleString('en-IN')}`])
     if (Math.abs(totalPaid - amountPaid) > 0.01) {
-      details.push(['Total Paid (Month)', `INR ${totalPaid.toLocaleString('en-IN')}`])
+      details.push([isShortTerm ? 'Total Paid (Stay)' : 'Total Paid (Month)', `INR ${totalPaid.toLocaleString('en-IN')}`])
     }
   }
 

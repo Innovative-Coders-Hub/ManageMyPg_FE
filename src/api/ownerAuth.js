@@ -34,11 +34,30 @@ export async function verifyRegistrationEmailOtp({ email, otp }) {
 //   return api.post(`/mmp/owner/create`, payload)
 //     .then(res => res.data)
 // }
+const WORKER_ROLES = new Set(['MANAGER', 'SUPERVISOR', 'COOK', 'CLEANER', 'SECURITY', 'MAINTENANCE', 'OTHER'])
+
 export async function ownerLogin({ email, password, accountType }) {
   try {
     const res = await api.post('/api/auth/login', { email, password, accountType })
-    return res.data
+    const data = res.data
+    const role = String(data?.role || '').toUpperCase()
+    if (WORKER_ROLES.has(role)) {
+      if (data?.refreshToken || data?.accessToken) {
+        api.post(
+          '/api/auth/logout',
+          { refreshToken: data?.refreshToken },
+          data?.accessToken ? { headers: { Authorization: `Bearer ${data.accessToken}` } } : undefined
+        ).catch(() => {})
+      }
+      throw {
+        status: 403,
+        code: 'WORKER_MOBILE_ONLY',
+        message: 'Worker accounts can only log in using the ManageMyPG mobile app.',
+      }
+    }
+    return data
   } catch (err) {
+    if (err?.code === 'WORKER_MOBILE_ONLY') throw err
     const responseData = err?.response?.data
     throw {
       status: err?.response?.status,
@@ -178,6 +197,11 @@ export async function getBedDetails(bedId) {
 
 export async function registerTenant(formData) {
   const res = await api.post('/mmp/tenants/register', formData)
+  return res.data
+}
+
+export async function ownerRegisterTenant(formData) {
+  const res = await api.post('/mmp/tenants/owner-register', formData)
   return res.data
 }
 

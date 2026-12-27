@@ -45,6 +45,7 @@ api.interceptors.response.use(
     const isPublicRoute =
       currentPath === '/' ||
       currentPath.startsWith('/mmp/register/') ||
+      currentPath.startsWith('/register/tenant/') ||
       currentPath.startsWith('/manage/mypg/signin') ||
       currentPath.startsWith('/manage/mypg/signup') ||
       currentPath.startsWith('/forgot-password') ||

@@ -19,6 +19,7 @@ import {
   transferBed,
   isPgApproved
 } from '../api/ownerAuth'
+import { getAllPgs } from '../api/ownerDashboardApi'
 import {
   Building2,
   MapPin,
@@ -71,7 +72,7 @@ const isVacatingSoon = (endDate, today = dayjs()) => {
   if (!endDate) return false
   const end = dayjs(endDate)
   if (!end.isValid()) return false
-  const diff = end.diff(today, 'day')
+  const diff = end.startOf('day').diff(today.startOf('day'), 'day')
   return diff >= 0 && diff <= 7
 }
 
@@ -79,7 +80,9 @@ const getBedStatus = (bed, today = dayjs()) => {
   if (!bed) return 'available'
   if (bed.deleted === true) return 'deleted'
   if (bed.occupied === true) {
-    if (isVacatingSoon(bed.vacatingDate, today)) {
+    const isShortTerm = bed.joiningType === 'DAILY' || bed.joiningType === 'WEEKLY'
+    const effectiveEndDate = bed.vacatingDate || (isShortTerm ? bed.expectedCheckoutDate : null)
+    if (isVacatingSoon(effectiveEndDate, today)) {
       return 'vacating'
     }
     return 'occupied'
@@ -303,7 +306,7 @@ function FilterPill({ active, onClick, label, icon: Icon, activeClass }) {
 }
 
 
-function Toolbar({ filters, setFilters }) {
+function Toolbar({ filters, setFilters, pgs = [], selectedPgId = '', onPgChange, loadingPgs = false }) {
   const pills = [
     { key: 'ac', label: 'AC', icon: Sparkles, activeClass: 'bg-indigo-600 border-indigo-500 text-white' },
     { key: 'nonac', label: 'Non-AC', icon: Home, activeClass: 'bg-slate-900 border-slate-800 text-white' },
@@ -313,28 +316,44 @@ function Toolbar({ filters, setFilters }) {
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-2xl text-slate-400 mr-1">
-        <Filter size={12} />
-        <span className="text-[9px] font-black uppercase tracking-widest">Filters</span>
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-2xl text-slate-400 mr-1">
+          <Filter size={12} />
+          <span className="text-[9px] font-black uppercase tracking-widest">Filters</span>
+        </div>
+        {pills.map(p => (
+          <FilterPill
+            key={p.key}
+            active={filters[p.key]}
+            onClick={() => setFilters(prev => ({ ...prev, [p.key]: !prev[p.key] }))}
+            label={p.label}
+            icon={p.icon}
+            activeClass={p.activeClass}
+          />
+        ))}
+        {(filters.ac || filters.nonac || filters.available || filters.booked || filters.vacatingSoon) && (
+          <button
+            onClick={() => setFilters({ ac: false, nonac: false, available: false, booked: false, vacatingSoon: false })}
+            className="text-[9px] font-black text-rose-500 bg-rose-50 px-4 py-2.5 rounded-2xl uppercase tracking-widest hover:bg-rose-100 transition-colors ml-2 border border-rose-100"
+          >
+            Clear
+          </button>
+        )}
       </div>
-      {pills.map(p => (
-        <FilterPill
-          key={p.key}
-          active={filters[p.key]}
-          onClick={() => setFilters(prev => ({ ...prev, [p.key]: !prev[p.key] }))}
-          label={p.label}
-          icon={p.icon}
-          activeClass={p.activeClass}
-        />
-      ))}
-      {(filters.ac || filters.nonac || filters.available || filters.booked || filters.vacatingSoon) && (
-        <button
-          onClick={() => setFilters({ ac: false, nonac: false, available: false, booked: false, vacatingSoon: false })}
-          className="text-[9px] font-black text-rose-500 bg-rose-50 px-4 py-2.5 rounded-2xl uppercase tracking-widest hover:bg-rose-100 transition-colors ml-2 border border-rose-100"
-        >
-          Clear
-        </button>
+
+      {pgs.length > 0 && (
+        <div className="w-full sm:w-64 lg:w-72 shrink-0 lg:ml-auto">
+          <CustomDropdown
+            label="Property Scope"
+            value={selectedPgId}
+            options={pgs.map(p => ({ id: p.id, label: p.pgName }))}
+            onChange={onPgChange}
+            icon={Building2}
+            disabled={loadingPgs}
+            className="w-full"
+          />
+        </div>
       )}
     </div>
   )
@@ -343,9 +362,11 @@ function Toolbar({ filters, setFilters }) {
 /* ================= Page ================= */
 export default function PgDetail() {
   const { id: routePgId } = useParams()
-  const { activePgDetailId } = useAppScope()
+  const { activePgDetailId, setActivePgDetailId, setActivePgId } = useAppScope()
   const id = activePgDetailId || routePgId
   const navigate = useNavigate()
+  const [pgList, setPgList] = useState([])
+  const [loadingPgList, setLoadingPgList] = useState(false)
   const [pg, setPg] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showAddRoom, setShowAddRoom] = useState(null)
@@ -426,7 +447,9 @@ export default function PgDetail() {
           deleted: bed.isDeleted,
           vacatingDate: bed.vacatingDate,
           bookedTillDate: bed.bookedTillDate,
-          tenantName: bed.tenantName
+          tenantName: bed.tenantName,
+          joiningType: bed.joiningType,
+          expectedCheckoutDate: bed.expectedCheckoutDate
         }))
       }))
     }))
@@ -444,6 +467,33 @@ export default function PgDetail() {
     } else {
       resetFloorForm()
         setShowAddFloor(false)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    setLoadingPgList(true)
+    getAllPgs()
+      .then((data) => {
+        if (!active) return
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])
+        setPgList(list)
+      })
+      .catch(() => {
+        if (active) setPgList([])
+      })
+      .finally(() => {
+        if (active) setLoadingPgList(false)
+      })
+    return () => { active = false }
+  }, [])
+
+  const handlePgChange = (nextPgId) => {
+    if (!nextPgId || nextPgId === id) return
+    setActivePgDetailId(nextPgId)
+    setActivePgId(nextPgId)
+    if (routePgId) {
+      navigate(`/pg/${nextPgId}`, { replace: true })
     }
   }
 
@@ -679,7 +729,14 @@ export default function PgDetail() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
         <div className="flex flex-col gap-6">
-          <Toolbar filters={filters} setFilters={setFilters} />
+          <Toolbar
+            filters={filters}
+            setFilters={setFilters}
+            pgs={pgList}
+            selectedPgId={id || ''}
+            onPgChange={handlePgChange}
+            loadingPgs={loadingPgList}
+          />
 
           {filteredFloors.length === 0 ? (
             <motion.div
