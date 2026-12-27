@@ -34,7 +34,7 @@ import {
   Download,
   X
 } from 'lucide-react'
-import { getTenantDetails, approveTenant, markRentAsPaid, getPgDetailsById, getOwnerProfile, assignTenantToBed } from '../api/ownerAuth'
+import { getTenantDetails, approveTenant, markRentAsPaid, extendShortTermStay, getPgDetailsById, getOwnerProfile, assignTenantToBed } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import PaymentModal from '../components/models/PaymentModal'
 import PageLoader from '../components/PageLoader'
@@ -52,6 +52,21 @@ export default function TenantDetails() {
   const [tenant, setTenant] = useState(null)
   const [loading, setLoading] = useState(true)
   const [approving, setApproving] = useState(false)
+  const [extendingStay, setExtendingStay] = useState(false)
+
+  const handleExtendStay = async (extraDays) => {
+    if (!tenantId || extendingStay) return
+    setExtendingStay(true)
+    try {
+      await extendShortTermStay(tenantId, { extraDays })
+      toast.success(`Stay extended by ${extraDays} day${extraDays > 1 ? 's' : ''}!`)
+      await fetchDetails(true)
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to extend stay')
+    } finally {
+      setExtendingStay(false)
+    }
+  }
   const [assigningBed, setAssigningBed] = useState(false)
   const [error, setError] = useState(null)
   const [selectedRent, setSelectedRent] = useState(null)
@@ -248,11 +263,11 @@ export default function TenantDetails() {
           <div className="h-20 w-20 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-500 mx-auto mb-6">
             <AlertCircle size={40} />
           </div>
-          <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">Profile Unavailable</h2>
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Profile Unavailable</h2>
           <p className="text-slate-500 font-medium mb-8 text-sm">{error || 'Resident profile could not be located.'}</p>
           <button
             onClick={() => navigate(-1)}
-            className="flex items-center justify-center gap-2 w-full px-6 py-3.5 bg-slate-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center justify-center gap-2 w-full px-6 py-3.5 bg-slate-900 text-white rounded-2xl font-black text-[10px] tracking-normal hover:bg-indigo-600 transition-all shadow-md active:scale-95 cursor-pointer"
           >
             <ArrowLeft size={16} /> Return to Directory
           </button>
@@ -318,22 +333,22 @@ export default function TenantDetails() {
                     {tenant.name}
                   </h1>
                   <div className="flex items-center gap-1.5">
-                    <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${
-                      tenant.vacated
-                        ? 'bg-rose-500/20 text-rose-200 border-rose-400/30'
-                        : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
-                    }`}>
+                    <span className={`px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider border ${
+ tenant.vacated
+ ? 'bg-rose-500/20 text-rose-200 border-rose-400/30'
+ : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
+ }`}>
                       {tenant.vacated ? 'Vacated' : 'Active Resident'}
                     </span>
                     {tenant.approved && (
-                      <span className="bg-[#1d7af2]/25 text-blue-200 border border-blue-400/30 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider">
+                      <span className="bg-[#1d7af2]/25 text-blue-200 border border-blue-400/30 px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider">
                         Verified
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-300 tracking-wider">
                   <span className="truncate">
                     {[tenant.pgName, tenant.roomName, tenant.bedDetail].filter(Boolean).join(' • ') || 'Allocation Pending'}
                   </span>
@@ -351,7 +366,7 @@ export default function TenantDetails() {
                 <button
                   onClick={handleApprove}
                   disabled={approving}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl font-black text-[10px] tracking-normal hover:bg-emerald-600 transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {approving ? <Loader2 size={14} className="animate-spin" /> : <ThumbsUp size={14} strokeWidth={2.5} />}
                   Approve Resident
@@ -378,7 +393,16 @@ export default function TenantDetails() {
             icon={<CreditCard />}
             color="indigo"
           />
-          <HeaderStat label="Security Deposit" value={`₹${(tenant.advance || 0).toLocaleString()}`} icon={<ShieldCheck />} color="emerald" />
+          <HeaderStat
+            label="Security Deposit"
+            value={
+              tenant.advanceType === 'NO_ADVANCE' || tenant.joiningType === 'DAILY' || tenant.joiningType === 'WEEKLY'
+                ? 'No Advance'
+                : `₹${(tenant.advance || 0).toLocaleString()}`
+            }
+            icon={<ShieldCheck />}
+            color="emerald"
+          />
           <HeaderStat label="Outstanding Dues" value={`₹${(tenant.pending || 0).toLocaleString()}`} icon={<AlertCircle />} color={tenant.pending > 0 ? 'rose' : 'slate'} />
           <HeaderStat label="Sharing Model" value={`${tenant.sharing || 1} Sharing`} icon={<Users />} color="purple" />
         </div>
@@ -402,7 +426,7 @@ export default function TenantDetails() {
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[9px] font-black uppercase tracking-wider">
+                        <span className="px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[9px] font-black tracking-wider">
                           Pending Booking
                         </span>
                       </div>
@@ -419,7 +443,7 @@ export default function TenantDetails() {
                   <button
                     onClick={handleConfirmAssignment}
                     disabled={assigningBed}
-                    className="px-6 py-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-2xl font-black text-[10.5px] uppercase tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                    className="px-6 py-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-2xl font-black text-[10.5px] tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
                   >
                     {assigningBed ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -473,7 +497,7 @@ export default function TenantDetails() {
                   </div>
                 </div>
               ) : (
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">No address details registered</p>
+                <p className="text-[10px] font-black text-slate-400 tracking-normal">No address details registered</p>
               )}
             </Section>
 
@@ -483,13 +507,13 @@ export default function TenantDetails() {
                 <table className="w-full text-left border-collapse min-w-[750px]">
                   <thead>
                     <tr className="bg-slate-900 text-white">
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Billing Month</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Due / Settlement Date</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Total Due / Settlement</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Paid Amount</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Paid On</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest">Status</th>
-                      <th className="px-5 py-3.5 text-[9px] font-black uppercase tracking-widest text-right">Actions</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal">Billing Month</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal">Due / Settlement Date</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal">Total Due / Settlement</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal">Paid Amount</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal">Paid On</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal">Status</th>
+                      <th className="px-5 py-3.5 text-[9px] font-black tracking-normal text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -511,11 +535,11 @@ export default function TenantDetails() {
                         return (
                         <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
                           <td className="px-5 py-4">
-                            <span className="text-[11px] font-black text-slate-900 uppercase tracking-wider block">
+                            <span className="text-[11px] font-black text-slate-900 tracking-wider block">
                               {rent.rentMonth || (isSettlement ? 'Final Settlement' : 'Rental Payment')}
                             </span>
                             {rent.modeOfPayment && (
-                              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block">{rent.modeOfPayment}</span>
+                              <span className="text-[8px] font-bold text-slate-400 tracking-normal block">{rent.modeOfPayment}</span>
                             )}
                             {isSettlement && rent.remarks && (
                               <span className="text-[9px] font-bold text-slate-500 block mt-1 max-w-xs leading-snug">
@@ -524,7 +548,7 @@ export default function TenantDetails() {
                             )}
                           </td>
                           <td className="px-5 py-4">
-                            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-slate-600 tracking-wider">
                               {rent.dueDate ? dayjs(rent.dueDate).format('DD MMM YYYY') : 'N/A'}
                             </span>
                           </td>
@@ -534,13 +558,13 @@ export default function TenantDetails() {
                               {((isSettlement && (Number(rent.charges || 0) > 0 || refundAmount > 0)) || Number(rent.lateFee || 0) > 0 || Number(rent.referralDiscountAmount || 0) > 0) && (
                                 <div className="flex flex-wrap gap-1 mt-0.5">
                                   {Number(rent.referralDiscountAmount || 0) > 0 && (
-                                    <span className="text-[7px] px-1 bg-emerald-50 text-emerald-700 rounded font-black uppercase">
+                                    <span className="text-[7px] px-1 bg-emerald-50 text-emerald-700 rounded font-black">
                                       {rent.referralCode || 'Coupon'}: -₹{Number(rent.referralDiscountAmount).toLocaleString('en-IN')}
                                     </span>
                                   )}
-                                  {isSettlement && Number(rent.charges || 0) > 0 && <span className="text-[7px] px-1 bg-blue-50 text-blue-600 rounded font-black uppercase">Chg: ₹{Number(rent.charges).toLocaleString('en-IN')}</span>}
-                                  {Number(rent.lateFee || 0) > 0 && <span className="text-[7px] px-1 bg-amber-50 text-amber-600 rounded font-black uppercase">Fee: ₹{Number(rent.lateFee).toLocaleString('en-IN')}</span>}
-                                  {isSettlement && refundAmount > 0 && <span className="text-[7px] px-1 bg-rose-50 text-rose-600 rounded font-black uppercase">Ref: ₹{refundAmount.toLocaleString('en-IN')}</span>}
+                                  {isSettlement && Number(rent.charges || 0) > 0 && <span className="text-[7px] px-1 bg-blue-50 text-blue-600 rounded font-black">Chg: ₹{Number(rent.charges).toLocaleString('en-IN')}</span>}
+                                  {Number(rent.lateFee || 0) > 0 && <span className="text-[7px] px-1 bg-amber-50 text-amber-600 rounded font-black">Fee: ₹{Number(rent.lateFee).toLocaleString('en-IN')}</span>}
+                                  {isSettlement && refundAmount > 0 && <span className="text-[7px] px-1 bg-rose-50 text-rose-600 rounded font-black">Ref: ₹{refundAmount.toLocaleString('en-IN')}</span>}
                                 </div>
                               )}
                             </div>
@@ -549,7 +573,7 @@ export default function TenantDetails() {
                             <span className="text-[11px] font-black tracking-tight">₹{(rent.paidAmount || 0).toLocaleString()}</span>
                           </td>
                           <td className="px-5 py-4">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-slate-500 tracking-wider">
                               {rent.paidDate
                                 ? dayjs(rent.paidDate).format('DD MMM YYYY')
                                 : isSettlement || rent.status === 'PAID'
@@ -558,23 +582,23 @@ export default function TenantDetails() {
                             </span>
                           </td>
                           <td className="px-5 py-4">
-                            <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
-                              isClosed ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : rent.status === 'PARTIALLY_PAID' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-600 border-rose-100'
-                            }`}>
+                            <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black tracking-normal border ${
+ isClosed ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : rent.status === 'PARTIALLY_PAID' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-600 border-rose-100'
+ }`}>
                               {statusLabel}
                             </span>
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex flex-col items-end gap-1.5">
                               {isSettlement ? (
-                                <span className="px-3 py-1 text-[9px] font-black uppercase tracking-widest text-slate-400">—</span>
+                                <span className="px-3 py-1 text-[9px] font-black tracking-normal text-slate-400">—</span>
                               ) : rent.status === 'PAID' && Number(rent.pending || 0) <= 0 ? (
                                 Array.isArray(rent.receipts) && rent.receipts.length > 0 ? (
                                   rent.receipts.map((r) => (
                                     <button
                                       key={r.id || r.receiptNumber}
                                       onClick={() => handlePrintReceipt(rent, r)}
-                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all border border-slate-200 cursor-pointer shadow-xs text-[9px] font-black uppercase tracking-wider"
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all border border-slate-200 cursor-pointer shadow-xs text-[9px] font-black tracking-wider"
                                       title={`Download ${r.receiptNumber} (₹${Number(r.amountPaid || 0).toLocaleString()} • ${r.paymentMode || 'CASH'})`}
                                     >
                                       <Download size={12} />
@@ -585,7 +609,7 @@ export default function TenantDetails() {
                                 ) : (
                                   <button
                                     onClick={() => handlePrintReceipt(rent)}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg transition-all border border-amber-200 cursor-pointer shadow-xs text-[9px] font-black uppercase tracking-wider"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg transition-all border border-amber-200 cursor-pointer shadow-xs text-[9px] font-black tracking-wider"
                                     title="Download Historical Record (Pre-Verification)"
                                   >
                                     <Download size={12} />
@@ -595,14 +619,14 @@ export default function TenantDetails() {
                               ) : isBeforeDueDate ? (
                                 <span
                                   title="Rent payment can be recorded on or after the due date"
-                                  className="px-3 py-1 text-[9px] font-black uppercase tracking-widest text-slate-400"
+                                  className="px-3 py-1 text-[9px] font-black tracking-normal text-slate-400"
                                 >
                                   Available on {dayjs(dueDate).format('DD MMM YYYY')}
                                 </span>
                               ) : (
                                 <button
                                   onClick={() => setSelectedRent(rent)}
-                                  className="px-3 py-1 bg-indigo-600 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+                                  className="px-3 py-1 bg-indigo-600 text-white text-[9px] font-black tracking-normal rounded-lg hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
                                 >
                                   Mark Paid
                                 </button>
@@ -614,7 +638,7 @@ export default function TenantDetails() {
                       })
                     ) : (
                       <tr>
-                        <td colSpan="7" className="px-6 py-8 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">No rent transaction records found</td>
+                        <td colSpan="7" className="px-6 py-8 text-center text-[10px] font-black text-slate-400 tracking-normal">No rent transaction records found</td>
                       </tr>
                     )}
                   </tbody>
@@ -634,51 +658,71 @@ export default function TenantDetails() {
               <div className="relative z-10">
                 <div className="flex items-center gap-2 text-indigo-400 mb-5">
                   <div className="h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Accommodation Summary</span>
+                  <span className="text-[10px] font-black tracking-normal">Accommodation Summary</span>
                 </div>
 
                 <div className="space-y-4 mb-6">
                   <div>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Assigned PG</p>
+                    <p className="text-[9px] font-black text-slate-400 tracking-normal mb-0.5">Assigned PG</p>
                     <p className="text-base font-black tracking-tight">{tenant.pgName}</p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Room Allocation</p>
+                    <p className="text-[9px] font-black text-slate-400 tracking-normal mb-0.5">Room Allocation</p>
                     <p className="text-base font-black tracking-tight">{tenant.bedDetail || 'Not Assigned'}</p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Room Type</p>
-                    <p className="text-base font-black tracking-tight uppercase">{tenant.roomType?.replace('_', ' ') || 'Standard'}</p>
+                    <p className="text-[9px] font-black text-slate-400 tracking-normal mb-0.5">Room Type</p>
+                    <p className="text-base font-black tracking-tight">{tenant.roomType?.replace('_', ' ') || 'Standard'}</p>
                   </div>
                   {(tenant.joiningType === 'DAILY' || tenant.joiningType === 'WEEKLY') && (
                     <div className="rounded-xl p-3 bg-amber-500/15 border border-amber-400/40 space-y-2">
-                      <span className="inline-block px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider">
+                      <span className="inline-block px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black tracking-wider">
                         {tenant.joiningType} Stay
                       </span>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">Joined Date</p>
+                          <p className="text-[9px] font-bold text-slate-300 tracking-wider">Joined Date</p>
                           <p className="text-xs font-extrabold text-white mt-0.5">
                             {tenant.dateOfJoining ? dayjs(tenant.dateOfJoining).format('DD MMM YYYY') : 'N/A'}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[9px] font-bold text-amber-300 uppercase tracking-wider">Expected Checkout</p>
+                          <p className="text-[9px] font-bold text-amber-300 tracking-wider">Expected Checkout</p>
                           <p className="text-xs font-extrabold text-amber-200 mt-0.5">
                             {tenant.expectedCheckoutDate ? dayjs(tenant.expectedCheckoutDate).format('DD MMM YYYY') : 'N/A'}
                           </p>
                         </div>
                       </div>
+                      {!tenant.vacated && (
+                        <div className="pt-2 border-t border-amber-400/20 flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-semibold text-amber-200/80 mr-1">Extend:</span>
+                          {[
+                            { days: 1, label: '+1 Day' },
+                            { days: 3, label: '+3 Days' },
+                            { days: 7, label: '+1 Week' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.days}
+                              type="button"
+                              disabled={extendingStay}
+                              onClick={() => handleExtendStay(opt.days)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400 text-amber-100 hover:text-slate-950 border border-amber-300/40 text-[10px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                   {(tenant.dateOfVacate || tenant.expectedVacatingDate) && (
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
                       <div>
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Vacate Date</p>
+                        <p className="text-[8px] font-black text-slate-400 tracking-normal mb-0.5">Vacate Date</p>
                         <p className="text-xs font-bold">{tenant.dateOfVacate ? dayjs(tenant.dateOfVacate).format('DD MMM YYYY') : 'N/A'}</p>
                       </div>
                       <div>
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Expected Vacating</p>
+                        <p className="text-[8px] font-black text-slate-400 tracking-normal mb-0.5">Expected Vacating</p>
                         <p className="text-xs font-bold">{tenant.expectedVacatingDate ? dayjs(tenant.expectedVacatingDate).format('DD MMM YYYY') : 'N/A'}</p>
                       </div>
                     </div>
@@ -689,7 +733,7 @@ export default function TenantDetails() {
                   <Link
                     to={`/beds/${tenant.bedId}`}
                     onClick={() => setActiveBedId(tenant.bedId)}
-                    className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-white text-slate-900 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-50 transition-all shadow-md active:scale-95"
+                    className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-white text-slate-900 rounded-xl font-black text-[10px] tracking-normal hover:bg-indigo-50 transition-all shadow-md active:scale-95"
                   >
                      View Assigned Bed Details <ExternalLink size={14} />
                   </Link>
@@ -708,8 +752,8 @@ export default function TenantDetails() {
                           <FileText size={16} strokeWidth={2.2} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[10px] font-black text-slate-900 uppercase tracking-tight truncate">{doc.type}</p>
-                          <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider truncate">
+                          <p className="text-[10px] font-black text-slate-900 tracking-tight truncate">{doc.type}</p>
+                          <p className="text-[8px] font-bold text-slate-400 tracking-wider truncate">
                             ID: {doc.type?.toUpperCase().includes('AADHAAR')
                               ? (doc.documentNumber ? `XXXX XXXX ${doc.documentNumber.slice(-4)}` : 'Verified')
                               : (doc.documentNumber || 'Verified')}
@@ -727,7 +771,7 @@ export default function TenantDetails() {
                   ))
                 ) : (
                   <div className="bg-slate-50 p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">No Documents Uploaded</p>
+                    <p className="text-[10px] font-black text-slate-400 tracking-normal">No Documents Uploaded</p>
                   </div>
                 )}
               </div>
@@ -735,7 +779,7 @@ export default function TenantDetails() {
 
             {/* ADMINISTRATIVE STATUS CARD */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
-              <h3 className="text-[10px] font-black text-slate-900 uppercase tracking-widest flex items-center gap-2 pb-2 border-b border-slate-100">
+              <h3 className="text-[10px] font-black text-slate-900 tracking-normal flex items-center gap-2 pb-2 border-b border-slate-100">
                 <UserCheck size={16} className="text-indigo-600" /> Administrative Status
               </h3>
               <div className="space-y-3">
@@ -748,7 +792,7 @@ export default function TenantDetails() {
                   <button
                     onClick={handleApprove}
                     disabled={approving}
-                    className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-emerald-700 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-[9px] tracking-normal hover:bg-emerald-700 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
                   >
                     {approving ? <Loader2 size={14} className="animate-spin" /> : <ThumbsUp size={14} />}
                     Approve Resident
@@ -813,7 +857,7 @@ export default function TenantDetails() {
               className="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200"
             >
               <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-widest">{previewImage.title}</span>
+                <span className="text-xs font-black tracking-normal">{previewImage.title}</span>
                 <button
                   onClick={() => setPreviewImage(null)}
                   className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
@@ -856,7 +900,7 @@ function HeaderStat({ label, value, icon, color }) {
         {React.cloneElement(icon, { size: 18, strokeWidth: 2.2 })}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider leading-none mb-1.5 truncate">{label}</p>
+        <p className="text-[9px] font-black text-slate-400 tracking-wider leading-none mb-1.5 truncate">{label}</p>
         <p className="text-sm sm:text-base font-black text-slate-900 truncate leading-none">{value}</p>
       </div>
     </div>
@@ -910,7 +954,7 @@ function InfoItem({ label, value, icon, color = "indigo" }) {
         {React.cloneElement(icon, { size: 15, strokeWidth: 2.2 })}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-[10px] font-semibold text-slate-400 tracking-wider mb-0.5">{label}</p>
         <p className="text-sm font-semibold text-slate-900 truncate">{value || 'N/A'}</p>
       </div>
     </div>
@@ -920,10 +964,10 @@ function InfoItem({ label, value, icon, color = "indigo" }) {
 function StatusToggle({ label, status, active }) {
   return (
     <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-      <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{label}</span>
-      <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
-        active ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100'
-      }`}>
+      <span className="text-[9px] font-black text-slate-500 tracking-wider">{label}</span>
+      <span className={`px-2.5 py-0.5 rounded-md text-[8px] font-black tracking-normal border ${
+ active ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100'
+ }`}>
         {status}
       </span>
     </div>

@@ -16,15 +16,23 @@ import {
   QrCode,
   CheckCircle2,
   Download,
+  History,
+  RefreshCw,
   X
 } from 'lucide-react'
 import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import api from '../api/api'
 import { getApprovedPgs } from '../api/ownerAuth'
-import { verifyPaymentReceipt, lookupPaymentReceipt } from '../api/ownerRentApi'
+import {
+  verifyPaymentReceipt,
+  lookupPaymentReceipt,
+  voidPaymentReceipt,
+  getReceiptVerificationLogs
+} from '../api/ownerRentApi'
 import { useAppScope } from '../context/AppScopeContext'
 import CustomDropdown from '../components/CustomDropdown'
+import ReceiptVerificationCard from '../components/ReceiptVerificationCard'
 import SEO from '../components/SEO'
 
 const formatDateOnly = (val) => {
@@ -66,8 +74,29 @@ export default function VerifyReceipt() {
   const [downloading, setDownloading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [voidModalOpen, setVoidModalOpen] = useState(false)
+  const [voidReason, setVoidReason] = useState('')
+  const [voiding, setVoiding] = useState(false)
+  const [logs, setLogs] = useState([])
+  const [loadingLogs, setLoadingLogs] = useState(false)
   const hasSearchedRef = useRef(false)
   const requestIdRef = useRef(0)
+
+  const fetchLogs = useCallback(async (filterReceipt = '') => {
+    setLoadingLogs(true)
+    try {
+      const data = await getReceiptVerificationLogs({ receiptNumber: filterReceipt, limit: 25 })
+      setLogs(Array.isArray(data) ? data : [])
+    } catch {
+      setLogs([])
+    } finally {
+      setLoadingLogs(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchLogs()
+  }, [fetchLogs])
 
   // Load owner's approved PGs for top selector
   useEffect(() => {
@@ -130,6 +159,7 @@ export default function VerifyReceipt() {
       if (reqId === requestIdRef.current) {
         setResult(data)
         hasSearchedRef.current = true
+        fetchLogs()
       }
     } catch (err) {
       if (reqId === requestIdRef.current) {
@@ -141,7 +171,7 @@ export default function VerifyReceipt() {
         setLoading(false)
       }
     }
-  }, [receiptParam, sigParam, versionParam])
+  }, [receiptParam, sigParam, versionParam, fetchLogs])
 
   // Auto-verify when opened via QR URL
   useEffect(() => {
@@ -182,6 +212,32 @@ export default function VerifyReceipt() {
     setResult(null)
     setError('')
     setManualReceiptId('')
+  }
+
+  const handleVoidConfirm = async (e) => {
+    e.preventDefault()
+    if (!result?.receiptId) return
+    const trimmedReason = voidReason.trim()
+    if (!trimmedReason) {
+      toast.error('Please enter a reason to void this receipt.')
+      return
+    }
+    setVoiding(true)
+    try {
+      await voidPaymentReceipt(result.receiptId, trimmedReason)
+      toast.success('Receipt voided successfully.')
+      setVoidModalOpen(false)
+      setVoidReason('')
+      await runVerification({
+        useQrParams: false,
+        receiptText: result.receiptNumber || manualReceiptId,
+        pgScopeId: effectivePgId,
+      })
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to void receipt.')
+    } finally {
+      setVoiding(false)
+    }
   }
 
   const handleDownloadPdf = async () => {
@@ -387,156 +443,19 @@ export default function VerifyReceipt() {
 
         {/* Authoritative Result Card */}
         {!loading && result && (
-          <div className={`bg-white rounded-2xl border overflow-hidden shadow-[0_6px_24px_rgba(15,23,42,0.06)] ${cfg.borderClass}`}>
-            {/* Result Banner Header */}
-            <div className={`p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${cfg.headerBg}`}>
-              <div className="flex items-start gap-3.5">
-                <div className={`p-3 rounded-2xl shrink-0 ${cfg.iconWrap}`}>
-                  <StatusIcon size={22} />
-                </div>
-                <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${cfg.badgeClass}`}>
-                    {cfg.badge}
-                  </span>
-                  <p className={`text-sm font-semibold mt-1.5 ${cfg.textClass}`}>{result.message}</p>
-                  {isPgMismatch && selectedPgId !== 'ALL' && (
-                    <button
-                      type="button"
-                      onClick={() => handlePgChange('ALL')}
-                      className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100/60 transition-colors cursor-pointer"
-                    >
-                      <Building2 size={13} />
-                      Check Across All My Properties
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {result.receiptNumber && (
-                  <span className="text-xs font-bold text-[#172033] bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs">
-                    {result.receiptNumber}
-                  </span>
-                )}
-                {result.status === 'ACTIVE' && result.receiptId && (
-                  <button
-                    type="button"
-                    onClick={handleDownloadPdf}
-                    disabled={downloading}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1d7af2] hover:bg-[#1565d8] disabled:opacity-60 text-white text-xs font-bold transition-colors shadow-2xs cursor-pointer"
-                  >
-                    {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                    <span>{downloading ? 'Downloading...' : 'Download PDF'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Body */}
-            <div className="p-5 sm:p-6 space-y-5">
-              {result.status === 'VOIDED' && result.voidReason && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-800">
-                  <div className="font-bold">Void Reason</div>
-                  <p className="mt-0.5 font-medium">{result.voidReason}</p>
-                  {result.voidedAt && (
-                    <span className="block text-[11px] text-rose-600 mt-1">
-                      Voided on {dayjs(result.voidedAt).format('DD MMM YYYY, hh:mm A')}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {(result.status === 'ACTIVE' || result.status === 'VOIDED' || result.status === 'NOT_SETTLED') && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Tenant & Bed */}
-                  <div className="rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4 flex items-start gap-3">
-                    <div className="p-2.5 rounded-xl bg-[#eaf3ff] text-[#1d7af2] shrink-0">
-                      <User size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-slate-400">Resident & Bed</div>
-                      <div className="text-sm font-bold text-[#172033] mt-0.5 truncate">{result.tenantName || '—'}</div>
-                      <div className="text-xs font-medium text-slate-600 mt-0.5">{result.bedDetail || 'Not assigned'}</div>
-                    </div>
-                  </div>
-
-                  {/* Property */}
-                  <div className="rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4 flex items-start gap-3">
-                    <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
-                      <Building2 size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-slate-400">PG Property</div>
-                      <div className="text-sm font-bold text-[#172033] mt-0.5 truncate">{result.pgName || '—'}</div>
-                      {result.pgAddress && (
-                        <div className="text-xs font-medium text-slate-600 mt-0.5 line-clamp-2">{result.pgAddress}</div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Payment Summary */}
-                  <div className="rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4 flex items-start gap-3">
-                    <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
-                      <CreditCard size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-slate-400">Amount Recorded (Net Paid)</div>
-                      <div className="text-lg font-black text-emerald-700 mt-0.5 leading-tight">
-                        ₹{Number(result.amountPaid || 0).toLocaleString('en-IN')}
-                      </div>
-                      <div className="text-xs font-medium text-slate-600 mt-1">
-                        {isShortTerm ? 'Stay Rent' : 'Monthly Rent'}: ₹{Number(result.monthlyRentTotal || 0).toLocaleString('en-IN')} • {result.paymentMode || 'CASH'}
-                      </div>
-                      {Number(result.referralDiscountAmount || 0) > 0 && (
-                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                          Referral: {result.referralCode || 'Applied'} (-₹{Number(result.referralDiscountAmount).toLocaleString('en-IN')})
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Stay Type & Period */}
-                  <div className="rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4 flex items-start gap-3">
-                    <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 shrink-0">
-                      <Calendar size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-slate-400">
-                        {isShortTerm ? 'Stay Type & Period' : 'Stay Type & Billing Period'}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-700">
-                          {stayTypeLabel}
-                        </span>
-                        <span className="text-sm font-bold text-[#172033]">
-                          {isShortTerm ? formatStayPeriod(result) : (result.rentMonth || '—')}
-                        </span>
-                      </div>
-                      {!isShortTerm && result.billingPeriodFrom && (
-                        <div className="text-xs font-medium text-slate-600 mt-1">
-                          Period: {formatStayPeriod(result)}
-                        </div>
-                      )}
-                      <div className="text-xs font-medium text-slate-500 mt-1">
-                        Recorded: {result.paidAt ? dayjs(result.paidAt).format('DD MMM YYYY, hh:mm A') : '—'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-slate-100 text-[11px] font-medium text-slate-500">
-                <span>
-                  Always match the tenant name, stay type, amount, and stay period above against the presented payment slip.
-                </span>
-                {result.verifiedAt && (
-                  <span className="shrink-0 text-slate-400">
-                    Checked {dayjs(result.verifiedAt).format('DD MMM YYYY, hh:mm A')}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+          <ReceiptVerificationCard
+            result={result}
+            showCheckAllButton={selectedPgId !== 'ALL'}
+            onCheckAllProperties={() => handlePgChange('ALL')}
+            onVoided={async () => {
+              await fetchLogs()
+              await runVerification({
+                useQrParams: false,
+                receiptText: result.receiptNumber || manualReceiptId,
+                pgScopeId: effectivePgId,
+              })
+            }}
+          />
         )}
 
         {/* How It Works Guide (shown when no result or error) */}
@@ -574,7 +493,160 @@ export default function VerifyReceipt() {
             </div>
           </div>
         )}
+
+        {/* Verification Scan History */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-slate-100 text-slate-700">
+                <History size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#172033]">Verification History</h2>
+                <p className="text-[11px] font-medium text-slate-500">Unauthorized, voided, or invalid receipt checks only</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => fetchLogs()}
+              disabled={loadingLogs}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={13} className={loadingLogs ? 'animate-spin' : ''} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {loadingLogs ? (
+            <div className="p-8 flex items-center justify-center text-xs font-medium text-slate-500 gap-2">
+              <Loader2 size={15} className="animate-spin text-[#1d7af2]" /> Loading scan logs...
+            </div>
+          ) : logs.length === 0 ? (
+            <div className="p-8 text-center text-xs font-medium text-slate-400">
+              No receipt verification scans recorded yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#f8fafc] border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Date & Time</th>
+                    <th className="px-5 py-3">Receipt ID</th>
+                    <th className="px-5 py-3">Outcome</th>
+                    <th className="px-5 py-3">IP Address</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {logs.map((log) => {
+                    const outcomeStyles = {
+                      VERIFIED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      VOIDED: 'bg-rose-50 text-rose-700 border-rose-200',
+                      NOT_SETTLED: 'bg-amber-50 text-amber-700 border-amber-200',
+                      INVALID_SIGNATURE: 'bg-rose-50 text-rose-700 border-rose-200',
+                      NOT_FOUND: 'bg-slate-100 text-slate-600 border-slate-200',
+                      UNAUTHORIZED_PG: 'bg-rose-50 text-rose-700 border-rose-200',
+                    }
+                    const badgeCls = outcomeStyles[log.outcome] || 'bg-slate-100 text-slate-600 border-slate-200'
+                    return (
+                      <tr key={log.id} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="px-5 py-3 text-slate-600 font-medium whitespace-nowrap">
+                          {log.verifiedAt ? dayjs(log.verifiedAt).format('DD MMM YYYY, hh:mm A') : '—'}
+                        </td>
+                        <td className="px-5 py-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManualReceiptId(log.receiptNumber || '')
+                              runVerification({ useQrParams: false, receiptText: log.receiptNumber || '', pgScopeId: effectivePgId })
+                            }}
+                            className="font-bold text-[#1d7af2] hover:underline cursor-pointer"
+                          >
+                            {log.receiptNumber || '—'}
+                          </button>
+                        </td>
+                        <td className="px-5 py-3">
+                          <span className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold ${badgeCls}`}>
+                            {String(log.outcome || '').replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 text-slate-500 font-mono text-[11px]">
+                          {log.ipAddress || '—'}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Void Receipt Confirmation Modal */}
+      {voidModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <form
+            onSubmit={handleVoidConfirm}
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-4 bg-rose-50 border-b border-rose-200/80 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-rose-600 text-white">
+                  <Ban size={16} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-rose-900">Void Payment Receipt</h3>
+                  <p className="text-[11px] font-medium text-rose-700">{result?.receiptNumber}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVoidModalOpen(false)}
+                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Voiding permanently marks this receipt as invalid for QR verification and PDF download. This action cannot be undone.
+              </p>
+              <div>
+                <label className="block text-xs font-bold text-[#172033] mb-1.5">
+                  Reason for voiding <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={voidReason}
+                  onChange={(e) => setVoidReason(e.target.value)}
+                  placeholder="e.g. Entered wrong payment mode or duplicate entry"
+                  className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-3.5 py-2.5 text-xs font-medium text-[#172033] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                  required
+                />
+              </div>
+            </div>
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setVoidModalOpen(false)}
+                disabled={voiding}
+                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={voiding || !voidReason.trim()}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                {voiding ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
+                <span>{voiding ? 'Voiding...' : 'Confirm Void'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

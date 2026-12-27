@@ -1,636 +1,1177 @@
-import React, { useMemo, useState, useId, useEffect } from "react"
-import { motion } from "framer-motion"
-import { jsPDF } from "jspdf"
+import React, { useMemo, useState, useEffect, useCallback } from 'react'
+import { jsPDF } from 'jspdf'
 import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
-import PageHeader from "../components/PageHeader"
-import CustomDropdown from "../components/CustomDropdown"
-import PageLoader from "../components/PageLoader"
-import SEO from "../components/SEO"
 import {
-  Download,
-  Calendar,
   Building2,
-  TrendingUp,
-  Users,
   IndianRupee,
-  AlertCircle,
-  ArrowUpRight,
-  ArrowDownRight,
-  FileText,
-  Clock,
-  Activity,
-  Layers,
-  Target,
-  Zap,
-  ShieldCheck,
-  BarChart3,
-  Loader2,
   Wallet,
-  Building,
-  CheckCircle2
-} from "lucide-react"
-import { getApprovedPgs as getAllPgs, getOwnerDashboard } from "../api/ownerAuth"
+  TrendingUp,
+  TrendingDown,
+  Download,
+  FileSpreadsheet,
+  RefreshCw,
+  Users,
+  Settings,
+  X,
+  Info,
+  Loader2,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  AlertCircle,
+  UserMinus,
+  UserPlus,
+  CalendarCheck,
+  MessageSquare,
+  Gift
+} from 'lucide-react'
+import api from '../api/api'
+import { getFinancialReport, updateBuildingRent } from '../api/ownerDashboardApi'
+import CustomDropdown from '../components/CustomDropdown'
+import PageLoader from '../components/PageLoader'
+import SEO from '../components/SEO'
+import LogoImg from '../assets/managemypg.png'
 
-/* =====================================================
-   SUB-COMPONENTS
-===================================================== */
+const formatInr = (value = 0) =>
+  `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`
 
-function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', subtitle }) {
+const formatPdfInr = (value = 0) =>
+  `INR ${Math.round(Number(value) || 0).toLocaleString('en-IN')}`
+
+const formatCompact = (value = 0) => {
+  const num = Number(value) || 0
+  if (Math.abs(num) >= 100000) return `₹${(num / 100000).toFixed(1)}L`
+  if (Math.abs(num) >= 1000) return `₹${(num / 1000).toFixed(1)}K`
+  return `₹${Math.round(num)}`
+}
+
+const csvCell = (val) => {
+  let s = String(val ?? '')
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s
+  return `"${s.replace(/"/g, '""')}"`
+}
+
+const n = (val) => Number(val || 0)
+
+function KpiCard({ label, value, subtitle, icon: Icon, iconBg, iconColor, valueColor = 'text-[#172033]' }) {
   return (
-    <div className="bg-white p-3 sm:p-3.5 lg:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2 sm:gap-3 hover:shadow-md transition-all cursor-default flex-1 min-w-0 group">
+    <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <div className="text-[8px] sm:text-[8.5px] lg:text-[9px] font-black text-slate-400 uppercase tracking-widest truncate mb-0.5">{label}</div>
-        <div className="text-base sm:text-lg lg:text-xl xl:text-2xl font-black text-slate-900 leading-tight truncate">{value}</div>
-        {subtitle && (
-          <div className="text-[8px] sm:text-[8.5px] font-black text-slate-500 uppercase tracking-widest mt-0.5 truncate">
-            {subtitle}
-          </div>
-        )}
+        <p className="text-xs font-semibold text-slate-500 truncate">{label}</p>
+        <p className={`text-xl sm:text-2xl font-black mt-1 tracking-tight truncate ${valueColor}`}>{value}</p>
+        {subtitle && <p className="text-[11px] font-medium text-slate-400 mt-1 truncate">{subtitle}</p>}
       </div>
-      <div className={`h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-300`}>
-        <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg} ${iconColor}`}>
+        <Icon size={20} strokeWidth={2.2} />
       </div>
     </div>
   )
 }
 
-/**
- * Enhanced Sparkline Component
- */
-const Sparkline = React.memo(function Sparkline({ values = [], color = "indigo" }) {
-  const gradientId = useId()
-  if (!values.length) return null
-  const max = Math.max(...values)
-  const min = Math.min(...values)
-  const range = max - min || 1
-  const width = 100
-  const height = 32
-  const step = width / (values.length - 1)
-
-  const points = values.map((v, i) => ({
-    x: i * step,
-    y: height - ((v - min) / range) * (height - 4) - 2
-  }))
-
-  const pathData = `M ${points.map(p => `${p.x},${p.y}`).join(" L ")}`
-
+function TallyRow({ label, sublabel, value, bold = false, accent = 'text-[#172033]', borderTop = false }) {
   return (
-    <div className="h-10 w-full mt-2">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
-        <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={color === "indigo" ? "#6366f1" : "#10b981"} stopOpacity="0.2" />
-            <stop offset="100%" stopColor={color === "indigo" ? "#6366f1" : "#10b981"} stopOpacity="1" />
-          </linearGradient>
-        </defs>
-        <path
-          d={pathData}
-          fill="none"
-          stroke={`url(#${gradientId})`}
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="drop-shadow-xs"
-        />
-      </svg>
+    <div className={`flex items-center justify-between py-2 ${borderTop ? 'border-t border-slate-200 mt-1 pt-2.5' : ''}`}>
+      <div className="min-w-0 pr-3">
+        <span className={`text-xs ${bold ? 'font-bold text-[#172033]' : 'font-medium text-slate-600'}`}>{label}</span>
+        {sublabel && <span className="block text-[10.5px] font-medium text-slate-400">{sublabel}</span>}
+      </div>
+      <span className={`text-xs sm:text-sm shrink-0 ${bold ? 'font-black' : 'font-bold'} ${accent}`}>{value}</span>
     </div>
-  )
-})
-
-const Progress = React.memo(function Progress({ value = 0, label, color = "indigo" }) {
-  const pct = Math.max(0, Math.min(100, value))
-  const colorClasses = {
-    indigo: "bg-indigo-600",
-    emerald: "bg-emerald-500",
-    amber: "bg-amber-500",
-    rose: "bg-rose-500",
-    slate: "bg-slate-900"
-  }
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex justify-between items-center text-xs font-black">
-        <span className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-widest truncate max-w-[70%]">{label}</span>
-        <span className="text-slate-900">{pct}%</span>
-      </div>
-      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className={`h-full rounded-full ${colorClasses[color] || colorClasses.indigo} shadow-2xs`}
-        />
-      </div>
-    </div>
-  )
-})
-
-function ReportSection({ title, icon: Icon, children, onExportCSV, onExportPDF, subtitle }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden flex flex-col hover:shadow-md transition-all duration-300 group"
-    >
-      <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/40 gap-2">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-white flex items-center justify-center text-slate-400 border border-slate-200/80 shadow-2xs group-hover:text-indigo-600 group-hover:border-indigo-100 transition-all shrink-0">
-            <Icon size={16} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight truncate leading-none">{title}</h3>
-            {subtitle && <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1 truncate">{subtitle}</p>}
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={onExportCSV}
-            className="p-2 sm:p-2.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all border border-transparent hover:border-indigo-100 cursor-pointer"
-            title="Export CSV"
-          >
-            <FileText size={14} />
-          </button>
-          <button
-            onClick={onExportPDF}
-            className="p-2 sm:p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all border border-transparent hover:border-rose-100 cursor-pointer"
-            title="Export PDF"
-          >
-            <Download size={14} />
-          </button>
-        </div>
-      </div>
-      <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
-        {children}
-      </div>
-    </motion.div>
   )
 }
 
-/* =====================================================
-   MAIN REPORTS COMPONENT
-===================================================== */
 export default function Reports() {
-  const [pgs, setPgs] = useState([])
-  const [pgId, setPgId] = useState("all")
-  const [range, setRange] = useState("last_30")
+  const [selectedPgId, setSelectedPgId] = useState('ALL')
+  const [selectedMonth, setSelectedMonth] = useState(dayjs().format('YYYY-MM'))
   const [loading, setLoading] = useState(true)
-  const [dashboardData, setDashboardData] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [report, setReport] = useState(null)
+  const [allPgList, setAllPgList] = useState([])
+  const [monthlyHistory, setMonthlyHistory] = useState([])
 
-  // Fetch real PGs and Dashboard summary on mount
-  useEffect(() => {
-    async function loadInitialData() {
-      try {
-        const [pgsList, dbData] = await Promise.all([
-          getAllPgs().catch(() => []),
-          getOwnerDashboard().catch(() => null)
-        ])
-        setPgs(Array.isArray(pgsList) ? pgsList : [])
-        if (dbData) setDashboardData(dbData)
-      } catch (err) {
-        toast.error("Failed to load initial report properties")
-      } finally {
-        setLoading(false)
+  // Building Rent Config Modal
+  const [rentModalPg, setRentModalPg] = useState(null) // { pgId, pgName, buildingRented, monthlyBuildingRent }
+  const [rentFlag, setRentFlag] = useState(false)
+  const [rentAmount, setRentAmount] = useState('')
+  const [savingRent, setSavingRent] = useState(false)
+
+  const loadReports = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true)
+    else setLoading(true)
+    try {
+      const [repRes, historyRes] = await Promise.all([
+        getFinancialReport(selectedPgId, selectedMonth).catch(() => null),
+        api.get('/mmp/owner/monthly-history?months=6').then((r) => r.data).catch(() => null),
+      ])
+      const repData = repRes?.data ?? null
+      setReport(repData)
+      if (selectedPgId === 'ALL' && Array.isArray(repData?.pgBreakdowns)) {
+        setAllPgList(repData.pgBreakdowns)
+      } else if (Array.isArray(repData?.pgBreakdowns) && repData.pgBreakdowns.length > 0 && allPgList.length === 0) {
+        // Fetch unfiltered list once so dropdown always has all properties
+        const allRes = await getFinancialReport('ALL', selectedMonth).catch(() => null)
+        if (Array.isArray(allRes?.data?.pgBreakdowns)) {
+          setAllPgList(allRes.data.pgBreakdowns)
+        }
       }
+      const histList = historyRes?.data?.monthlyHistory ?? historyRes?.monthlyHistory ?? []
+      setMonthlyHistory(Array.isArray(histList) ? [...histList].reverse() : [])
+    } catch {
+      toast.error('Failed to load financial report')
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
     }
-    loadInitialData()
-  }, [])
+  }, [selectedPgId, selectedMonth, allPgList.length])
 
-  // Dynamic calculations based on selected PG and range
-  const data = useMemo(() => {
-    const totalBeds = dashboardData?.totalBeds || 120
-    const occupiedBeds = dashboardData?.occupiedBeds || 98
-    const calcOccupancy = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 81
-    const totalRev = dashboardData?.totalMonthlyRevenue || 245000
-    const totalDues = dashboardData?.pendingDuesAmount || 48000
+  useEffect(() => {
+    loadReports(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPgId, selectedMonth])
 
-    return {
-      occupancyPct: calcOccupancy,
-      mtdRevenue: totalRev,
-      duesOutstanding: totalDues,
-      churnRatePct: 4.2,
-      occupancyTrend: [68, 72, 70, 75, 78, calcOccupancy],
-      revenueTrend: [180, 195, 210, 220, 235, Math.round(totalRev / 1000)],
-      revenueGrowth: 12.5,
-      occupancyGrowth: 4.2,
-      acOccupancy: 86,
-      standardOccupancy: 76,
-      billedAmount: Math.round(totalRev * 1.1),
-      realizedAmount: totalRev,
-      varianceAmount: Math.round(totalRev * 0.1),
-      netProfitMargin: 38.5,
-      operatingExpenses: Math.round(totalRev * 0.45)
-    }
-  }, [dashboardData])
+  const pgBreakdowns = useMemo(
+    () => (Array.isArray(report?.pgBreakdowns) ? report.pgBreakdowns : []),
+    [report]
+  )
 
-  const selectedPgName = useMemo(() => {
-    if (pgId === 'all') return 'CONSOLIDATED PORTFOLIO'
-    const found = pgs.find(p => p.id === pgId)
-    return found ? found.pgName.toUpperCase() : 'SELECTED PROPERTY'
-  }, [pgId, pgs])
+  const dropdownList = allPgList.length > 0 ? allPgList : pgBreakdowns
+  const pgOptions = useMemo(
+    () => dropdownList.map((p) => ({ id: p.pgId, label: p.pgName })),
+    [dropdownList]
+  )
 
-  const exportCSV = (reportKey) => {
-    const rows = [
-      ["Report Name", reportKey.toUpperCase()],
-      ["Generated Date", dayjs().format("YYYY-MM-DD HH:mm:ss")],
-      ["Property Scope", selectedPgName],
-      ["Analysis Window", range.replaceAll("_", " ").toUpperCase()],
-      [],
-      ["Metric", "Value"],
-      ["Portfolio Occupancy", `${data.occupancyPct}%`],
-      ["MTD Realized Collection", `INR ${data.mtdRevenue}`],
-      ["Total Outstanding Dues", `INR ${data.duesOutstanding}`],
-      ["Operating Expenses", `INR ${data.operatingExpenses}`],
-      ["Churn Rate", `${data.churnRatePct}%`]
-    ]
-    const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(",")).join("\n")
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `MMP_REPORT_${reportKey.toUpperCase()}_${dayjs().format('YYYYMMDD')}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-    toast.success(`${reportKey.replace("_", " ")} CSV exported`)
+  const selectedPgBreakdown = useMemo(() => {
+    if (selectedPgId === 'ALL') return null
+    return pgBreakdowns.find((p) => p.pgId === selectedPgId)
+      || dropdownList.find((p) => p.pgId === selectedPgId)
+      || null
+  }, [selectedPgId, pgBreakdowns, dropdownList])
+
+  const scopeLabel = report?.scopeName || (selectedPgId === 'ALL' ? 'All Properties' : selectedPgBreakdown?.pgName || 'Selected PG')
+  const monthLabel = dayjs(`${selectedMonth}-01`).isValid()
+    ? dayjs(`${selectedMonth}-01`).format('MMM YYYY')
+    : selectedMonth
+
+  const maxAllowedMonth = dayjs().add(1, 'month').format('YYYY-MM')
+  const currentMonthStr = dayjs().format('YYYY-MM')
+  const isPastMonth = selectedMonth < currentMonthStr
+  const asOfLabel = dayjs().format('DD MMM YYYY')
+
+  const shiftMonth = (delta) => {
+    const next = dayjs(`${selectedMonth}-01`).add(delta, 'month').format('YYYY-MM')
+    if (delta > 0 && next > maxAllowedMonth) return
+    setSelectedMonth(next)
   }
 
-  const exportPDF = (reportKey) => {
-    if (!jsPDF) {
-      toast.error("PDF library not loaded")
+  const openBuildingRentModal = (pgItem) => {
+    if (!pgItem?.pgId) return
+    setRentModalPg(pgItem)
+    setRentFlag(Boolean(pgItem.buildingRented))
+    setRentAmount(pgItem.monthlyBuildingRent != null && n(pgItem.monthlyBuildingRent) > 0 ? String(pgItem.monthlyBuildingRent) : '')
+  }
+
+  const handleSaveBuildingRent = async (e) => {
+    e.preventDefault()
+    if (!rentModalPg?.pgId) return
+    const parsedAmount = rentFlag ? Math.max(0, Number(rentAmount || 0)) : 0
+    if (rentFlag && (Number.isNaN(parsedAmount) || parsedAmount <= 0)) {
+      toast.error('Enter a valid monthly building rent amount')
       return
     }
-
-    const doc = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4"
-    })
-
-    const primaryColor = [15, 23, 42] // slate-900
-
-    // Header Banner
-    doc.setFillColor(...primaryColor)
-    doc.rect(0, 0, 210, 42, "F")
-
-    doc.setTextColor(255, 255, 255)
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(22)
-    doc.text("MANAGE MY PG", 18, 18)
-
-    doc.setFontSize(9)
-    doc.setFont("helvetica", "normal")
-    doc.text("BUSINESS INTELLIGENCE & PORTFOLIO DOSSIER", 18, 27)
-
-    doc.setFontSize(8)
-    doc.text(`PROPERTY: ${selectedPgName}`, 18, 35)
-    doc.text(`GENERATED: ${dayjs().format('DD MMM YYYY HH:mm')}`, 140, 35)
-
-    // Section Title
-    doc.setTextColor(...primaryColor)
-    doc.setFontSize(13)
-    doc.setFont("helvetica", "bold")
-    doc.text(reportKey.replace("_", " ").toUpperCase() + " DOSSIER", 18, 54)
-
-    doc.setDrawColor(226, 232, 240)
-    doc.line(18, 58, 192, 58)
-
-    // Key Executive Table
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "bold")
-    doc.text("EXECUTIVE PERFORMANCE METRICS", 18, 68)
-
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(9)
-    const metrics = [
-      ["Portfolio Occupancy Rate", `${data.occupancyPct}%`],
-      ["MTD Realized Collection", `INR ${(data.mtdRevenue).toLocaleString()}`],
-      ["Outstanding Receivables Dues", `INR ${(data.duesOutstanding).toLocaleString()}`],
-      ["Estimated Operating Expenses", `INR ${(data.operatingExpenses).toLocaleString()}`],
-      ["Net Profit Margin", `${data.netProfitMargin}%`],
-      ["Resident Churn Rate", `${data.churnRatePct}%`]
-    ]
-
-    let y = 78
-    metrics.forEach(([label, val]) => {
-      doc.setFillColor(248, 250, 252)
-      doc.rect(18, y - 5, 174, 8, "F")
-      doc.text(label, 22, y)
-      doc.setFont("helvetica", "bold")
-      doc.text(val, 140, y)
-      doc.setFont("helvetica", "normal")
-      y += 10
-    })
-
-    // Additional Notes
-    doc.setFontSize(9)
-    doc.setFont("helvetica", "bold")
-    doc.text("ANALYSIS & RECOMMENDATIONS", 18, y + 10)
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(8.5)
-    doc.text("• Portfolio occupancy remains optimal. AC room segment shows strongest yield.", 18, y + 18)
-    doc.text("• Recommend following up on receivables aging beyond 15 days to lower churn risk.", 18, y + 24)
-
-    // Footer Disclaimer
-    doc.setFontSize(7)
-    doc.setTextColor(148, 163, 184)
-    doc.text("CONFIDENTIAL • FOR AUTHORIZED PG OWNER USE ONLY • ALL RIGHTS RESERVED", 18, 282)
-    doc.text("ManageMyPg Business Intelligence", 145, 282)
-
-    doc.save(`MMP_Dossier_${reportKey}_${dayjs().format('YYYYMMDD')}.pdf`)
-    toast.success("Executive PDF dossier downloaded")
+    setSavingRent(true)
+    try {
+      await updateBuildingRent(rentModalPg.pgId, {
+        buildingRented: rentFlag,
+        monthlyBuildingRent: parsedAmount,
+      })
+      toast.success(`Building rent updated for ${rentModalPg.pgName}`)
+      setRentModalPg(null)
+      // Update cached dropdown list immediately
+      setAllPgList((prev) =>
+        prev.map((p) =>
+          p.pgId === rentModalPg.pgId
+            ? { ...p, buildingRented: rentFlag, monthlyBuildingRent: parsedAmount }
+            : p
+        )
+      )
+      await loadReports(true)
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update building rent')
+    } finally {
+      setSavingRent(false)
+    }
   }
 
-  if (loading) {
+  const summary = useMemo(() => {
+    const r = report || {}
+    return {
+      totalActiveStrength: n(r.totalActiveStrength),
+      monthlyCount: n(r.monthlyCount),
+      weeklyCount: n(r.weeklyCount),
+      dailyCount: n(r.dailyCount),
+      grossExpectedRent: n(r.grossExpectedRent),
+      monthlyExpectedRent: n(r.monthlyExpectedRent),
+      weeklyExpectedRent: n(r.weeklyExpectedRent),
+      dailyExpectedRent: n(r.dailyExpectedRent),
+      referralDiscounts: n(r.referralDiscounts),
+      netExpectedRent: n(r.netExpectedRent),
+      collectedFromActive: n(r.collectedFromActive),
+      collectedFromVacated: n(r.collectedFromVacated),
+      totalCollected: n(r.totalCollected),
+      totalPending: n(r.totalPending),
+      buildingRentPaid: n(r.buildingRentPaid),
+      buildingRentPending: n(r.buildingRentPending),
+      buildingRentTotal: n(r.buildingRentTotal),
+      workerSalariesPaid: n(r.workerSalariesPaid),
+      workerSalariesConfigured: n(r.workerSalariesConfigured),
+      staffExpensesUnlinked: n(r.staffExpensesUnlinked),
+      otherExpenses: n(r.otherExpenses),
+      totalExpensesPaid: n(r.totalExpensesPaid),
+      totalExpenses: n(r.totalExpenses),
+      cashProfitToday: n(r.cashProfitToday),
+      projectedProfit: n(r.projectedProfit),
+      refundableAdvancesHeld: n(r.refundableAdvancesHeld),
+      noticeVacatingCount: n(r.noticeVacatingCount),
+      expectedAdvanceRefund: n(r.expectedAdvanceRefund),
+      suddenVacateCount: n(r.suddenVacateCount),
+      suddenVacateRefundedAdvance: n(r.suddenVacateRefundedAdvance),
+      suddenVacateRetainedAdvance: n(r.suddenVacateRetainedAdvance),
+      normalVacateCount: n(r.normalVacateCount),
+      normalVacateRefundedAdvance: n(r.normalVacateRefundedAdvance),
+      normalVacateRetainedAdvance: n(r.normalVacateRetainedAdvance),
+      totalRetainedAdvanceIncome: n(r.totalRetainedAdvanceIncome),
+      totalComplaints: n(r.totalComplaints),
+      openComplaints: n(r.openComplaints),
+      totalVacated: n(r.totalVacated),
+      totalJoinings: n(r.totalJoinings),
+      totalBookings: n(r.totalBookings),
+      totalEnquiries: n(r.totalEnquiries),
+      totalReferrals: n(r.totalReferrals),
+    }
+  }, [report])
+
+  const collectionRatePct = summary.netExpectedRent > 0
+    ? Math.min(100, Math.round((summary.collectedFromActive / summary.netExpectedRent) * 100))
+    : 0
+
+  const cashMarginPct = summary.totalCollected > 0
+    ? Math.round((summary.cashProfitToday / summary.totalCollected) * 100)
+    : 0
+
+  const maxHistoryRevenue = useMemo(
+    () => Math.max(1, ...monthlyHistory.map((h) => n(h.revenue))),
+    [monthlyHistory]
+  )
+
+  const handleExportCSV = () => {
+    const rows = [
+      ['ManageMyPG Financial Tally Report'],
+      ['Property Scope', scopeLabel],
+      ['Month', monthLabel],
+      ['Generated On', dayjs().format('DD MMM YYYY, hh:mm A')],
+      [],
+      ['Section', 'Metric', 'Value'],
+      ['Strength', 'Total Active Strength', summary.totalActiveStrength],
+      ['Strength', 'Monthly Residents', summary.monthlyCount],
+      ['Strength', 'Weekly Residents', summary.weeklyCount],
+      ['Strength', 'Daily Residents', summary.dailyCount],
+      [],
+      ['Rent Tally', 'Monthly Expected Rent', summary.monthlyExpectedRent],
+      ['Rent Tally', 'Weekly Expected Rent', summary.weeklyExpectedRent],
+      ['Rent Tally', 'Daily Expected Rent', summary.dailyExpectedRent],
+      ['Rent Tally', 'Gross Expected Rent', summary.grossExpectedRent],
+      ['Rent Tally', 'Referral Discounts', -summary.referralDiscounts],
+      ['Rent Tally', 'Net Expected Rent', summary.netExpectedRent],
+      ['Rent Tally', 'Collected (Active)', summary.collectedFromActive],
+      ['Rent Tally', 'Collected (Vacated)', summary.collectedFromVacated],
+      ['Rent Tally', 'Total Collected', summary.totalCollected],
+      ['Rent Tally', 'Total Pending', summary.totalPending],
+      [],
+      ['Expenses Tally', 'Building Rent (Paid)', summary.buildingRentPaid],
+      ['Expenses Tally', 'Building Rent (Pending Configured)', summary.buildingRentPending],
+      ['Expenses Tally', 'Building Rent (Total)', summary.buildingRentTotal],
+      ['Expenses Tally', 'Worker Salaries (Paid)', summary.workerSalariesPaid],
+      ['Expenses Tally', 'Worker Salaries (Configured)', summary.workerSalariesConfigured],
+      ['Expenses Tally', 'Staff Expenses (Unlinked)', summary.staffExpensesUnlinked],
+      ['Expenses Tally', 'Other Expenses', summary.otherExpenses],
+      ['Expenses Tally', 'Total Expenses Paid', summary.totalExpensesPaid],
+      ['Expenses Tally', 'Total Expenses (Committed)', summary.totalExpenses],
+      [],
+      ['Profit Tally', 'Retained Advance Income (Sudden + Normal)', summary.totalRetainedAdvanceIncome],
+      ['Profit Tally', 'Cash Profit Today (Collected + Retained Adv - Paid Expenses)', summary.cashProfitToday],
+      ['Profit Tally', 'Projected Profit (Expected + Vacated + Retained Adv - Total Expenses)', summary.projectedProfit],
+      ['Advances & Vacates', 'Refundable Advances Held (Liability Memo)', summary.refundableAdvancesHeld],
+      ['Advances & Vacates', 'Expected Advance Refund (Notice Given)', `${summary.expectedAdvanceRefund} (${summary.noticeVacatingCount} resident(s))`],
+      ['Advances & Vacates', 'Sudden Vacates (Count)', summary.suddenVacateCount],
+      ['Advances & Vacates', 'Sudden Vacate Refunded Advance', summary.suddenVacateRefundedAdvance],
+      ['Advances & Vacates', 'Sudden Vacate Retained Advance (In Profit)', summary.suddenVacateRetainedAdvance],
+      ['Advances & Vacates', 'Normal Notice Vacates (Count)', summary.normalVacateCount],
+      ['Advances & Vacates', 'Normal Vacate Refunded Advance', summary.normalVacateRefundedAdvance],
+      ['Advances & Vacates', 'Normal Vacate Retained Advance (In Profit)', summary.normalVacateRetainedAdvance],
+      [],
+      ['Operations Activity', 'Total Complaints (In Month)', summary.totalComplaints],
+      ['Operations Activity', 'Open Complaints (Current)', summary.openComplaints],
+      ['Operations Activity', 'Total Vacated', summary.totalVacated],
+      ['Operations Activity', 'Total Joinings', summary.totalJoinings],
+      ['Operations Activity', 'Total Bookings', summary.totalBookings],
+      ['Operations Activity', 'Total Enquiries', summary.totalEnquiries],
+      ['Operations Activity', 'Total Referrals', summary.totalReferrals],
+    ]
+
+    if (pgBreakdowns.length > 0 && selectedPgId === 'ALL') {
+      rows.push(
+        [],
+        ['Property', 'Strength', 'Monthly', 'Weekly', 'Daily', 'Expected Rent', 'Collected', 'Pending', 'Building Rent', 'Worker Salaries', 'Other Expenses', 'Total Expenses', 'Cash Profit', 'Projected Profit']
+      )
+      pgBreakdowns.forEach((p) => {
+        rows.push([
+          p.pgName,
+          n(p.totalActiveStrength),
+          n(p.monthlyCount),
+          n(p.weeklyCount),
+          n(p.dailyCount),
+          n(p.netExpectedRent),
+          n(p.totalCollected),
+          n(p.totalPending),
+          n(p.buildingRentTotal),
+          n(p.workerSalariesPaid),
+          n(p.otherExpenses),
+          n(p.totalExpenses),
+          n(p.cashProfitToday),
+          n(p.projectedProfit),
+        ])
+      })
+    }
+
+    if (monthlyHistory.length > 0) {
+      rows.push([], ['Month', 'Revenue', 'Occupancy (%)', 'New Joinings', 'Vacated'])
+      monthlyHistory.forEach((h) => {
+        rows.push([
+          h.yearMonth || h.month,
+          n(h.revenue),
+          Math.round(n(h.occupancy)),
+          n(h.newJoinings),
+          n(h.vacatedTenants),
+        ])
+      })
+    }
+
+    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const safeScope = scopeLabel.replace(/[^a-zA-Z0-9_-]/g, '_')
+    link.href = url
+    link.download = `ManageMyPG_Financial_Report_${safeScope}_${selectedMonth}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    toast.success('CSV report downloaded')
+  }
+
+  const loadLogoDataUrl = (src) =>
+    new Promise((resolve) => {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        try {
+          const size = 256
+          const canvas = document.createElement('canvas')
+          canvas.width = size
+          canvas.height = size
+          const ctx = canvas.getContext('2d')
+          ctx.drawImage(img, 0, 0, size, size)
+          resolve(canvas.toDataURL('image/png'))
+        } catch {
+          resolve(null)
+        }
+      }
+      img.onerror = () => resolve(null)
+      img.src = src
+    })
+
+  const handleExportPDF = async () => {
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+    doc.setFillColor(19, 37, 68)
+    doc.rect(0, 0, 210, 34, 'F')
+
+    // White rounded badge behind the app logo for crisp contrast on dark navy
+    const logoDataUrl = await loadLogoDataUrl(LogoImg)
+    let textStartX = 16
+    if (logoDataUrl) {
+      doc.setFillColor(255, 255, 255)
+      doc.roundedRect(14, 7.5, 19, 19, 4, 4, 'F')
+      doc.addImage(logoDataUrl, 'PNG', 15, 8.5, 17, 17)
+      textStartX = 38
+    }
+
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(18)
+    doc.text('ManageMyPG', textStartX, 15.5)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.text(`Financial Tally Report — ${monthLabel}`, textStartX, 23)
+    doc.setFontSize(8.5)
+    doc.text(`Scope: ${scopeLabel}`, 194, 15, { align: 'right' })
+    doc.text(`Generated: ${dayjs().format('DD MMM YYYY, hh:mm A')}`, 194, 23, { align: 'right' })
+
+    let y = 45
+    const drawSection = (title, items) => {
+      doc.setTextColor(23, 32, 51)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(11)
+      doc.text(title, 16, y)
+      y += 5.5
+      doc.setFontSize(9)
+      items.forEach(([k, v], i) => {
+        if (i % 2 === 0) {
+          doc.setFillColor(248, 250, 252)
+          doc.rect(16, y - 4, 178, 6.8, 'F')
+        }
+        doc.setFont('helvetica', i === items.length - 1 ? 'bold' : 'normal')
+        doc.setTextColor(i === items.length - 1 ? 23 : 100, i === items.length - 1 ? 32 : 116, i === items.length - 1 ? 51 : 139)
+        doc.text(k, 20, y + 0.8)
+        doc.setFont('helvetica', 'bold')
+        doc.setTextColor(23, 32, 51)
+        doc.text(String(v), 190, y + 0.8, { align: 'right' })
+        y += 6.8
+      })
+      y += 6
+    }
+
+    drawSection('1. Active Strength', [
+      ['Monthly Residents', summary.monthlyCount],
+      ['Weekly Residents', summary.weeklyCount],
+      ['Daily Residents', summary.dailyCount],
+      ['Total Active Strength', summary.totalActiveStrength],
+    ])
+
+    drawSection('2. Rent Tally', [
+      ['Monthly Expected Rent', formatPdfInr(summary.monthlyExpectedRent)],
+      ['Weekly Expected Rent', formatPdfInr(summary.weeklyExpectedRent)],
+      ['Daily Expected Rent', formatPdfInr(summary.dailyExpectedRent)],
+      ['Referral Discounts', `-${formatPdfInr(summary.referralDiscounts)}`],
+      ['Net Expected Rent', formatPdfInr(summary.netExpectedRent)],
+      ['Collected (Active Residents)', formatPdfInr(summary.collectedFromActive)],
+      ['Collected (Vacated in Month)', formatPdfInr(summary.collectedFromVacated)],
+      ['Total Collected', formatPdfInr(summary.totalCollected)],
+      ['Pending Rent', formatPdfInr(summary.totalPending)],
+    ])
+
+    drawSection('3. Expenses Tally (Zero Double-Counting)', [
+      ['Building Rent (Paid)', formatPdfInr(summary.buildingRentPaid)],
+      ['Building Rent (Pending Configured)', formatPdfInr(summary.buildingRentPending)],
+      ['Worker Salaries (Paid)', formatPdfInr(summary.workerSalariesPaid)],
+      ['Staff Expenses (Unlinked)', formatPdfInr(summary.staffExpensesUnlinked)],
+      ['Other Expenses', formatPdfInr(summary.otherExpenses)],
+      ['Total Expenses Paid', formatPdfInr(summary.totalExpensesPaid)],
+      ['Total Expenses (Committed)', formatPdfInr(summary.totalExpenses)],
+    ])
+
+    drawSection('4. Advances & Vacate Settlements', [
+      ['Refundable Advances Held (All Active)', formatPdfInr(summary.refundableAdvancesHeld)],
+      [`Expected Advance Refund (${summary.noticeVacatingCount} Notice)`, formatPdfInr(summary.expectedAdvanceRefund)],
+      [`Sudden Vacates (${summary.suddenVacateCount}) - Refunded`, formatPdfInr(summary.suddenVacateRefundedAdvance)],
+      [`Sudden Vacates (${summary.suddenVacateCount}) - Retained (In Profit)`, formatPdfInr(summary.suddenVacateRetainedAdvance)],
+      [`Normal Vacates (${summary.normalVacateCount}) - Refunded`, formatPdfInr(summary.normalVacateRefundedAdvance)],
+      [`Normal Vacates (${summary.normalVacateCount}) - Retained (In Profit)`, formatPdfInr(summary.normalVacateRetainedAdvance)],
+    ])
+
+    drawSection('5. Net Profit Summary', [
+      ['Retained Advance Income', formatPdfInr(summary.totalRetainedAdvanceIncome)],
+      ['Cash Profit Today (Collected + Retained - Paid Exp)', formatPdfInr(summary.cashProfitToday)],
+      ['Projected Profit (Expected + Vacated + Retained - Total)', formatPdfInr(summary.projectedProfit)],
+    ])
+
+    drawSection('6. Operations Activity', [
+      ['Total Complaints (Open Currently)', `${summary.totalComplaints} (${summary.openComplaints} open)`],
+      ['Total Vacated', summary.totalVacated],
+      ['Total Joinings', summary.totalJoinings],
+      ['Total Bookings', summary.totalBookings],
+      ['Total Enquiries', summary.totalEnquiries],
+      ['Total Referrals', summary.totalReferrals],
+    ])
+
+    const safeScope = scopeLabel.replace(/[^a-zA-Z0-9_-]/g, '_')
+    doc.save(`ManageMyPG_Financial_Report_${safeScope}_${selectedMonth}.pdf`)
+    toast.success('PDF report downloaded')
+  }
+
+  if (loading && !report) {
     return (
       <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
-        <PageLoader show={true} fullScreen={false} message="Compiling business analytics" />
+        <PageLoader show={true} fullScreen={false} message="Calculating financial tally" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pb-20">
-      <SEO
-        title="Business Intelligence & Reports - Manage My PG"
-        description="Comprehensive analytics and financial reports for your PG property portfolio. Real-time occupancy, revenue, and receivables."
-        canonical="/reports"
-      />
+    <div className="min-h-screen bg-[#f4f7fb] pb-16">
+      <SEO title="Reports - ManageMyPG" description="Real-time PG strength, rent collection, expenses, and net profit tally." />
 
-      {/* HEADER SECTION */}
+      {/* Sticky Header */}
       <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
-                <BarChart3 size={14} />
-                <span>Business Intelligence</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#1d7af2]">
+                <TrendingUp size={15} />
+                <span>Real-Time P&amp;L Tally</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#eaf3ff] border border-[#cce1fb] text-[#1d7af2] text-[10.5px] font-bold">
+                  As of {asOfLabel}
+                </span>
               </div>
-              <h1 className="text-2xl font-black text-[#172033] tracking-tight mt-0.5">
-                Portfolio Analytics & Reports
+              <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5">
+                Financial Reports
               </h1>
             </div>
 
-            <button
-              onClick={() => exportPDF("executive_summary")}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xs active:scale-95 self-start md:self-auto"
-            >
-              <ShieldCheck size={16} /> Export Executive Dossier
-            </button>
-          </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <CustomDropdown
+                label="Property Scope"
+                value={selectedPgId}
+                options={pgOptions}
+                onChange={(val) => setSelectedPgId(val || 'ALL')}
+                icon={Building2}
+                showAll={true}
+                allLabel="All Properties"
+                className="w-full sm:w-52"
+              />
 
-          {/* TOP STATS CARDS */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <TopStat
-              label="Portfolio Occupancy"
-              value={`${data.occupancyPct}%`}
-              icon={Users}
-              subtitle="Current Bed Capacity"
-            />
-            <TopStat
-              label="MTD Collection"
-              value={`₹${(data.mtdRevenue / 1000).toFixed(1)}K`}
-              icon={IndianRupee}
-              colorClass="text-emerald-600"
-              bgClass="bg-emerald-50"
-              subtitle="Realized Revenue"
-            />
-            <TopStat
-              label="Total Outstanding"
-              value={`₹${(data.duesOutstanding / 1000).toFixed(1)}K`}
-              icon={AlertCircle}
-              colorClass="text-rose-600"
-              bgClass="bg-rose-50"
-              subtitle="Pending Receivables"
-            />
-            <TopStat
-              label="Resident Churn"
-              value={`${data.churnRatePct}%`}
-              icon={TrendingUp}
-              subtitle="Trailing 30 Days"
-            />
+              {/* Month Picker */}
+              <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-1.5 py-1">
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(-1)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#1d7af2] hover:bg-slate-50 cursor-pointer"
+                  title="Previous month"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  max={maxAllowedMonth}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    if (v && v <= maxAllowedMonth) setSelectedMonth(v)
+                  }}
+                  className="bg-transparent text-xs font-bold text-[#172033] outline-none px-1 cursor-pointer"
+                />
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(1)}
+                  disabled={selectedMonth >= maxAllowedMonth}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#1d7af2] hover:bg-slate-50 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  title="Next month"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+
+              {selectedPgBreakdown && (
+                <button
+                  type="button"
+                  onClick={() => openBuildingRentModal(selectedPgBreakdown)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-[#1d7af2] hover:border-[#cce1fb] text-xs font-bold transition-colors cursor-pointer"
+                  title="Configure building rent for selected PG"
+                >
+                  <Settings size={15} />
+                  <span>Building Rent</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => loadReports(true)}
+                disabled={refreshing}
+                className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#1d7af2] hover:border-[#cce1fb] transition-colors cursor-pointer disabled:opacity-50"
+                title="Refresh report"
+              >
+                <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <FileSpreadsheet size={15} className="text-emerald-600" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#0b1220] hover:bg-[#1d7af2] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                <Download size={15} />
+                <span>PDF</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* MAIN CONTAINER */}
+      {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
-
-        {/* FILTERS TOOLBAR */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 w-full lg:w-auto flex-1">
-            <CustomDropdown
-              label="Property Unit"
-              value={pgId}
-              options={[
-                { id: 'all', label: 'CONSOLIDATED PORTFOLIO' },
-                ...pgs.map(pg => ({ id: pg.id, label: pg.pgName.toUpperCase() }))
-              ]}
-              onChange={setPgId}
-              icon={Building}
-              className="w-full"
-            />
-
-            <CustomDropdown
-              label="Analysis Window"
-              value={range}
-              options={[
-                { id: 'this_month', label: 'CURRENT BILLING CYCLE' },
-                { id: 'last_30', label: 'TRAILING 30 DAYS' },
-                { id: 'last_90', label: 'QUARTERLY REVIEW' },
-                { id: 'this_year', label: 'FISCAL YEAR TO DATE' }
-              ]}
-              onChange={setRange}
-              icon={Calendar}
-              className="w-full"
-            />
-
-            <div className="flex items-center gap-3 px-4 py-3 bg-indigo-50/60 rounded-xl border border-indigo-100/70">
-              <div className="h-2.5 w-2.5 rounded-full bg-indigo-600 animate-pulse shrink-0" />
-              <span className="text-[9.5px] font-black text-indigo-600 uppercase tracking-widest truncate">Live Real-time Sync Active</span>
-            </div>
+        {isPastMonth && (
+          <div className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-800">
+            <Info size={14} className="shrink-0" />
+            <span>
+              Viewing <strong>{monthLabel}</strong>. Collections, expenses, and vacate settlements reflect that month&apos;s dates; Active Strength and Refundable Advances Held reflect today&apos;s active roster ({asOfLabel}).
+            </span>
           </div>
-        </div>
-
-        {/* REPORTS GRID */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          
-          {/* 1. OCCUPANCY YIELD */}
-          <ReportSection
-            title="Occupancy Yield"
-            subtitle="Strategic Capacity Utilization"
-            icon={Target}
-            onExportCSV={() => exportCSV("occupancy")}
-            onExportPDF={() => exportPDF("occupancy")}
-          >
-            <div className="space-y-4">
-              <Progress label="Target Portfolio Coverage" value={data.occupancyPct} color="indigo" />
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
-                  <Progress label="AC Sharing" value={data.acOccupancy} color="emerald" />
-                </div>
-                <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-100">
-                  <Progress label="Non-AC Standard" value={data.standardOccupancy} color="amber" />
-                </div>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900 text-white flex items-center gap-3 border border-slate-800 shadow-sm">
-                <div className="h-9 w-9 rounded-lg bg-white/10 flex items-center justify-center text-indigo-400 shrink-0 border border-white/10">
-                  <TrendingUp size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[8.5px] font-black text-white/40 uppercase tracking-widest">Growth Recommendation</p>
-                  <p className="text-[10.5px] font-bold leading-tight truncate sm:whitespace-normal">High demand for AC beds. Expansion recommended for maximum yield.</p>
-                </div>
-              </div>
-            </div>
-          </ReportSection>
-
-          {/* 2. REVENUE LIQUIDITY */}
-          <ReportSection
-            title="Revenue Liquidity"
-            subtitle="Cashflow & Collection Velocity"
+        )}
+        {/* 4 Core KPIs */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
+            label="Active Strength"
+            value={`${summary.totalActiveStrength}`}
+            subtitle={`M: ${summary.monthlyCount} • W: ${summary.weeklyCount} • D: ${summary.dailyCount}`}
+            icon={Users}
+            iconBg="bg-indigo-50"
+            iconColor="text-indigo-600"
+          />
+          <KpiCard
+            label="Rent Collected"
+            value={formatInr(summary.totalCollected)}
+            subtitle={`${collectionRatePct}% of ${formatInr(summary.netExpectedRent)} expected`}
             icon={IndianRupee}
-            onExportCSV={() => exportCSV("revenue")}
-            onExportPDF={() => exportPDF("revenue")}
-          >
-            <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: "Billed", val: `₹${(data.billedAmount / 1000).toFixed(1)}K`, color: "slate" },
-                  { label: "Realized", val: `₹${(data.realizedAmount / 1000).toFixed(1)}K`, color: "emerald" },
-                  { label: "Variance", val: `₹${(data.varianceAmount / 1000).toFixed(1)}K`, color: "rose" },
-                ].map((item, idx) => (
-                  <div key={idx} className="rounded-xl border border-slate-100 p-3 bg-slate-50/50">
-                    <div className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest mb-1 truncate">{item.label}</div>
-                    <div className={`text-xs sm:text-sm font-black ${item.color === 'emerald' ? 'text-emerald-600' : item.color === 'rose' ? 'text-rose-600' : 'text-slate-900'} truncate`}>{item.val}</div>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Collection Trend (30D)</span>
-                  <span className="text-[8.5px] font-black text-emerald-600 uppercase tracking-widest">+12.5% YoY</span>
-                </div>
-                <Sparkline values={data.revenueTrend} color="emerald" />
-              </div>
-            </div>
-          </ReportSection>
-
-          {/* 3. RECEIVABLES AGING */}
-          <ReportSection
-            title="Receivables Aging"
-            subtitle="Risk Exposure by Maturity"
-            icon={Clock}
-            onExportCSV={() => exportCSV("aging")}
-            onExportPDF={() => exportPDF("aging")}
-          >
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { label: "0–7 Days", val: 14, bg: "bg-emerald-50/50", border: "border-emerald-100", text: "text-emerald-600" },
-                { label: "8–15 Days", val: 9, bg: "bg-amber-50/50", border: "border-amber-100", text: "text-amber-600" },
-                { label: "16–30 Days", val: 5, bg: "bg-orange-50/50", border: "border-orange-100", text: "text-orange-600" },
-                { label: "Over 30D", val: 3, bg: "bg-rose-50/50", border: "border-rose-100", text: "text-rose-600" },
-              ].map(b => (
-                <div key={b.label} className={`rounded-xl border ${b.border} p-3.5 text-center ${b.bg} shadow-2xs`}>
-                  <div className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{b.label}</div>
-                  <div className={`text-xl font-black ${b.text}`}>{b.val}</div>
-                  <div className="text-[7.5px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">Accounts</div>
-                </div>
-              ))}
-            </div>
-          </ReportSection>
-
-          {/* 4. LIFECYCLE MOVEMENT */}
-          <ReportSection
-            title="Lifecycle Movement"
-            subtitle="Tenant Acquisition & Retention"
-            icon={Activity}
-            onExportCSV={() => exportCSV("movement")}
-            onExportPDF={() => exportPDF("movement")}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-emerald-100 p-4 bg-emerald-50/30 relative overflow-hidden">
-                <div className="absolute top-1 right-1 p-2 text-emerald-100">
-                  <ArrowUpRight size={38} />
-                </div>
-                <div className="relative">
-                  <div className="text-[8.5px] font-black text-emerald-600 uppercase tracking-widest mb-1">Projected Inflow</div>
-                  <div className="text-2xl font-black text-emerald-900 tracking-tight">12</div>
-                  <div className="text-[8px] font-bold text-emerald-600/70 mt-1 uppercase tracking-widest">Verified Next 30D</div>
-                </div>
-              </div>
-              <div className="rounded-xl border border-amber-100 p-4 bg-amber-50/30 relative overflow-hidden">
-                <div className="absolute top-1 right-1 p-2 text-amber-100">
-                  <ArrowDownRight size={38} />
-                </div>
-                <div className="relative">
-                  <div className="text-[8.5px] font-black text-amber-600 uppercase tracking-widest mb-1">Exit Trajectory</div>
-                  <div className="text-2xl font-black text-amber-900 tracking-tight">08</div>
-                  <div className="text-[8px] font-bold text-amber-600/70 mt-1 uppercase tracking-widest">Notices Received</div>
-                </div>
-              </div>
-            </div>
-          </ReportSection>
-
-          {/* 5. SEGMENT PERFORMANCE */}
-          <ReportSection
-            title="Segment Performance"
-            subtitle="Efficiency by Sharing Model"
-            icon={Layers}
-            onExportCSV={() => exportCSV("inventory")}
-            onExportPDF={() => exportPDF("inventory")}
-          >
-            <div className="space-y-3.5">
-              {[
-                { label: "Double Sharing (2-S)", val: 88, color: "indigo" },
-                { label: "Triple Sharing (3-S)", val: 79, color: "emerald" },
-                { label: "Quad Sharing (4-S)", val: 73, color: "amber" },
-              ].map((item, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/50">
-                  <Progress label={item.label} value={item.val} color={item.color} />
-                </div>
-              ))}
-            </div>
-          </ReportSection>
-
-          {/* 6. FINANCIAL P&L OVERVIEW */}
-          <ReportSection
-            title="Financial Overview"
-            subtitle="Profit & Operating Expense Margin"
+            iconBg="bg-emerald-50"
+            iconColor="text-emerald-600"
+            valueColor="text-emerald-700"
+          />
+          <KpiCard
+            label="Total Expenses"
+            value={formatInr(summary.totalExpenses)}
+            subtitle={
+              summary.buildingRentPending > 0
+                ? `Paid: ${formatInr(summary.totalExpensesPaid)} • Rent due: ${formatInr(summary.buildingRentPending)}`
+                : `Paid out: ${formatInr(summary.totalExpensesPaid)}`
+            }
             icon={Wallet}
-            onExportCSV={() => exportCSV("financials")}
-            onExportPDF={() => exportPDF("financials")}
-          >
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Estimated Operating Expenses</span>
-                <span className="text-xs font-black text-slate-900">₹{(data.operatingExpenses).toLocaleString()}</span>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">Net Profit Margin</span>
-                <span className="text-xs font-black text-emerald-700">{data.netProfitMargin}%</span>
-              </div>
-              <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between">
-                <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">Healthy Return Ratio</span>
-                <span className="text-xs font-black text-indigo-700">High Efficiency</span>
-              </div>
-            </div>
-          </ReportSection>
-
+            iconBg="bg-amber-50"
+            iconColor="text-amber-600"
+          />
+          <KpiCard
+            label="Cash Profit Today"
+            value={formatInr(summary.cashProfitToday)}
+            subtitle={
+              summary.totalRetainedAdvanceIncome > 0
+                ? `Incl. ${formatInr(summary.totalRetainedAdvanceIncome)} retained adv • Proj ${formatInr(summary.projectedProfit)}`
+                : `Projected: ${formatInr(summary.projectedProfit)}`
+            }
+            icon={summary.cashProfitToday >= 0 ? TrendingUp : TrendingDown}
+            iconBg={summary.cashProfitToday >= 0 ? 'bg-[#eaf3ff]' : 'bg-rose-50'}
+            iconColor={summary.cashProfitToday >= 0 ? 'text-[#1d7af2]' : 'text-rose-600'}
+            valueColor={summary.cashProfitToday >= 0 ? 'text-[#172033]' : 'text-rose-700'}
+          />
         </div>
 
-        {/* FOOTER AUDIT BAR */}
-        <div className="mt-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900 text-white/70 text-[9px] font-black uppercase tracking-widest border border-slate-800 shadow-lg">
-            <div className="flex items-center gap-2.5">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)] shrink-0" />
-              <span>Neural Data Synchronization Active • Audit Trail Enabled</span>
+        {/* Full Tally Ledger (Rent Tally vs Expenses & Profit Tally) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Rent Tally Card */}
+          <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-sm font-bold text-[#172033]">Rent Tally ({monthLabel})</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Calculated from each resident&apos;s actual agreed rent</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-[10.5px] font-bold">M {summary.monthlyCount}</span>
+                <span className="px-2 py-1 rounded-lg bg-violet-50 text-violet-700 text-[10.5px] font-bold">W {summary.weeklyCount}</span>
+                <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[10.5px] font-bold">D {summary.dailyCount}</span>
+              </div>
             </div>
-            <span className="text-slate-400">Refreshed: {dayjs().format('HH:mm:ss')}</span>
+
+            <div>
+              <TallyRow label="Monthly Residents Expected" sublabel={`${summary.monthlyCount} resident(s)`} value={formatInr(summary.monthlyExpectedRent)} />
+              <TallyRow label="Weekly Residents Expected" sublabel={`${summary.weeklyCount} resident(s)`} value={formatInr(summary.weeklyExpectedRent)} />
+              <TallyRow label="Daily Residents Expected" sublabel={`${summary.dailyCount} resident(s)`} value={formatInr(summary.dailyExpectedRent)} />
+              <TallyRow label="Gross Expected Rent" value={formatInr(summary.grossExpectedRent)} borderTop bold />
+              <TallyRow
+                label="Less: Referral Discounts"
+                value={summary.referralDiscounts > 0 ? `-${formatInr(summary.referralDiscounts)}` : '₹0'}
+                accent={summary.referralDiscounts > 0 ? 'text-amber-600' : 'text-slate-400'}
+              />
+              <TallyRow label="Net Expected Rent" value={formatInr(summary.netExpectedRent)} borderTop bold accent="text-[#1d7af2]" />
+
+              <div className="mt-4 pt-3 border-t border-dashed border-slate-200">
+                <TallyRow label="Collected (Active Residents)" value={formatInr(summary.collectedFromActive)} accent="text-emerald-700" />
+                {summary.collectedFromVacated > 0 && (
+                  <TallyRow label="Collected (Vacated This Month)" value={formatInr(summary.collectedFromVacated)} accent="text-emerald-600" />
+                )}
+                <TallyRow label="Total Collected" value={formatInr(summary.totalCollected)} bold accent="text-emerald-700" borderTop />
+                <TallyRow label="Pending to Collect" value={formatInr(summary.totalPending)} bold accent={summary.totalPending > 0 ? 'text-rose-600' : 'text-emerald-600'} />
+              </div>
+            </div>
+
+            {/* Collection progress bar */}
+            <div className="mt-4">
+              <div className="flex justify-between text-[11px] font-semibold text-slate-500 mb-1.5">
+                <span>Collection progress (Active)</span>
+                <span>{collectionRatePct}%</span>
+              </div>
+              <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500"
+                  style={{ width: `${collectionRatePct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Expenses & Net Profit Tally Card */}
+          <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 className="text-sm font-bold text-[#172033]">Expenses &amp; Profit Tally</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">Linked worker salaries are never double-counted</p>
+                </div>
+                {selectedPgBreakdown && (
+                  <button
+                    type="button"
+                    onClick={() => openBuildingRentModal(selectedPgBreakdown)}
+                    className="text-xs font-bold text-[#1d7af2] hover:underline cursor-pointer shrink-0"
+                  >
+                    {selectedPgBreakdown.buildingRented ? 'Edit Rent' : '+ Building Rent'}
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <TallyRow
+                  label="Building Rent (Paid)"
+                  sublabel="Logged under Building Rent category"
+                  value={formatInr(summary.buildingRentPaid)}
+                />
+                {summary.buildingRentPending > 0 && (
+                  <TallyRow
+                    label="Building Rent (Pending)"
+                    sublabel="Configured monthly rent not yet logged"
+                    value={formatInr(summary.buildingRentPending)}
+                    accent="text-amber-600"
+                  />
+                )}
+                <TallyRow
+                  label="Worker Salaries (Paid)"
+                  sublabel={
+                    summary.workerSalariesConfigured > 0
+                      ? `Monthly payroll configured: ${formatInr(summary.workerSalariesConfigured)}`
+                      : 'From worker salary payouts'
+                  }
+                  value={formatInr(summary.workerSalariesPaid)}
+                />
+                {summary.staffExpensesUnlinked > 0 && (
+                  <TallyRow
+                    label="Staff Expenses (Unlinked)"
+                    sublabel="Manual staff expenses outside payroll"
+                    value={formatInr(summary.staffExpensesUnlinked)}
+                  />
+                )}
+                <TallyRow
+                  label="Other Expenses"
+                  sublabel="Food, utilities, maintenance, misc"
+                  value={formatInr(summary.otherExpenses)}
+                />
+                <TallyRow
+                  label="Total Expenses Paid"
+                  value={formatInr(summary.totalExpensesPaid)}
+                  borderTop
+                  bold
+                />
+                <TallyRow
+                  label="Total Expenses (Committed)"
+                  sublabel="Paid + pending building rent"
+                  value={formatInr(summary.totalExpenses)}
+                  bold
+                  accent="text-rose-600"
+                />
+              </div>
+
+              {/* Net Profit Box */}
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={`rounded-xl p-3.5 border ${summary.cashProfitToday >= 0 ? 'bg-[#eaf3ff]/70 border-[#cce1fb]' : 'bg-rose-50 border-rose-200'}`}>
+                  <p className="text-[11px] font-semibold text-slate-600">Cash Profit Today</p>
+                  <p className={`text-lg font-black mt-0.5 ${summary.cashProfitToday >= 0 ? 'text-[#172033]' : 'text-rose-700'}`}>
+                    {formatInr(summary.cashProfitToday)}
+                  </p>
+                  <p className="text-[10.5px] font-medium text-slate-500 mt-0.5">
+                    Collected + Retained Adv − Paid Exp{summary.totalCollected > 0 ? ` (${cashMarginPct}%)` : ''}
+                  </p>
+                </div>
+
+                <div className={`rounded-xl p-3.5 border ${summary.projectedProfit >= 0 ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
+                  <p className="text-[11px] font-semibold text-slate-600">Projected Profit</p>
+                  <p className={`text-lg font-black mt-0.5 ${summary.projectedProfit >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                    {formatInr(summary.projectedProfit)}
+                  </p>
+                  <p className="text-[10.5px] font-medium text-slate-500 mt-0.5">
+                    If pending rent &amp; building rent settle
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Refundable Advances Memo */}
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5">
+              <Info size={15} className="text-slate-500 shrink-0 mt-0.5" />
+              <div className="text-[11px] text-slate-600 leading-relaxed">
+                <span className="font-bold text-[#172033]">Refundable Advances Held: {formatInr(summary.refundableAdvancesHeld)}</span>
+                <span className="block text-slate-500">All active monthly deposits (liability, excluded from profit). Only retained vacate advances count as income.</span>
+              </div>
+            </div>
           </div>
         </div>
 
+        {/* Advances & Vacate Settlements Card */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033]">Advances &amp; Vacate Settlements ({monthLabel})</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Expected refunds for 30-day notice exits and retained advances from sudden/normal vacates</p>
+            </div>
+            {summary.totalRetainedAdvanceIncome > 0 && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold self-start sm:self-auto">
+                +{formatInr(summary.totalRetainedAdvanceIncome)} added to profit
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4">
+              <p className="text-xs font-bold text-amber-900">Expected Advance Refund</p>
+              <p className="text-xl font-black text-amber-800 mt-1">{formatInr(summary.expectedAdvanceRefund)}</p>
+              <p className="text-[11px] text-amber-700 mt-1">
+                {summary.noticeVacatingCount} resident(s) with 30-day notice vacating this month (keep ready; before final dues)
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-rose-200/80 bg-rose-50/40 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-rose-900">Sudden Vacates</p>
+                <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10.5px] font-bold">
+                  {summary.suddenVacateCount} exit(s)
+                </span>
+              </div>
+              <div className="mt-2 space-y-1 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Non-Refunded (Retained)</span>
+                  <span className="font-black text-emerald-700">{formatInr(summary.suddenVacateRetainedAdvance)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Refunded</span>
+                  <span className="font-semibold text-slate-700">{formatInr(summary.suddenVacateRefundedAdvance)}</span>
+                </div>
+              </div>
+              <p className="text-[10.5px] text-slate-500 mt-2">
+                Retained advance is counted as profit this month.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#172033]">Normal Notice Vacates</p>
+                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10.5px] font-bold">
+                  {summary.normalVacateCount} exit(s)
+                </span>
+              </div>
+              <div className="mt-2 space-y-1 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Refunded</span>
+                  <span className="font-semibold text-slate-700">{formatInr(summary.normalVacateRefundedAdvance)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Deductions Retained</span>
+                  <span className="font-bold text-emerald-700">{formatInr(summary.normalVacateRetainedAdvance)}</span>
+                </div>
+              </div>
+              <p className="text-[10.5px] text-slate-500 mt-2">
+                Full refunds have ₹0 impact on profit.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Operations Activity Section */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="mb-4">
+            <h2 className="text-sm font-bold text-[#172033]">Operations Activity ({monthLabel})</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Monthly count of complaints, vacates, joinings, bookings, enquiries, and referrals</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { label: 'Total Complaints', value: summary.totalComplaints, sub: `${summary.openComplaints} open now`, icon: AlertCircle, bg: 'bg-rose-50', color: 'text-rose-600' },
+              { label: 'Total Vacated', value: summary.totalVacated, sub: 'In selected month', icon: UserMinus, bg: 'bg-slate-100', color: 'text-slate-600' },
+              { label: 'Total Joinings', value: summary.totalJoinings, sub: 'In selected month', icon: UserPlus, bg: 'bg-emerald-50', color: 'text-emerald-600' },
+              { label: 'Total Bookings', value: summary.totalBookings, sub: 'In selected month', icon: CalendarCheck, bg: 'bg-[#eaf3ff]', color: 'text-[#1d7af2]' },
+              { label: 'Total Enquiries', value: summary.totalEnquiries, sub: 'In selected month', icon: MessageSquare, bg: 'bg-amber-50', color: 'text-amber-600' },
+              { label: 'Total Referrals', value: summary.totalReferrals, sub: 'In selected month', icon: Gift, bg: 'bg-violet-50', color: 'text-violet-600' },
+            ].map((item) => {
+              const IconComp = item.icon
+              return (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.bg} ${item.color}`}>
+                      <IconComp size={16} strokeWidth={2.2} />
+                    </div>
+                    <span className="text-xl font-black text-[#172033]">{item.value}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-700 leading-tight">{item.label}</p>
+                    <p className="text-[10.5px] font-medium text-slate-400 mt-0.5">{item.sub}</p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Property Breakdown Table */}
+        {pgBreakdowns.length > 0 && (
+          <div className="bg-white rounded-2xl border border-[#e7edf5] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#172033]">Property Comparison ({monthLabel})</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Click any row to filter tally above, or configure building rent per PG</p>
+              </div>
+              {selectedPgId !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPgId('ALL')}
+                  className="text-xs font-bold text-[#1d7af2] hover:underline cursor-pointer"
+                >
+                  Show All
+                </button>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#f8fafc] border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Property</th>
+                    <th className="px-3 py-3 text-center">Strength</th>
+                    <th className="px-3 py-3 text-right">Expected</th>
+                    <th className="px-3 py-3 text-right">Collected</th>
+                    <th className="px-3 py-3 text-right">Pending</th>
+                    <th className="px-3 py-3 text-right">Bldg Rent</th>
+                    <th className="px-3 py-3 text-right">Salaries</th>
+                    <th className="px-3 py-3 text-right">Other Exp</th>
+                    <th className="px-3 py-3 text-right">Total Exp</th>
+                    <th className="px-3 py-3 text-right">Cash Profit</th>
+                    <th className="px-3 py-3 text-right">Projected</th>
+                    <th className="px-4 py-3 text-center">Rent Setup</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pgBreakdowns.map((pg) => {
+                    const isSelected = selectedPgId === pg.pgId
+                    const cashP = n(pg.cashProfitToday)
+                    const projP = n(pg.projectedProfit)
+                    return (
+                      <tr
+                        key={pg.pgId}
+                        onClick={() => setSelectedPgId(isSelected ? 'ALL' : pg.pgId)}
+                        className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#eaf3ff]/60' : 'hover:bg-slate-50/70'}`}
+                      >
+                        <td className="px-5 py-3.5 font-bold text-[#172033] whitespace-nowrap">
+                          {pg.pgName}
+                        </td>
+                        <td className="px-3 py-3.5 text-center whitespace-nowrap">
+                          <span className="font-bold text-[#172033]">{n(pg.totalActiveStrength)}</span>
+                          <span className="block text-[10px] text-slate-400">
+                            {n(pg.monthlyCount)}M/{n(pg.weeklyCount)}W/{n(pg.dailyCount)}D
+                          </span>
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-semibold text-slate-700 whitespace-nowrap">
+                          {formatInr(pg.netExpectedRent)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-bold text-emerald-700 whitespace-nowrap">
+                          {formatInr(pg.totalCollected)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-semibold text-rose-600 whitespace-nowrap">
+                          {formatInr(pg.totalPending)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
+                          {formatInr(pg.buildingRentTotal)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
+                          {formatInr(pg.workerSalariesPaid)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
+                          {formatInr(pg.otherExpenses)}
+                        </td>
+                        <td className="px-3 py-3.5 text-right font-bold text-slate-800 whitespace-nowrap">
+                          {formatInr(pg.totalExpenses)}
+                        </td>
+                        <td className={`px-3 py-3.5 text-right font-bold whitespace-nowrap ${cashP >= 0 ? 'text-[#1d7af2]' : 'text-rose-700'}`}>
+                          {formatInr(cashP)}
+                        </td>
+                        <td className={`px-3 py-3.5 text-right font-bold whitespace-nowrap ${projP >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {formatInr(projP)}
+                        </td>
+                        <td
+                          className="px-4 py-3.5 text-center whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => openBuildingRentModal(pg)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                              pg.buildingRented
+                                ? 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'
+                                : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Settings size={11} />
+                            <span>{pg.buildingRented ? formatCompact(pg.monthlyBuildingRent) : 'Own'}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* 6-Month Revenue Trend */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033]">Revenue Trend (Last 6 Months)</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {selectedPgId === 'ALL'
+                  ? 'Combined collections across your properties'
+                  : 'Portfolio-wide 6-month collection trend'}
+              </p>
+            </div>
+          </div>
+
+          {monthlyHistory.length === 0 ? (
+            <div className="py-14 text-center text-xs font-medium text-slate-400 border border-dashed border-slate-200 rounded-xl">
+              No monthly history available yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-52 pt-6">
+              {monthlyHistory.map((item, idx) => {
+                const rev = n(item.revenue)
+                const heightPct = Math.max(rev > 0 ? 8 : 2, Math.round((rev / maxHistoryRevenue) * 100))
+                return (
+                  <div key={item.yearMonth || idx} className="flex flex-col items-center h-full justify-end gap-1.5 min-w-0">
+                    <span className="text-[10px] font-bold text-slate-600 truncate max-w-full">
+                      {formatCompact(rev)}
+                    </span>
+                    <div className="w-full max-w-[44px] flex-1 bg-slate-100 rounded-t-xl flex items-end overflow-hidden">
+                      <div
+                        className="w-full bg-gradient-to-t from-[#1d7af2] to-[#4f9cf9] rounded-t-xl transition-all duration-500"
+                        style={{ height: `${heightPct}%` }}
+                        title={`${item.yearMonth}: ${formatInr(rev)} • ${Math.round(n(item.occupancy))}% occ`}
+                      />
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-700">{item.month}</span>
+                    <span className="text-[10px] font-medium text-slate-400 hidden sm:block">
+                      +{item.newJoinings || 0} / -{item.vacatedTenants || 0}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Building Rent Configuration Modal */}
+      {rentModalPg && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !savingRent && setRentModalPg(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#0b1220] text-white flex items-center justify-between">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold truncate">Building Rent Settings</h3>
+                <p className="text-[11px] text-blue-200 truncate">{rentModalPg.pgName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRentModalPg(null)}
+                disabled={savingRent}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBuildingRent} className="p-5 space-y-4">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rentFlag}
+                  onChange={(e) => setRentFlag(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1d7af2] focus:ring-[#1d7af2]"
+                />
+                <div className="text-xs">
+                  <span className="font-bold text-[#172033] block">This PG building is taken on rent</span>
+                  <span className="text-slate-500">
+                    When enabled, the configured monthly rent is included in expenses tally until a Building Rent expense is logged for that month.
+                  </span>
+                </div>
+              </label>
+
+              {rentFlag && (
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                    Monthly Building Rent (₹)
+                  </label>
+                  <div className="relative flex items-center">
+                    <IndianRupee size={15} className="absolute left-3.5 text-slate-400 pointer-events-none" />
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      required
+                      value={rentAmount}
+                      onChange={(e) => setRentAmount(e.target.value)}
+                      placeholder="e.g. 85000"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRentModalPg(null)}
+                  disabled={savingRent}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRent}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#1d7af2] hover:bg-[#1565d8] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingRent ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                  <span>{savingRent ? 'Saving...' : 'Save Settings'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

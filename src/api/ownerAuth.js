@@ -388,8 +388,10 @@ export const activateBed = (bedId) => {
   return api.post(`/mmp/beds/${bedId}/activate`)
 }
 
-export async function getFloorsRoomsWithBeds() {
-  return api.get('/mmp/tenants/floors/rooms/with-beds')
+export async function getFloorsRoomsWithBeds(pgId) {
+  return api.get('/mmp/tenants/floors/rooms/with-beds', {
+    params: pgId ? { pgId } : undefined
+  })
 }
 
 export async function transferTenantFromBed(bedId, payload) {
@@ -432,8 +434,8 @@ export async function getAllBookings(pgId) {
   return res.data
 }
 
-export async function completeBooking(bookingId, payload) {
-  const res = await api.post(`/api/bookings/${bookingId}/complete`, payload)
+export async function markBookingJoined(bookingId) {
+  const res = await api.patch(`/api/bookings/${bookingId}/joined`)
   return res.data
 }
 
@@ -548,4 +550,35 @@ export async function getEligibleReferrals(tenantId, month) {
     params: month ? { month } : {}
   })
   return res.data
+}
+
+export async function extendShortTermStay(tenantId, { extraDays, newCheckoutDate, reason } = {}) {
+  const res = await api.post(`/mmp/tenants/${encodeURIComponent(tenantId)}/extend-stay`, {
+    ...(extraDays != null ? { extraDays } : {}),
+    ...(newCheckoutDate ? { newCheckoutDate } : {}),
+    ...(reason ? { reason } : {}),
+  })
+  return res.data
+}
+export async function recordWorkerSalary(workerId, { salaryMonth, amount, paidDate, paymentMethod, remarks }) {
+  const res = await api.post(`/mmp/workers/${encodeURIComponent(workerId)}/salaries`, {
+    salaryMonth,
+    amount: Number(amount),
+    ...(paidDate ? { paidDate } : {}),
+    paymentMethod: paymentMethod || 'CASH',
+    ...(remarks ? { remarks } : {}),
+  })
+  return res.data
+}
+
+export async function getWorkerSalaryHistory(workerId) {
+  const res = await api.get(`/mmp/workers/${encodeURIComponent(workerId)}/salaries`)
+  return res.data?.data ?? res.data ?? []
+}
+
+export async function getPendingWorkerSalaries(pgId, month) {
+  const params = { pgId }
+  if (month) params.month = month
+  const res = await api.get('/mmp/workers/pending-salaries', { params })
+  return res.data?.data ?? res.data ?? []
 }

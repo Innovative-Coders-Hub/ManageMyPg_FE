@@ -31,3 +31,8 @@ export async function updateEnquiryStatus(id, payload) {
 export async function deleteEnquiry(id) {
   await api.delete(`/api/enquiries/${id}`)
 }
+
+export async function sendFollowUpAlertNow(pgId) {
+  const { data } = await api.post(`/api/enquiries/follow-up-alerts/send?pgId=${encodeURIComponent(pgId)}`)
+  return data?.data || data
+}

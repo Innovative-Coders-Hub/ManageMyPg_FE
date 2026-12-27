@@ -184,6 +184,11 @@ export default function Home() {
         rentsCollected: m.totalRentsCollected || 0,
         openComplaints: m.totalOpenComplaints || 0,
         vacatings: m.totalTodayVacatings || 0,
+        dueEnquiryFollowUps: m.totalDueEnquiryFollowUps || 0,
+        overdueEnquiryFollowUps: m.totalOverdueEnquiryFollowUps || 0,
+        pendingSalaryWorkerCount: m.totalPendingSalaryWorkerCount || 0,
+        pendingSalaryAmount: Number(m.totalPendingSalaryAmount || 0),
+        shortTermCheckoutsDue: m.totalShortTermCheckoutsDue || 0,
         isOverall: true,
         revenueHistory: history?.length ? history : [Number(m.totalRentsCollected) || 0],
         occupancyForecast: [m.overallOccupancyRate || 0, m.overallOccupancyRate || 0, m.overallOccupancyRate || 0],
@@ -203,6 +208,11 @@ export default function Home() {
       rentsCollected: pg.totalRentsCollected || 0,
       openComplaints: pg.openComplaints || 0,
       vacatings: pg.todayVacatings || 0,
+      dueEnquiryFollowUps: pg.dueEnquiryFollowUps || 0,
+      overdueEnquiryFollowUps: pg.overdueEnquiryFollowUps || 0,
+      pendingSalaryWorkerCount: pg.pendingSalaryWorkerCount || 0,
+      pendingSalaryAmount: Number(pg.pendingSalaryAmount || 0),
+      shortTermCheckoutsDue: pg.shortTermCheckoutsDue || 0,
       isOverall: false,
       revenueHistory: [Number(pg.totalRentsCollected) || 0],
       occupancyForecast: [pg.occupancyRate || 0],
@@ -545,7 +555,12 @@ export default function Home() {
                   <Bell size={15} className="text-[#1d7af2]" /> Attention Required
                 </h3>
                 <span className="text-[10px] font-black bg-[#f0f4f9] text-slate-600 px-2.5 py-0.5 rounded-full">
-                  {(displayData?.alerts?.length || 0) + (displayData?.openComplaints > 0 ? 1 : 0) + (displayData?.pendingRents > 0 ? 1 : 0)}
+                  {(displayData?.alerts?.length || 0)
+                    + (displayData?.openComplaints > 0 ? 1 : 0)
+                    + (displayData?.pendingRents > 0 ? 1 : 0)
+                    + (displayData?.dueEnquiryFollowUps > 0 ? 1 : 0)
+                    + (displayData?.pendingSalaryWorkerCount > 0 ? 1 : 0)
+                    + (displayData?.shortTermCheckoutsDue > 0 ? 1 : 0)}
                 </span>
               </div>
 
@@ -563,6 +578,52 @@ export default function Home() {
                     <ArrowRight size={14} className="text-[#c27a0c] shrink-0" />
                   </Link>
                 ))}
+
+                {(displayData?.dueEnquiryFollowUps || 0) > 0 && (
+                  <Link
+                    to="/enquiries"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#eaf3ff]/70 border border-[#cce1fb] hover:border-[#1d7af2]/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <MessageSquarePlus size={15} className="text-[#1d7af2] shrink-0" />
+                      <span className="text-[11px] font-bold text-[#172033] truncate">
+                        {displayData.dueEnquiryFollowUps} enquiry follow-up(s) due
+                        {displayData.overdueEnquiryFollowUps > 0 ? ` (${displayData.overdueEnquiryFollowUps} overdue)` : ''}
+                      </span>
+                    </div>
+                    <ArrowRight size={14} className="text-[#1d7af2] shrink-0" />
+                  </Link>
+                )}
+
+                {(displayData?.pendingSalaryWorkerCount || 0) > 0 && (
+                  <Link
+                    to="/workers"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#fff6e6]/80 border border-[#fde68a] hover:border-[#c27a0c]/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <IndianRupee size={15} className="text-[#c27a0c] shrink-0" />
+                      <span className="text-[11px] font-bold text-[#172033] truncate">
+                        {displayData.pendingSalaryWorkerCount} staff salary unpaid (₹{displayData.pendingSalaryAmount.toLocaleString('en-IN')})
+                      </span>
+                    </div>
+                    <ArrowRight size={14} className="text-[#c27a0c] shrink-0" />
+                  </Link>
+                )}
+
+                {(displayData?.shortTermCheckoutsDue || 0) > 0 && (
+                  <Link
+                    to="/tenants"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#fff0f1] border border-[#fecaca] hover:border-[#d3445b]/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Calendar size={15} className="text-[#d3445b] shrink-0" />
+                      <span className="text-[11px] font-bold text-[#172033] truncate">
+                        {displayData.shortTermCheckoutsDue} short-term checkout(s) due / overdue
+                      </span>
+                    </div>
+                    <ArrowRight size={14} className="text-[#d3445b] shrink-0" />
+                  </Link>
+                )}
 
                 {(displayData?.pendingRents || 0) > 0 && (
                   <Link
@@ -596,7 +657,10 @@ export default function Home() {
 
                 {(!displayData?.alerts || displayData.alerts.length === 0) &&
                   (displayData?.pendingRents || 0) === 0 &&
-                  (displayData?.openComplaints || 0) === 0 && (
+                  (displayData?.openComplaints || 0) === 0 &&
+                  (displayData?.dueEnquiryFollowUps || 0) === 0 &&
+                  (displayData?.pendingSalaryWorkerCount || 0) === 0 &&
+                  (displayData?.shortTermCheckoutsDue || 0) === 0 && (
                   <div className="py-5 text-center">
                     <div className="h-10 w-10 rounded-xl bg-[#e8faf1] text-[#168a58] flex items-center justify-center mx-auto mb-2">
                       <ShieldCheck size={20} />
@@ -613,20 +677,27 @@ export default function Home() {
               <h3 className="text-xs font-black text-[#172033] uppercase tracking-widest mb-3">Quick Actions</h3>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { label: 'Collect Rent', to: '/rents', icon: Receipt },
-                  { label: 'Tenants', to: '/tenants', icon: Users },
-                  { label: 'Bookings', to: '/bookings', icon: Calendar },
-                  { label: 'Enquiries', to: '/enquiries', icon: MessageSquarePlus },
-                  { label: 'Complaints', to: '/complaints', icon: Wrench },
-                  { label: 'My PGs', to: '/my-pgs', icon: Building2 },
+                  { label: 'Collect Rent', to: '/rents', icon: Receipt, badge: 0 },
+                  { label: 'Tenants', to: '/tenants', icon: Users, badge: displayData?.shortTermCheckoutsDue || 0 },
+                  { label: 'Bookings', to: '/bookings', icon: Calendar, badge: 0 },
+                  { label: 'Enquiries', to: '/enquiries', icon: MessageSquarePlus, badge: displayData?.dueEnquiryFollowUps || 0 },
+                  { label: 'Workers', to: '/workers', icon: Users, badge: displayData?.pendingSalaryWorkerCount || 0 },
+                  { label: 'Complaints', to: '/complaints', icon: Wrench, badge: displayData?.openComplaints || 0 },
                 ].map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className="flex items-center gap-2.5 p-3 rounded-xl bg-[#f8fafc] border border-[#e7edf5] hover:border-[#cce1fb] hover:bg-[#eaf3ff]/50 text-[#172033] hover:text-[#1d7af2] transition-all"
+                    className="relative flex items-center justify-between gap-2 p-3 rounded-xl bg-[#f8fafc] border border-[#e7edf5] hover:border-[#cce1fb] hover:bg-[#eaf3ff]/50 text-[#172033] hover:text-[#1d7af2] transition-all"
                   >
-                    <item.icon size={15} className="text-[#1d7af2] shrink-0" />
-                    <span className="text-[11px] font-bold truncate">{item.label}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <item.icon size={15} className="text-[#1d7af2] shrink-0" />
+                      <span className="text-[11px] font-bold truncate">{item.label}</span>
+                    </div>
+                    {item.badge > 0 && (
+                      <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
+                    )}
                   </Link>
                 ))}
               </div>
