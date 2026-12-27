@@ -90,6 +90,7 @@ const CATEGORY_GROUPS = {
     { name: 'FRUITS', label: 'Fruits', icon: Apple }
   ],
   Utilities: [
+    { name: 'BUILDING_RENT', label: 'Building Rent', icon: Building2 },
     { name: 'ELECTRICITY', label: 'Electricity', icon: Zap },
     { name: 'WATER_BILL', label: 'Water Bill', icon: Droplets },
     { name: 'WATER_TANK', label: 'Water Tank', icon: Droplets },

@@ -83,3 +83,16 @@ export async function getOwnerDashboard() {
     })
   return ownerDashboardPromise
 }
+
+export async function getFinancialReport(pgId, month) {
+  const params = {}
+  if (pgId && pgId !== 'ALL') params.pgId = pgId
+  if (month) params.month = month
+  const res = await api.get('/mmp/owner/financial-report', { params })
+  return res.data
+}
+
+export async function updateBuildingRent(pgId, payload) {
+  const res = await api.put(`/mmp/owner/pg/${pgId}/building-rent`, payload)
+  return res.data
+}

@@ -22,6 +22,7 @@ import {
   Check
 } from 'lucide-react'
 import { getFloorsRoomsWithBeds, transferTenantFromBed } from '../api/ownerAuth'
+import { useAppScope } from '../context/AppScopeContext'
 import CustomDropdown from '../components/CustomDropdown'
 import { formatRoomName } from '../components/utills/stringUtils'
 import BedAvailableImg from '../assets/bed_availabe.png'
@@ -30,7 +31,9 @@ import toast from 'react-hot-toast'
 export default function TenantTransfer() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { activePgId } = useAppScope()
   const transferData = location.state
+  const targetPgId = transferData?.pgId || activePgId || null
 
   const [floors, setFloors] = useState([])
   const [rooms, setRooms] = useState([])
@@ -46,6 +49,9 @@ export default function TenantTransfer() {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  const stayType = String(transferData?.joiningType || transferData?.stayType || 'MONTHLY').toUpperCase()
+  const isShortTerm = stayType === 'DAILY' || stayType === 'WEEKLY'
+
   useEffect(() => {
     if (!transferData) {
       navigate(-1)
@@ -54,7 +60,7 @@ export default function TenantTransfer() {
     async function loadData() {
       setLoading(true)
       try {
-        const res = await getFloorsRoomsWithBeds()
+        const res = await getFloorsRoomsWithBeds(targetPgId)
         setFloors(res.data || [])
       } catch (err) {
         toast.error("Failed to load property structure")
@@ -63,7 +69,7 @@ export default function TenantTransfer() {
       }
     }
     loadData()
-  }, [transferData, navigate])
+  }, [transferData, targetPgId, navigate])
 
   function handleFloorChange(floorId) {
     setSelectedFloorId(floorId)
@@ -78,7 +84,7 @@ export default function TenantTransfer() {
     setSelectedRoomId(roomId)
     setSelectedBedId('')
     const room = rooms.find(r => String(r.id) === roomId)
-    const availableBeds = room?.beds?.filter(b => !b.isOccupied && !b.isDeleted) || []
+    const availableBeds = room?.beds?.filter(b => !b.isOccupied && !b.isBooked && !b.isDeleted) || []
     setBeds(availableBeds)
   }
 
@@ -88,18 +94,20 @@ export default function TenantTransfer() {
       return
     }
 
-    if (rentChange && !newRent) {
-      toast.error("Please enter new monthly rent")
+    const parsedRent = Number(newRent)
+    if (rentChange && (!String(newRent).trim() || !Number.isFinite(parsedRent) || parsedRent <= 0)) {
+      toast.error("Please enter a valid rent amount greater than zero")
       return
     }
 
+    const trimmedDeposit = String(newDeposit).trim()
     setSubmitting(true)
     const payload = {
       tenantId: transferData.tenantId,
       targetBedId: selectedBedId,
       rentChanged: rentChange,
-      newMonthlyRent: rentChange ? Number(newRent) : null,
-      newAdvance: rentChange ? Number(newDeposit) : null,
+      newMonthlyRent: rentChange ? parsedRent : null,
+      newAdvance: rentChange && !isShortTerm && trimmedDeposit !== '' ? Number(trimmedDeposit) : null,
       reason: "Room Transfer"
     }
 
@@ -115,7 +123,7 @@ export default function TenantTransfer() {
       }, 1200)
     } catch (err) {
       const msg = err?.response?.data?.message || "Transfer failed"
-      toast.error(msg)
+      toast.error(msg, { duration: 5000 })
       setSubmitting(false)
     }
   }
@@ -252,36 +260,48 @@ export default function TenantTransfer() {
               {rentChange ? (
                 <div className="space-y-4 pt-1">
                   <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">New Monthly Rent (₹)</label>
+                    <label className="text-[10px] font-bold text-slate-700 block">
+                      {stayType === 'DAILY' ? 'New Daily Rate (₹)' : stayType === 'WEEKLY' ? 'New Weekly Rate (₹)' : 'New Monthly Rent (₹)'}
+                    </label>
                     <div className="relative">
                       <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                         <CreditCard size={15} />
                       </div>
                       <input
                         type="number"
-                        placeholder="e.g. 25000"
+                        min="1"
+                        placeholder={isShortTerm ? "e.g. 600" : "e.g. 12000"}
                         value={newRent}
                         onChange={(e) => setNewRent(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-900 focus:bg-white focus:border-indigo-600 outline-none transition-all"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 outline-none transition-all"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Adjusted Security Advance (₹)</label>
-                    <div className="relative">
-                      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                        <ShieldCheck size={15} />
-                      </div>
-                      <input
-                        type="number"
-                        placeholder="e.g. 10000"
-                        value={newDeposit}
-                        onChange={(e) => setNewDeposit(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-900 focus:bg-white focus:border-indigo-600 outline-none transition-all"
-                      />
+                  {isShortTerm ? (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-medium text-amber-800">
+                      No security advance applies for {stayType.toLowerCase()} stays. The stay balance recalculates automatically based on the stay dates.
                     </div>
-                  </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-700 block">
+                        Adjusted Security Advance (₹) <span className="text-slate-400 font-medium">(optional — leave blank to keep current)</span>
+                      </label>
+                      <div className="relative">
+                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                          <ShieldCheck size={15} />
+                        </div>
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="Leave blank to keep existing"
+                          value={newDeposit}
+                          onChange={(e) => setNewDeposit(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-2.5">

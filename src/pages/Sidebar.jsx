@@ -43,7 +43,7 @@ const NAV = [
   { to: '/offers', label: 'Offers', icon: Tag, color: 'text-orange-400', activeColor: 'text-orange-600', bg: 'bg-orange-400/20' },
   { to: '/referrals', label: 'Referrals', icon: Gift, color: 'text-emerald-400', activeColor: 'text-emerald-600', bg: 'bg-emerald-400/20' },
   { to: '/tenant-deletion-requests', label: 'Deletion Requests', icon: AlertCircle, color: 'text-rose-400', activeColor: 'text-rose-600', bg: 'bg-rose-400/20' },
-  // { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
+  { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
   { to: '/ownerProfile', label: 'Profile', icon: User, color: 'text-slate-400', activeColor: 'text-slate-600', bg: 'bg-slate-400/20' },
 ]
 

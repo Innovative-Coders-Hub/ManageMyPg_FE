@@ -40,3 +40,18 @@ export async function lookupPaymentReceipt(receiptNumber, pgId, tenantId) {
   const res = await api.get('/mmp/receipts/lookup', { params })
   return res.data
 }
+
+export async function voidPaymentReceipt(receiptId, reason, revertRentEntry = false) {
+  const res = await api.post(`/mmp/receipts/${encodeURIComponent(receiptId)}/void`, {
+    reason,
+    revertRentEntry: Boolean(revertRentEntry),
+  })
+  return res.data
+}
+
+export async function getReceiptVerificationLogs({ receiptNumber = '', limit = 30 } = {}) {
+  const params = { limit }
+  if (receiptNumber && receiptNumber.trim()) params.receiptNumber = receiptNumber.trim().toUpperCase()
+  const res = await api.get('/mmp/receipts/logs', { params })
+  return res.data
+}

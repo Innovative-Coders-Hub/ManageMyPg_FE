@@ -10,7 +10,6 @@ import {
   Phone,
   MessageCircle,
   Edit3,
-  Trash2,
   UserPlus,
   Calendar,
   Clock,
@@ -23,7 +22,8 @@ import {
   IndianRupee,
   RefreshCw,
   ArrowUpRight,
-  Users
+  Users,
+  Bell
 } from 'lucide-react'
 import SEO from '../components/SEO'
 import ConfirmModal from '../components/ConfirmModal'
@@ -36,7 +36,7 @@ import {
   createEnquiry,
   updateEnquiry,
   updateEnquiryStatus,
-  deleteEnquiry
+  sendFollowUpAlertNow
 } from '../api/enquiryApi'
 
 const SOURCE_OPTIONS = [
@@ -50,20 +50,20 @@ const SOURCE_OPTIONS = [
 ]
 
 const STATUS_OPTIONS = [
-  { value: 'NEW', label: 'New', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
-  { value: 'FOLLOW_UP', label: 'Follow-Up', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-  { value: 'INTERESTED', label: 'Interested', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
-  { value: 'CONVERTED', label: 'Converted', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { value: 'LOST', label: 'Lost', badge: 'bg-slate-100 text-slate-600 border-slate-200' }
+  { value: 'NEW', label: 'New', badge: 'bg-blue-50 text-blue-700 border-blue-200', description: 'Just visited or called; first enquiry recorded.' },
+  { value: 'FOLLOW_UP', label: 'Follow-Up', badge: 'bg-amber-50 text-amber-700 border-amber-200', description: 'Waiting on a scheduled callback or visit.' },
+  { value: 'INTERESTED', label: 'Interested', badge: 'bg-purple-50 text-purple-700 border-purple-200', description: 'Warm lead likely to join soon.' },
+  { value: 'CONVERTED', label: 'Converted', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', description: 'Booked a bed or joined the PG (closed).' },
+  { value: 'LOST', label: 'Lost', badge: 'bg-slate-100 text-slate-600 border-slate-200', description: 'Decided not to join (closed).' }
 ]
 
 const FILTER_TABS = [
-  { id: 'ALL', label: 'All' },
-  { id: 'DUE', label: 'Due / Overdue' },
-  { id: 'OPEN', label: 'Open' },
-  { id: 'INTERESTED', label: 'Interested' },
-  { id: 'CONVERTED', label: 'Converted' },
-  { id: 'LOST', label: 'Lost' }
+  { id: 'ALL', label: 'All', description: 'Shows every enquiry across all statuses.' },
+  { id: 'DUE', label: 'Due / Overdue', description: 'Open leads whose follow-up date is today or already passed.' },
+  { id: 'OPEN', label: 'Open', description: 'Active leads still in progress (New, Follow-Up, Interested).' },
+  { id: 'INTERESTED', label: 'Interested', description: 'Warm leads who liked the PG and plan to join.' },
+  { id: 'CONVERTED', label: 'Converted', description: 'Closed leads who booked a bed or registered as a tenant.' },
+  { id: 'LOST', label: 'Lost', description: 'Closed leads who decided not to join.' }
 ]
 
 const STAY_OPTIONS = [
@@ -126,7 +126,7 @@ function StatTile({ label, value, icon: Icon, tone = 'blue', active, onClick }) 
       }`}
     >
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
+        <p className="text-xs font-semibold text-slate-500">{label}</p>
         <p className="text-2xl font-black text-slate-900 mt-0.5">{value}</p>
       </div>
       <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${tones[tone]}`}>
@@ -159,8 +159,35 @@ export default function Enquiries() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm())
   const [saving, setSaving] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
+  const [convertTarget, setConvertTarget] = useState(null)
+  const [converting, setConverting] = useState(false)
+  const [sendingAlert, setSendingAlert] = useState(false)
+
+  const handleSendAlertNow = async () => {
+    if (!activePgId || sendingAlert) return
+    setSendingAlert(true)
+    try {
+      const res = await sendFollowUpAlertNow(activePgId)
+      const total = Number(res?.totalCount || 0)
+      if (total === 0) {
+        toast('No follow-ups due today or overdue for this PG.', { icon: 'ℹ️' })
+      } else {
+        const channels = [
+          res?.pushSent ? 'push' : null,
+          res?.emailSent ? 'email' : null
+        ].filter(Boolean).join(' & ')
+        toast.success(
+          channels
+            ? `Follow-up alert sent (${channels}) for ${total} lead(s).`
+            : `${total} lead(s) due, but no FCM token or email is configured.`
+        )
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to send follow-up alert')
+    } finally {
+      setSendingAlert(false)
+    }
+  }
 
   const selectedPg = useMemo(
     () => pgs.find(p => String(p.id) === String(activePgId)) || null,
@@ -285,7 +312,7 @@ export default function Enquiries() {
       toast.error('Visitor name is required')
       return
     }
-    if (digits.length < 10) {
+    if (digits.length !== 10) {
       toast.error('Please enter a valid 10-digit mobile number')
       return
     }
@@ -338,19 +365,18 @@ export default function Enquiries() {
     }
   }
 
-  const confirmDelete = async () => {
-    if (!deleteTarget) return
+  const confirmConvert = async () => {
+    if (!convertTarget) return
     try {
-      setDeleting(true)
-      await deleteEnquiry(deleteTarget.id)
-      toast.success('Enquiry deleted')
-      setDeleteTarget(null)
-      setDrawerOpen(false)
+      setConverting(true)
+      await updateEnquiryStatus(convertTarget.id, { status: 'CONVERTED' })
+      toast.success(`${convertTarget.name} marked as Converted`)
+      setConvertTarget(null)
       loadData(true)
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Could not delete enquiry')
+      toast.error(err?.response?.data?.message || 'Could not update status')
     } finally {
-      setDeleting(false)
+      setConverting(false)
     }
   }
 
@@ -374,22 +400,22 @@ export default function Enquiries() {
       <SEO title="Enquiries | ManageMyPG" description="Track walk-in and phone PG enquiries and follow-ups." />
 
       <div className="mmp-page-header sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#e7edf5]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
-                <MessageSquarePlus className="w-3.5 h-3.5" /> Lead & Follow-Up Desk
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1d7af2]">
+                <MessageSquarePlus className="w-3.5 h-3.5" /> Lead &amp; Follow-up Desk
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-[#172033] tracking-tight mt-0.5">
                 Walk-in Enquiries
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:pt-0">
               {pgs.length > 0 && (
-                <div className="min-w-[190px]">
+                <div className="min-w-[200px]">
                   <CustomDropdown
-                    label="PG"
+                    label="Property Scope"
                     icon={Building2}
                     value={activePgId || ''}
                     onChange={val => setActivePgId(val)}
@@ -397,6 +423,16 @@ export default function Enquiries() {
                   />
                 </div>
               )}
+              <button
+                type="button"
+                onClick={handleSendAlertNow}
+                disabled={sendingAlert || !activePgId}
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-700 disabled:opacity-50 text-xs font-bold transition-colors cursor-pointer"
+                title="Send follow-up summary alert now to owner, manager, and supervisor"
+              >
+                <Bell className={`w-4 h-4 ${sendingAlert ? 'animate-pulse text-amber-500' : ''}`} />
+                <span className="hidden sm:inline">{sendingAlert ? 'Sending...' : 'Send Alert'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => loadData(true)}
@@ -424,16 +460,17 @@ export default function Enquiries() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
+        {/* Wrapped Toolbar Card */}
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-0 lg:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search name, mobile, source or notes..."
-              className="w-full h-11 pl-10 pr-9 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/10"
+              className="w-full h-10 pl-10 pr-9 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-xs font-semibold text-[#172033] placeholder:text-slate-400 focus:outline-none focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/10 transition-all"
             />
             {search && (
               <button
@@ -446,33 +483,42 @@ export default function Enquiries() {
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {FILTER_TABS.map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveFilter(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer border ${
-                  activeFilter === tab.id
-                    ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                {tab.label}
-                {tab.id === 'DUE' && dueCount > 0 ? ` (${dueCount})` : ''}
-              </button>
+              <div key={tab.id} className="relative group">
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter(tab.id)}
+                  title={tab.description}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                    activeFilter === tab.id
+                      ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-xs'
+                      : 'bg-[#f8fafc] text-slate-600 border-slate-200 hover:bg-white hover:border-slate-300'
+                  }`}
+                >
+                  {tab.label}
+                  {tab.id === 'DUE' && dueCount > 0 ? ` (${dueCount})` : ''}
+                </button>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-52 px-3 py-2 rounded-xl bg-[#0b1220] text-white text-[11px] font-medium leading-snug text-center shadow-xl"
+                >
+                  {tab.description}
+                  <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#0b1220]" />
+                </div>
+              </div>
             ))}
           </div>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-52 rounded-2xl bg-white border border-slate-100 animate-pulse" />
+              <div key={i} className="h-60 rounded-2xl bg-white border border-slate-100 animate-pulse" />
             ))}
           </div>
         ) : filteredEnquiries.length === 0 ? (
-          <div className="bg-white border border-[#e7edf5] rounded-2xl p-12 text-center">
+          <div className="bg-white border border-[#e7edf5] rounded-2xl p-12 text-center shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
             <div className="w-14 h-14 rounded-2xl bg-blue-50 text-[#1d7af2] flex items-center justify-center mx-auto mb-3">
               <MessageSquarePlus className="w-7 h-7" />
             </div>
@@ -483,74 +529,117 @@ export default function Enquiries() {
             <button
               type="button"
               onClick={openAdd}
-              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1d7af2] text-white text-sm font-black hover:bg-[#1565d8] transition-all cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1d7af2] text-white text-sm font-bold hover:bg-[#1565d8] transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Record First Enquiry
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
             {filteredEnquiries.map(item => {
               const statusMeta = getStatusMeta(item.status)
-              const pref = [
+              const initials = String(item.name || '?')
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(p => p[0]?.toUpperCase() || '')
+                .join('')
+              const avatarBg =
+                item.status === 'CONVERTED'
+                  ? 'bg-emerald-600 text-white'
+                  : item.status === 'INTERESTED'
+                  ? 'bg-violet-600 text-white'
+                  : item.status === 'LOST'
+                  ? 'bg-slate-400 text-white'
+                  : 'bg-[#1d7af2] text-white'
+              const isOpen = item.status !== 'CONVERTED' && item.status !== 'LOST'
+              const prefParts = [
                 item.roomType ? formatRoomType(item.roomType) : '',
                 item.sharing ? `${item.sharing} Sharing` : '',
                 item.stayType ? item.stayType.charAt(0) + item.stayType.slice(1).toLowerCase() : ''
-              ].filter(Boolean).join(' • ')
+              ].filter(Boolean)
 
               return (
                 <div
                   key={item.id}
-                  className="bg-white border border-[#e7edf5] rounded-2xl p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                  className="bg-white border border-[#e7edf5] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-[#cce1fb] transition-all flex flex-col justify-between h-full gap-4"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-base font-black text-slate-900 truncate">{item.name}</h3>
-                        <p className="text-xs font-bold text-slate-500 mt-0.5">{item.mobileNumber}</p>
+                  <div className="space-y-3.5">
+                    {/* Card Header: Avatar + Name + Status */}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-sm font-black shrink-0 shadow-xs ${avatarBg}`}>
+                          {initials}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-[#172033] truncate leading-tight">{item.name}</h3>
+                          <a
+                            href={`tel:${item.mobileNumber}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1d7af2] mt-0.5 transition-colors"
+                          >
+                            <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                            <span>{item.mobileNumber}</span>
+                          </a>
+                        </div>
                       </div>
-                      <span className={`px-2.5 py-1 rounded-full border text-[10px] font-black uppercase tracking-wider shrink-0 ${statusMeta.badge}`}>
-                        {statusMeta.label}
-                      </span>
+                      <div className="relative group shrink-0">
+                        <span
+                          title={statusMeta.description}
+                          className={`inline-block px-2.5 py-0.5 rounded-full border text-[10.5px] font-bold cursor-help ${statusMeta.badge}`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                        <div
+                          role="tooltip"
+                          className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full right-0 mb-2 z-30 w-48 px-2.5 py-1.5 rounded-xl bg-[#0b1220] text-white text-[10.5px] font-medium leading-snug text-center shadow-xl"
+                        >
+                          {statusMeta.description}
+                          <span className="absolute top-full right-3 border-4 border-transparent border-t-[#0b1220]" />
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
-                        <Building2 className="w-3 h-3" /> {getSourceLabel(item.source)}
-                      </span>
-                      {pref && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                          <BedDouble className="w-3 h-3" /> {pref}
+                    {/* Structured Info Grid */}
+                    <div className="grid grid-cols-3 gap-2 bg-slate-50/80 border border-slate-100 rounded-xl p-3">
+                      <div className="col-span-3 flex items-center justify-between gap-2 pb-2 mb-0.5 border-b border-slate-200/70">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 min-w-0 truncate">
+                          <BedDouble className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="truncate">{prefParts.length > 0 ? prefParts.join(' • ') : 'Preference open'}</span>
                         </span>
-                      )}
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                          item.memberCount > 1
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        <Users className="w-3 h-3" /> {item.memberCount > 1 ? `${item.memberCount} Members` : '1 Member'}
-                      </span>
-                      {item.quotedRent != null && (
-                        <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-black">
-                          <IndianRupee className="w-3 h-3" />{Number(item.quotedRent).toLocaleString('en-IN')}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 text-[10px] font-semibold shrink-0">
+                          <Building2 className="w-2.5 h-2.5" /> {getSourceLabel(item.source)}
                         </span>
-                      )}
+                      </div>
+
+                      <div className="col-span-2">
+                        <span className="text-[10px] font-medium text-slate-400 block">Members</span>
+                        <span className={`inline-flex items-center gap-1 text-xs font-bold mt-0.5 ${item.memberCount > 1 ? 'text-amber-700' : 'text-[#172033]'}`}>
+                          <Users className="w-3 h-3 shrink-0" />
+                          {item.memberCount > 1 ? `${item.memberCount} Members` : '1 Member'}
+                        </span>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="text-[10px] font-medium text-slate-400 block">Quoted Rent</span>
+                        <span className="inline-flex items-center justify-end text-xs font-black text-emerald-700 mt-0.5">
+                          {item.quotedRent != null ? `₹${Number(item.quotedRent).toLocaleString('en-IN')}` : '—'}
+                        </span>
+                      </div>
                     </div>
 
+                    {/* Follow-up Banner */}
                     {item.followUpDate && (
                       <div
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold ${
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border ${
                           item.overdue
-                            ? 'bg-rose-50 text-rose-700'
+                            ? 'bg-rose-50 text-rose-700 border-rose-100'
                             : item.dueToday
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-slate-50 text-slate-600'
+                            ? 'bg-amber-50 text-amber-700 border-amber-100'
+                            : 'bg-[#f4f7fb] text-slate-600 border-slate-100'
                         }`}
                       >
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>
+                        <span className="truncate">
                           {item.overdue
                             ? `Overdue: ${dayjs(item.followUpDate).format('DD MMM YYYY')}`
                             : item.dueToday
@@ -561,71 +650,99 @@ export default function Enquiries() {
                     )}
 
                     {item.notes && (
-                      <p className="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-2.5 line-clamp-2">
+                      <p className="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 line-clamp-2">
                         {item.notes}
                       </p>
                     )}
 
                     {item.createdByName && (
-                      <p className="text-[11px] font-semibold text-slate-400">
+                      <p className="text-[11px] font-medium text-slate-400 truncate">
                         Logged by {item.createdByName}{item.createdByRole ? ` (${item.createdByRole})` : ''}
                       </p>
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                    <a
-                      href={`tel:${item.mobileNumber}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold transition-colors"
-                    >
-                      <Phone className="w-3.5 h-3.5" /> Call
-                    </a>
-                    <a
-                      href={buildWhatsAppLink(item)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition-colors"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" /> Edit
-                    </button>
-                    {item.status !== 'CONVERTED' && item.status !== 'LOST' && (
+                  {/* Aligned Footer Actions */}
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <div className="grid grid-cols-3 gap-2">
+                      <a
+                        href={`tel:${item.mobileNumber}`}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors"
+                      >
+                        <Phone className="w-3.5 h-3.5" /> Call
+                      </a>
+                      <a
+                        href={buildWhatsAppLink(item)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </a>
                       <button
                         type="button"
-                        onClick={() =>
-                          navigate(`/owner/register-tenant/${activePgId}`, {
-                            state: {
-                              prefill: {
-                                name: item.name,
-                                mobileNumber: item.mobileNumber,
-                                roomType: item.roomType || '',
-                                sharing: item.sharing ? String(item.sharing) : '',
-                                joiningType: item.stayType || 'MONTHLY',
-                                dateOfJoining: item.expectedJoiningDate || ''
-                              }
+                        onClick={() => openEdit(item)}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Edit
+                      </button>
+                    </div>
+
+                    {isOpen && (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate('/bookings', {
+                                state: {
+                                  prefill: {
+                                    enquiryId: item.id,
+                                    pgId: activePgId,
+                                    customerName: item.name,
+                                    mobileNumber: item.mobileNumber,
+                                    plannedJoiningDate: item.expectedJoiningDate || '',
+                                    notes: item.notes || ''
+                                  }
+                                }
+                              })
                             }
-                          })
-                        }
-                        className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1d7af2] text-white hover:bg-[#1565d8] text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        <UserPlus className="w-3.5 h-3.5" /> Add Tenant
-                      </button>
-                    )}
-                    {item.status !== 'CONVERTED' && item.status !== 'LOST' && (
-                      <button
-                        type="button"
-                        onClick={() => handleMarkStatus(item, 'CONVERTED')}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-[11px] font-bold transition-colors cursor-pointer"
-                        title="Mark Converted"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      </button>
+                            className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <BedDouble className="w-3.5 h-3.5" /> Book Bed
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/owner/register-tenant/${activePgId}`, {
+                                state: {
+                                  prefill: {
+                                    enquiryId: item.id,
+                                    name: item.name,
+                                    mobileNumber: item.mobileNumber,
+                                    roomType: item.roomType || '',
+                                    sharing: item.sharing ? String(item.sharing) : '',
+                                    joiningType: item.stayType || 'MONTHLY',
+                                    dateOfJoining: item.expectedJoiningDate || ''
+                                  }
+                                }
+                              })
+                            }
+                            className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#0b1220] text-white hover:bg-[#1d7af2] text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" /> Register Tenant
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setConvertTarget(item)}
+                          className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                          title="Mark as Converted"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Mark as Converted</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -685,10 +802,11 @@ export default function Enquiries() {
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
                       value={form.mobileNumber}
-                      onChange={e => setForm(p => ({ ...p, mobileNumber: e.target.value }))}
+                      onChange={e => setForm(p => ({ ...p, mobileNumber: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
                       placeholder="10-digit mobile"
-                      maxLength={15}
+                      maxLength={10}
                       className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/10"
                       required
                     />
@@ -843,16 +961,6 @@ export default function Enquiries() {
                 </div>
 
                 <div className="pt-3 flex items-center gap-3">
-                  {editing && (
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(editing)}
-                      className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                      title="Delete Enquiry"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  )}
                   <button
                     type="submit"
                     disabled={saving}
@@ -868,13 +976,14 @@ export default function Enquiries() {
       </AnimatePresence>
 
       <ConfirmModal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={confirmDelete}
-        title="Delete Enquiry"
-        message={`Remove ${deleteTarget?.name || 'this'} enquiry permanently?`}
-        confirmText={deleting ? 'Deleting...' : 'Delete'}
-        type="danger"
+        open={Boolean(convertTarget)}
+        onCancel={() => !converting && setConvertTarget(null)}
+        onConfirm={confirmConvert}
+        loading={converting}
+        title="Mark as Converted?"
+        message={`Mark ${convertTarget?.name || 'this enquiry'} as Converted? Do this only after they have booked a bed or registered as a tenant. They will be closed and removed from follow-up reminders.`}
+        confirmText="Yes, Convert"
+        cancelText="Cancel"
       />
     </div>
   )

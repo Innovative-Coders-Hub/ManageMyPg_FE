@@ -43,7 +43,10 @@ import {
   updateWorker,
   updateWorkerStatus,
   deleteWorker,
-  updateWorkerImage
+  updateWorkerImage,
+  recordWorkerSalary,
+  getWorkerSalaryHistory,
+  getPendingWorkerSalaries
 } from '../api/ownerAuth'
 import CustomDropdown from '../components/CustomDropdown'
 import ConfirmModal from '../components/ConfirmModal'
@@ -146,6 +149,85 @@ export default function Workers() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingWorker, setEditingWorker] = useState(null)
   const [workerToDelete, setWorkerToDelete] = useState(null)
+  const [salaryWorker, setSalaryWorker] = useState(null)
+  const [salaryHistory, setSalaryHistory] = useState([])
+  const [pendingSalaries, setPendingSalaries] = useState([])
+  const [loadingPendingSalaries, setLoadingPendingSalaries] = useState(false)
+  const [loadingSalaries, setLoadingSalaries] = useState(false)
+  const [payingSalary, setPayingSalary] = useState(false)
+  const currentSalaryMonth = dayjs().format('YYYY-MM')
+  const [salaryForm, setSalaryForm] = useState({
+    salaryMonth: currentSalaryMonth,
+    amount: '',
+    paidDate: dayjs().format('YYYY-MM-DD'),
+    paymentMethod: 'CASH',
+    remarks: ''
+  })
+
+  const fetchPendingSalaries = async (targetPgId = pgId) => {
+    if (!targetPgId) {
+      setPendingSalaries([])
+      return
+    }
+    setLoadingPendingSalaries(true)
+    try {
+      const list = await getPendingWorkerSalaries(targetPgId, currentSalaryMonth)
+      setPendingSalaries(Array.isArray(list) ? list : [])
+    } catch {
+      setPendingSalaries([])
+    } finally {
+      setLoadingPendingSalaries(false)
+    }
+  }
+
+  const openSalaryModal = async (worker, overrideAmount = null, overrideMonth = null) => {
+    setSalaryWorker(worker)
+    setSalaryForm({
+      salaryMonth: overrideMonth || currentSalaryMonth,
+      amount: overrideAmount != null ? String(overrideAmount) : (worker.salary ? String(worker.salary) : ''),
+      paidDate: dayjs().format('YYYY-MM-DD'),
+      paymentMethod: 'CASH',
+      remarks: ''
+    })
+    setLoadingSalaries(true)
+    try {
+      const list = await getWorkerSalaryHistory(worker.id)
+      setSalaryHistory(Array.isArray(list) ? list : [])
+    } catch {
+      setSalaryHistory([])
+    } finally {
+      setLoadingSalaries(false)
+    }
+  }
+
+  const handlePaySalary = async (e) => {
+    e.preventDefault()
+    if (!salaryWorker) return
+    const amt = parseFloat(salaryForm.amount)
+    if (!Number.isFinite(amt) || amt <= 0) {
+      toast.error('Enter a valid payout amount')
+      return
+    }
+    setPayingSalary(true)
+    try {
+      await recordWorkerSalary(salaryWorker.id, {
+        salaryMonth: salaryForm.salaryMonth,
+        amount: amt,
+        paidDate: salaryForm.paidDate,
+        paymentMethod: salaryForm.paymentMethod,
+        remarks: salaryForm.remarks.trim() || undefined,
+      })
+      toast.success('Salary payout recorded and added to Expenses')
+      const list = await getWorkerSalaryHistory(salaryWorker.id)
+      setSalaryHistory(Array.isArray(list) ? list : [])
+      setSalaryForm((prev) => ({ ...prev, remarks: '' }))
+      fetchPendingSalaries(pgId)
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to record salary payout')
+    } finally {
+      setPayingSalary(false)
+    }
+  }
   const [submitting, setSubmitting] = useState(false)
 
   // Form State
@@ -204,7 +286,10 @@ export default function Workers() {
   }, [])
 
   useEffect(() => {
-    if (pgId) fetchWorkers()
+    if (pgId) {
+      fetchWorkers()
+      fetchPendingSalaries(pgId)
+    }
   }, [pgId, roleFilter, statusFilter])
 
   async function fetchWorkers() {
@@ -473,10 +558,62 @@ export default function Workers() {
           </div>
         </div>
 
+        {/* PENDING SALARIES BANNER */}
+        {!loadingPendingSalaries && pendingSalaries.length > 0 && (
+          <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-500 text-white shrink-0">
+                  <IndianRupee size={15} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-amber-950">
+                    Pending Salaries • {dayjs(`${currentSalaryMonth}-01`).format('MMM YYYY')}
+                  </h3>
+                  <p className="text-xs font-medium text-amber-800">
+                    {pendingSalaries.length} active {pendingSalaries.length === 1 ? 'worker has' : 'workers have'} unpaid salary totaling ₹
+                    {pendingSalaries.reduce((sum, item) => sum + Number(item.pendingAmount || 0), 0).toLocaleString('en-IN')}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+              {pendingSalaries.map((item) => {
+                const matchedWorker = workers.find(w => w.id === item.workerId) || {
+                  id: item.workerId,
+                  fullName: item.workerName,
+                  role: item.workerRole,
+                  salary: item.monthlySalary,
+                }
+                return (
+                  <div
+                    key={item.workerId}
+                    className="flex items-center justify-between gap-3 bg-white rounded-xl border border-amber-200/80 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#172033] truncate">{item.workerName}</div>
+                      <div className="text-[11px] font-medium text-slate-500">
+                        {item.workerRole || 'Staff'} • {item.status === 'PARTIALLY_PAID' ? `Paid ₹${Number(item.paidAmount || 0).toLocaleString('en-IN')} of ₹${Number(item.monthlySalary || 0).toLocaleString('en-IN')}` : `Due ₹${Number(item.pendingAmount || 0).toLocaleString('en-IN')}`}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openSalaryModal(matchedWorker, item.pendingAmount, item.salaryMonth)}
+                      className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      Pay ₹{Number(item.pendingAmount || 0).toLocaleString('en-IN')}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {/* WORKERS GRID */}
         <div>
           {loading && workers.length === 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5" role="status" aria-label="Loading workers">
+            <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(255px,1fr))] gap-4" role="status" aria-label="Loading workers">
               {Array.from({ length: 4 }, (_, index) => (
                 <div key={index} className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm h-56 animate-pulse">
                   <div className="flex items-center gap-3.5 mb-5">
@@ -513,7 +650,7 @@ export default function Workers() {
                   </p>
                 </motion.div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(255px,1fr))] gap-4">
                   {filteredWorkers.map(worker => (
                     <motion.div
                       key={worker.id}
@@ -594,6 +731,14 @@ export default function Workers() {
                           </button>
                         ))}
                       </div>
+
+                      <button
+                        onClick={() => openSalaryModal(worker)}
+                        className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all cursor-pointer"
+                        title="Pay Salary & History"
+                      >
+                        <IndianRupee size={15} />
+                      </button>
 
                       <button
                         onClick={() => openEdit(worker)}
@@ -837,6 +982,140 @@ export default function Workers() {
         onConfirm={handleDelete}
         onCancel={() => setWorkerToDelete(null)}
       />
+
+      {/* WORKER SALARY PAYOUT & HISTORY MODAL */}
+      {salaryWorker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300">
+                  <IndianRupee size={18} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold truncate">Salary Payout — {salaryWorker.fullName}</h3>
+                  <p className="text-[11px] text-slate-300 truncate">
+                    {salaryWorker.role} • Auto-syncs to PG Expenses
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSalaryWorker(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 space-y-5">
+              <form onSubmit={handlePaySalary} className="space-y-3 bg-[#f8fafc] border border-slate-200/80 rounded-xl p-4">
+                <div className="text-xs font-bold text-[#172033]">Record New Payout</div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Salary Month *</label>
+                    <input
+                      type="month"
+                      value={salaryForm.salaryMonth}
+                      onChange={(e) => setSalaryForm({ ...salaryForm, salaryMonth: e.target.value })}
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Amount (₹) *</label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="0.01"
+                      value={salaryForm.amount}
+                      onChange={(e) => setSalaryForm({ ...salaryForm, amount: e.target.value })}
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Paid Date</label>
+                    <input
+                      type="date"
+                      value={salaryForm.paidDate}
+                      onChange={(e) => setSalaryForm({ ...salaryForm, paidDate: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Payment Mode</label>
+                    <select
+                      value={salaryForm.paymentMethod}
+                      onChange={(e) => setSalaryForm({ ...salaryForm, paymentMethod: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                    >
+                      <option value="CASH">Cash</option>
+                      <option value="UPI">UPI</option>
+                      <option value="BANK_TRANSFER">Bank Transfer</option>
+                      <option value="CHEQUE">Cheque</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Remarks (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={salaryForm.remarks}
+                    onChange={(e) => setSalaryForm({ ...salaryForm, remarks: e.target.value })}
+                    placeholder="e.g. Full salary / advance / bonus"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#172033]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={payingSalary}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {payingSalary ? <Loader2 size={14} className="animate-spin" /> : <IndianRupee size={14} />}
+                  <span>{payingSalary ? 'Recording...' : 'Pay & Add to Expenses'}</span>
+                </button>
+              </form>
+
+              <div className="space-y-2.5">
+                <div className="text-xs font-bold text-[#172033]">Payout History</div>
+                {loadingSalaries ? (
+                  <div className="py-6 flex items-center justify-center text-xs text-slate-500 gap-2">
+                    <Loader2 size={15} className="animate-spin text-[#1d7af2]" /> Loading payouts...
+                  </div>
+                ) : salaryHistory.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                    No salary payouts recorded yet.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden">
+                    {salaryHistory.map((p) => (
+                      <div key={p.id} className="p-3 bg-white flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#172033]">
+                            {p.salaryMonth} • <span className="text-slate-500 font-semibold">{p.paymentMethod}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            Paid {p.paidDate ? dayjs(p.paidDate).format('DD MMM YYYY') : '—'}
+                            {p.remarks ? ` • ${p.remarks}` : ''}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-black text-emerald-700">₹{Number(p.amount || 0).toLocaleString('en-IN')}</div>
+                          {p.expenseId && (
+                            <span className="text-[10px] font-semibold text-indigo-600">Synced to Expense</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -33,7 +33,8 @@ import {
   List,
   ChevronRight,
   FileSpreadsheet,
-  UserPlus
+  UserPlus,
+  Clock
 } from 'lucide-react'
 import { getAllTenants, getApprovedPgs as getAllPgs } from '../api/ownerAuth'
 import CustomDropdown from '../components/CustomDropdown'
@@ -160,6 +161,7 @@ export default function Tenants() {
   const [viewMode, setViewMode] = useState('grid') // 'grid' or 'table'
   const [filters, setFilters] = useState({
     active: true,
+    approvalPending: false,
     vacated: false,
     newlyJoined: false
   })
@@ -216,6 +218,9 @@ export default function Tenants() {
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managemypg.com/managemypg'
     return tenantsRaw.map(t => {
       const isVacated = t.vacated === true
+      const explicitUnapproved = t.approved === false || t.isApproved === false
+      const isApproved = !explicitUnapproved
+      const approvalPending = !isVacated && explicitUnapproved
       const isNewlyJoined = dayjs().diff(dayjs(t.dateOfJoining), 'day') <= 7
 
       const rawImg = t.profileImageUrl || t.imageUrl || t.photoUrl || t.tenantProfileImageUrl || t.image
@@ -232,6 +237,8 @@ export default function Tenants() {
         end: t.dateOfVacate,
         bedId: t.bedDetail,
         vacated: isVacated,
+        approved: isApproved,
+        approvalPending,
         newlyJoined: isNewlyJoined,
         profileImageUrl,
         rent: t.rentResponse?.[0] || null,
@@ -243,6 +250,7 @@ export default function Tenants() {
     return tenants.filter(t => {
       let matchesFilter = true
       if (filters.active) matchesFilter = !t.vacated
+      else if (filters.approvalPending) matchesFilter = t.approvalPending
       else if (filters.vacated) matchesFilter = t.vacated
       else if (filters.newlyJoined) matchesFilter = t.newlyJoined
 
@@ -265,10 +273,11 @@ export default function Tenants() {
   const stats = useMemo(() => {
     const total = tenants.length
     const active = tenants.filter(t => !t.vacated).length
+    const approvalPending = tenants.filter(t => t.approvalPending).length
     const vacated = tenants.filter(t => t.vacated).length
     const newJoins = tenants.filter(t => t.newlyJoined).length
 
-    return { total, active, vacated, newJoins }
+    return { total, active, approvalPending, vacated, newJoins }
   }, [tenants])
 
   if (loading) {
@@ -326,7 +335,7 @@ export default function Tenants() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
         {/* TOOLBAR: PROPERTY SCOPE, SEARCH, STATUS FILTERS & VIEW MODE SWITCHER */}
-        <div className="bg-white rounded-2xl border border-[#e7edf5] p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3.5">
+        <div className="bg-white rounded-2xl border border-[#e7edf5] p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           
           {/* PROPERTY DROPDOWN & SEARCH */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 min-w-0">
@@ -367,21 +376,28 @@ export default function Tenants() {
                 label="Active"
                 icon={UserCheck}
                 active={filters.active}
-                onClick={() => setFilters({ active: true, vacated: false, newlyJoined: false })}
+                onClick={() => setFilters({ active: true, approvalPending: false, vacated: false, newlyJoined: false })}
                 activeClass="bg-[#168a58] border-[#168a58] text-white"
+              />
+              <FilterPill
+                label={stats.approvalPending > 0 ? `Approval Pending (${stats.approvalPending})` : 'Approval Pending'}
+                icon={Clock}
+                active={filters.approvalPending}
+                onClick={() => setFilters({ active: false, approvalPending: true, vacated: false, newlyJoined: false })}
+                activeClass="bg-amber-500 border-amber-500 text-white"
               />
               <FilterPill
                 label="Vacated"
                 icon={UserMinus}
                 active={filters.vacated}
-                onClick={() => setFilters({ active: false, vacated: true, newlyJoined: false })}
+                onClick={() => setFilters({ active: false, approvalPending: false, vacated: true, newlyJoined: false })}
                 activeClass="bg-[#0b1220] border-[#0b1220] text-white"
               />
               <FilterPill
                 label="Newly Joined"
                 icon={TrendingUp}
                 active={filters.newlyJoined}
-                onClick={() => setFilters({ active: false, vacated: false, newlyJoined: true })}
+                onClick={() => setFilters({ active: false, approvalPending: false, vacated: false, newlyJoined: true })}
                 activeClass="bg-[#1d7af2] border-[#1565d8] text-white"
               />
             </div>
@@ -467,7 +483,7 @@ export default function Tenants() {
                 variants={containerVariants}
                 initial="hidden"
                 animate="visible"
-                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5"
+                className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(255px,1fr))] gap-4"
               >
                 {filtered.map(t => (
                   <motion.div
@@ -475,7 +491,11 @@ export default function Tenants() {
                     layout
                     variants={itemVariants}
                     onClick={() => { setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                    className="group bg-white rounded-2xl border border-[#e7edf5] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-[#cce1fb] transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full"
+                    className={`group rounded-2xl border p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-lg transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden h-full ${
+                      t.approvalPending
+                        ? 'bg-amber-50/40 border-amber-300 ring-1 ring-amber-200/70 hover:border-amber-400'
+                        : 'bg-white border-[#e7edf5] hover:border-[#cce1fb]'
+                    }`}
                   >
                     <div>
                       {/* RENT STATUS BADGE */}
@@ -501,7 +521,9 @@ export default function Tenants() {
                             size="w-12 h-12"
                           />
                           {!t.vacated && (
-                            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-xs" />
+                            <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 border-2 border-white rounded-full shadow-xs ${
+                              t.approvalPending ? 'bg-amber-500' : 'bg-emerald-500'
+                            }`} />
                           )}
                         </div>
 
@@ -516,13 +538,19 @@ export default function Tenants() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-normal border ${
-                              t.vacated
-                                ? 'bg-slate-100 text-slate-500 border-slate-200'
-                                : 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]'
-                            }`}>
-                              {t.vacated ? 'Vacated' : 'Active'}
-                            </span>
+                            {t.vacated ? (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-normal border bg-slate-100 text-slate-500 border-slate-200">
+                                Vacated
+                              </span>
+                            ) : t.approvalPending ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-normal border bg-amber-100 text-amber-800 border-amber-300">
+                                <Clock size={10} /> Approval Pending
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-normal border bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]">
+                                Active
+                              </span>
+                            )}
                             {t.newlyJoined && !t.vacated && (
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-normal bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
                                 New
@@ -565,7 +593,7 @@ export default function Tenants() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex-1 py-2 px-3 bg-emerald-50 text-emerald-600 rounded-xl text-[11px] font-semibold tracking-normal hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100 shadow-2xs flex items-center justify-center gap-1.5"
+                        className="flex-1 min-w-0 py-2 px-3 bg-emerald-50 text-emerald-600 rounded-xl text-[11px] font-semibold tracking-normal hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100 shadow-2xs flex items-center justify-center gap-1.5 whitespace-nowrap"
                         title="Chat on WhatsApp"
                       >
                         <WhatsAppIcon size={13} /> WhatsApp
@@ -573,9 +601,13 @@ export default function Tenants() {
 
                       <button
                         onClick={(e) => { e.stopPropagation(); setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                        className="py-2 px-4 bg-[#0b1220] text-white rounded-xl text-[11px] font-semibold tracking-normal hover:bg-[#1d7af2] transition-all shadow-2xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                        className={`flex-1 min-w-0 py-2 px-3 text-white rounded-xl text-[11px] font-semibold tracking-normal transition-all shadow-2xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                          t.approvalPending
+                            ? 'bg-amber-500 hover:bg-amber-600'
+                            : 'bg-[#0b1220] hover:bg-[#1d7af2]'
+                        }`}
                       >
-                        Profile <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+                        {t.approvalPending ? 'Review' : 'Profile'} <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
                       </button>
                     </div>
                   </motion.div>
@@ -607,7 +639,11 @@ export default function Tenants() {
                         <tr
                           key={t.id}
                           onClick={() => { setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                          className="hover:bg-slate-50/70 transition-all cursor-pointer group"
+                          className={`transition-all cursor-pointer group ${
+                            t.approvalPending
+                              ? 'bg-amber-50/45 hover:bg-amber-50/80'
+                              : 'hover:bg-slate-50/70'
+                          }`}
                         >
                           {/* RESIDENT PROFILE WITH AVATAR IMAGE */}
                           <td className="py-3.5 px-6">
@@ -623,13 +659,19 @@ export default function Tenants() {
                                   {t.name}
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-0.5">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-normal border ${
-                                    t.vacated
-                                      ? 'bg-slate-100 text-slate-500 border-slate-200'
-                                      : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-                                  }`}>
-                                    {t.vacated ? 'Vacated' : 'Active'}
-                                  </span>
+                                  {t.vacated ? (
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold tracking-normal border bg-slate-100 text-slate-500 border-slate-200">
+                                      Vacated
+                                    </span>
+                                  ) : t.approvalPending ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold tracking-normal border bg-amber-100 text-amber-800 border-amber-300">
+                                      <Clock size={10} /> Approval Pending
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold tracking-normal border bg-indigo-50 text-indigo-600 border-indigo-100">
+                                      Active
+                                    </span>
+                                  )}
                                   {t.newlyJoined && !t.vacated && (
                                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold tracking-normal bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
                                       New

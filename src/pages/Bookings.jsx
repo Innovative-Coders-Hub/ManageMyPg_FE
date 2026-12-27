@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageLoader from '../components/PageLoader'
 import SEO from '../components/SEO'
@@ -34,6 +34,7 @@ import {
   Sparkles,
   ArrowUpRight,
   UserCheck,
+  UserPlus,
   CreditCard,
   FileText,
   SlidersHorizontal,
@@ -55,8 +56,7 @@ import {
   getPgBookingSummary,
   cancelBooking,
   getApprovedPgs as getAllPgs,
-  getAllBookings,
-  completeBooking
+  getAllBookings
 } from '../api/ownerAuth'
 
 /* =====================================================
@@ -129,41 +129,48 @@ function StatusPill({ status }) {
    MAIN BOOKINGS COMPONENT
 ===================================================== */
 import { useAppScope } from '../context/AppScopeContext'
+import { updateEnquiryStatus } from '../api/enquiryApi'
 
 export default function Bookings() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { activePgId: pgId, setActivePgId } = useAppScope()
+
+  const prefill = location.state?.prefill || null
+  const [linkedEnquiryId, setLinkedEnquiryId] = useState(prefill?.enquiryId || null)
+  const [linkedEnquiryName, setLinkedEnquiryName] = useState(prefill?.customerName || '')
 
   const [pgs, setPgs] = useState([])
   const [loading, setLoading] = useState(true)
   const [summary, setSummary] = useState(null)
   const [availability, setAvailability] = useState([])
   const [bookingsList, setBookingsList] = useState([])
-  const [selectedView, setSelectedView] = useState('summary') // 'summary' or 'map'
+  const [selectedView, setSelectedView] = useState(prefill ? 'map' : 'summary') // 'summary' or 'map'
   const [showBookingModal, setShowBookingModal] = useState(false)
   const [selectedBed, setSelectedBed] = useState(null)
 
   const [bookingForm, setBookingForm] = useState({
-    customerName: '',
-    mobileNumber: '',
+    customerName: prefill?.customerName || '',
+    mobileNumber: String(prefill?.mobileNumber || '').replace(/\D/g, '').slice(0, 10),
     gender: 'MALE',
-    plannedJoiningDate: dayjs().format('YYYY-MM-DD'),
+    plannedJoiningDate: prefill?.plannedJoiningDate || dayjs().format('YYYY-MM-DD'),
     bookingAmount: '',
     expectedTotalAdvance: '',
-    notes: ''
+    notes: prefill?.notes || ''
   })
+
+  useEffect(() => {
+    if (prefill?.pgId && String(prefill.pgId) !== String(pgId)) {
+      setActivePgId(prefill.pgId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const [submitting, setSubmitting] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [bookingToCancel, setBookingToCancel] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [viewDetails, setViewDetails] = useState(null)
-  const [showCompleteModal, setShowCompleteModal] = useState(false)
-  const [completing, setCompleting] = useState(false)
-  const [completeForm, setCompleteForm] = useState({
-    username: '',
-    password: ''
-  })
 
   const [showSuccessModal, setShowSuccessModal] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -232,7 +239,20 @@ export default function Bookings() {
         bookingAmount: parseFloat(bookingForm.bookingAmount) || 0,
         expectedTotalAdvance: parseFloat(bookingForm.expectedTotalAdvance) || 0
       }
-      await createBooking(payload)
+      const createdBooking = await createBooking(payload)
+      if (linkedEnquiryId) {
+        const createdBookingId = createdBooking?.id || createdBooking?.data?.id || null
+        try {
+          await updateEnquiryStatus(linkedEnquiryId, {
+            status: 'CONVERTED',
+            ...(createdBookingId ? { convertedBookingId: createdBookingId } : {})
+          })
+        } catch (convErr) {
+          console.warn('Could not auto-mark enquiry as converted:', convErr)
+        }
+        setLinkedEnquiryId(null)
+        setLinkedEnquiryName('')
+      }
       setShowBookingModal(false)
       setShowSuccessModal(true)
       setBookingForm({
@@ -263,24 +283,6 @@ export default function Bookings() {
       loadPgData()
     } catch (err) {
       toast.error('Failed to cancel booking')
-    }
-  }
-
-  async function handleCompleteBooking(e) {
-    e.preventDefault()
-    if (!viewDetails) return
-    setCompleting(true)
-    try {
-      await completeBooking(viewDetails.id, completeForm)
-      toast.success('Booking completed! Resident registered successfully.')
-      setShowCompleteModal(false)
-      setViewDetails(null)
-      setCompleteForm({ username: '', password: '' })
-      loadPgData()
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to complete booking')
-    } finally {
-      setCompleting(false)
     }
   }
 
@@ -387,6 +389,17 @@ export default function Bookings() {
 
             <div className="flex flex-wrap items-center gap-3">
               <button
+                type="button"
+                onClick={() => {
+                  setSelectedView('map')
+                  toast('Select any available green bed to create a booking', { icon: '🛏️' })
+                }}
+                className="flex items-center gap-2 px-4 py-2.5 bg-[#0b1220] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <Plus size={15} /> Add Booking
+              </button>
+
+              <button
                 onClick={exportBookingsPDF}
                 className="flex items-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.28)] active:scale-95 cursor-pointer"
               >
@@ -408,6 +421,25 @@ export default function Bookings() {
 
       {/* MAIN CONTAINER */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+        {linkedEnquiryId && (
+          <div className="p-3.5 rounded-2xl bg-[#eaf3ff] border border-[#cce1fb] flex items-center justify-between gap-3">
+            <div className="text-xs font-semibold text-[#172033]">
+              Booking bed for <strong>{linkedEnquiryName || bookingForm.customerName}</strong> — click any available green bed below to complete the booking (the enquiry will be marked Converted automatically).
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLinkedEnquiryId(null)
+                setLinkedEnquiryName('')
+              }}
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-white/70 cursor-pointer shrink-0"
+              title="Dismiss"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
 
         {/* TOP EXECUTIVE METRICS GRID */}
         {summary && (
@@ -731,7 +763,7 @@ export default function Bookings() {
           <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 sm:p-8 overflow-y-auto max-h-[90vh] border border-slate-200">
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
               <div>
-                <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">Create Resident Booking</h2>
+                <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">Create Tenant Booking</h2>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   {pgs.find(p => p.id === pgId)?.pgName && (
                     <span className="inline-flex items-center gap-1.5 text-[9px] font-black text-slate-700 uppercase tracking-widest bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
@@ -988,9 +1020,10 @@ export default function Bookings() {
 
                 {/* Drawer Fixed Footer Bar */}
                 <div className="p-4 bg-white border-t border-slate-200/80 shrink-0 flex flex-col gap-2 shadow-lg">
-                  {viewDetails.status === 'CONFIRMED' && (
+                  {(viewDetails.status === 'BOOKED' || viewDetails.status === 'CONFIRMED') && (
                     <div className="grid grid-cols-2 gap-2">
                       <button
+                        type="button"
                         onClick={() => {
                           setBookingToCancel(viewDetails)
                           setShowCancelModal(true)
@@ -1001,10 +1034,28 @@ export default function Bookings() {
                         Cancel Booking
                       </button>
                       <button
-                        onClick={() => setShowCompleteModal(true)}
-                        className="w-full bg-emerald-600 text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100 active:scale-95 cursor-pointer text-center"
+                        type="button"
+                        onClick={() => {
+                          const targetPgId = viewDetails.pgId || pgId
+                          const prefillData = {
+                            bookingId: viewDetails.id,
+                            name: viewDetails.customerName || '',
+                            mobileNumber: viewDetails.mobileNumber || '',
+                            roomType: viewDetails.roomType || '',
+                            sharing: viewDetails.sharing ? String(viewDetails.sharing) : '',
+                            joiningType: 'MONTHLY',
+                            dateOfJoining: viewDetails.plannedJoiningDate || '',
+                            advance: String(viewDetails.expectedTotalAdvance || viewDetails.bookingAmount || '0')
+                          }
+                          setViewDetails(null)
+                          navigate(`/owner/register-tenant/${targetPgId}`, {
+                            state: { prefill: prefillData }
+                          })
+                        }}
+                        className="w-full bg-[#1d7af2] text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-md shadow-blue-100 active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        Finalize Resident
+                        <UserPlus size={13} />
+                        Check In Tenant
                       </button>
                     </div>
                   )}
@@ -1030,69 +1081,6 @@ export default function Bookings() {
         onConfirm={handleCancelBooking}
         onCancel={() => setShowCancelModal(false)}
       />
-
-      {/* MODAL 3: COMPLETE BOOKING / RESIDENT LOGIN */}
-      {showCompleteModal && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-md" onClick={() => setShowCompleteModal(false)} />
-          <div className="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 border border-slate-200">
-            <div className="text-center mb-5">
-              <div className="h-14 w-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-emerald-100">
-                <ShieldCheck size={28} />
-              </div>
-              <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">Finalize Registration</h3>
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Create login credentials for new resident</p>
-            </div>
-
-            <form onSubmit={handleCompleteBooking} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Username *</label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                  <input
-                    required
-                    type="text"
-                    value={completeForm.username}
-                    onChange={e => setCompleteForm({...completeForm, username: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
-                    placeholder="resident_username"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Password *</label>
-                <div className="relative">
-                  <ShieldCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                  <input
-                    required
-                    type="password"
-                    value={completeForm.password}
-                    onChange={e => setCompleteForm({...completeForm, password: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCompleteModal(false)}
-                  className="flex-1 bg-slate-100 text-slate-600 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all"
-                >
-                  Back
-                </button>
-                <button
-                  disabled={completing}
-                  className="flex-[2] bg-emerald-600 text-white py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-100 hover:bg-emerald-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {completing ? <Loader2 size={15} className="animate-spin" /> : 'Complete Registration'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* SUCCESS MODAL */}
       {showSuccessModal && (

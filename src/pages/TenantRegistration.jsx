@@ -42,9 +42,11 @@ import {
   getPublicPgDetailsById,
   getAllPgs,
   sendRegistrationEmailOtp,
-  verifyRegistrationEmailOtp
+  verifyRegistrationEmailOtp,
+  markBookingJoined
 } from '../api/ownerAuth'
 import { isStrictValidEmail, validateRegistrationEmail } from '../utils/emailValidator'
+import { updateEnquiryStatus } from '../api/enquiryApi'
 import ProfileImageCropper from '../components/models/ProfileImageCropper'
 
 const JOINING_TYPES = ['DAILY', 'WEEKLY', 'MONTHLY']
@@ -202,7 +204,7 @@ export default function TenantRegistration({ ownerAssisted = false }) {
     roomType: prefill?.roomType || '',
     customRent: false,
     monthlyRent: '',
-    advance: '0',
+    advance: prefill?.advance || '0',
     addressDto: {
       address: '',
       areaLocality: '',
@@ -571,10 +573,31 @@ export default function TenantRegistration({ ownerAssisted = false }) {
       if (panFile) formData.append('pan', panFile)
       if (idCardFile) formData.append('idCard', idCardFile)
 
+      let regRes = null
       if (ownerAssisted) {
-        await ownerRegisterTenant(formData)
+        regRes = await ownerRegisterTenant(formData)
       } else {
-        await registerTenant(formData)
+        regRes = await registerTenant(formData)
+      }
+
+      if (ownerAssisted && prefill?.enquiryId) {
+        const createdTenantId = regRes?.data?.id || regRes?.data?.tenantId || regRes?.id || null
+        try {
+          await updateEnquiryStatus(prefill.enquiryId, {
+            status: 'CONVERTED',
+            ...(createdTenantId ? { convertedTenantId: createdTenantId } : {})
+          })
+        } catch (convErr) {
+          console.warn('Could not auto-mark enquiry as converted:', convErr)
+        }
+      }
+
+      if (ownerAssisted && prefill?.bookingId) {
+        try {
+          await markBookingJoined(prefill.bookingId)
+        } catch (bookErr) {
+          console.warn('Could not auto-mark booking as joined:', bookErr)
+        }
       }
 
       setShowSuccess(true)
