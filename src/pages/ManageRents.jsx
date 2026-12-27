@@ -643,12 +643,25 @@ export default function ManageRents() {
                   </span>
                 )}
               </div>
-              {(receiptLookupResult.status === 'ACTIVE' || receiptLookupResult.status === 'VOIDED') && (
+              {(receiptLookupResult.status === 'ACTIVE' || receiptLookupResult.status === 'VOIDED' || receiptLookupResult.status === 'NOT_SETTLED') && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 pt-2.5 border-t border-slate-200/60 text-[11px]">
                   <div><span className="text-slate-500 block text-[9px] uppercase font-black">Tenant</span><span className="font-black">{receiptLookupResult.tenantName}</span></div>
                   <div><span className="text-slate-500 block text-[9px] uppercase font-black">PG / Bed</span><span className="font-bold">{receiptLookupResult.pgName} • {receiptLookupResult.bedDetail || '-'}</span></div>
                   <div><span className="text-slate-500 block text-[9px] uppercase font-black">Amount</span><span className="font-black">₹{Number(receiptLookupResult.amountPaid || 0).toLocaleString('en-IN')} ({receiptLookupResult.paymentMode})</span></div>
-                  <div><span className="text-slate-500 block text-[9px] uppercase font-black">Month</span><span className="font-bold">{receiptLookupResult.rentMonth}</span></div>
+                  <div>
+                    <span className="text-slate-500 block text-[9px] uppercase font-black">
+                      {receiptLookupResult.stayType === 'DAILY' || receiptLookupResult.stayType === 'WEEKLY' ? 'Stay Type & Period' : 'Stay Type & Month'}
+                    </span>
+                    <span className="font-bold">
+                      {receiptLookupResult.stayType === 'DAILY' ? 'Daily' : receiptLookupResult.stayType === 'WEEKLY' ? 'Weekly' : 'Monthly'}
+                      {' • '}
+                      {(receiptLookupResult.stayType === 'DAILY' || receiptLookupResult.stayType === 'WEEKLY') && receiptLookupResult.billingPeriodFrom
+                        ? (receiptLookupResult.billingPeriodTo && receiptLookupResult.billingPeriodTo !== receiptLookupResult.billingPeriodFrom
+                            ? `${dayjs(receiptLookupResult.billingPeriodFrom).format('DD MMM YYYY')} - ${dayjs(receiptLookupResult.billingPeriodTo).format('DD MMM YYYY')}`
+                            : dayjs(receiptLookupResult.billingPeriodFrom).format('DD MMM YYYY'))
+                        : (receiptLookupResult.rentMonth || '—')}
+                    </span>
+                  </div>
                 </div>
               )}
               {receiptLookupResult.status === 'VOIDED' && receiptLookupResult.voidReason && (

@@ -41,6 +41,7 @@ const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'))
 const TenantDetails = lazy(() => import('./pages/TenantDetails'))
 const Bookings = lazy(() => import('./pages/Bookings'))
+const Enquiries = lazy(() => import('./pages/Enquiries'))
 const Workers = lazy(() => import('./pages/Workers'))
 const ManageRents = lazy(() => import('./pages/ManageRents'))
 const Expenses = lazy(() => import('./pages/Expenses'))
@@ -173,7 +174,8 @@ export default function App() {
 
 const hideSidebar =
   hideSidebarRoutes.includes(pathname) ||
-  pathname.startsWith('/mmp/register/') || 
+  pathname.startsWith('/mmp/register/') ||
+  pathname.startsWith('/register/tenant/') ||
   isTenant ||
   isAdminRoute // Hide sidebar for all admin routes
 
@@ -304,6 +306,7 @@ const hideSidebar =
               <Route path="/expenses" element={<RequireOwner><Expenses /></RequireOwner>} />
               <Route path="/referrals" element={<RequireOwner><Referrals /></RequireOwner>} />
               <Route path="/bookings" element={<RequireOwner><Bookings /></RequireOwner>} />
+              <Route path="/enquiries" element={<RequireOwner><Enquiries /></RequireOwner>} />
               <Route path="/complaints" element={
                 <RequireOwner>
                   <Suspense fallback={<ComplaintsRouteFallback />}>
@@ -314,6 +317,8 @@ const hideSidebar =
               <Route path="/ownerProfile" element={<RequireOwner><OwnerProfile mode="profile" /></RequireOwner>} />
               <Route path="/owner/onboarding" element={<RequireOwner><OwnerProfile mode="onboarding" /></RequireOwner>} />
               <Route path="/mmp/register/:pgId" element={<TenantRegistration />} />
+              <Route path="/register/tenant/:pgId" element={<TenantRegistration />} />
+              <Route path="/owner/register-tenant/:pgId" element={<RequireOwner><TenantRegistration ownerAssisted /></RequireOwner>} />
               <Route path="/tenant/dashboard" element={<RequireTenant><TenantDashboard /></RequireTenant>} />
               <Route path="/tenant-transfer" element={<RequireOwner><TenantTransfer /></RequireOwner>} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />

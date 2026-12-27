@@ -238,15 +238,25 @@ export default function BedDetail() {
   const defaultRent = current?.monthlyRent
   const firstAdvance = current?.rentResponse?.[0]?.advance ?? null
 
+  const isShortTermStay =
+    current?.joiningType === 'DAILY' || current?.joiningType === 'WEEKLY'
+
   const periods = useMemo(() => {
     if (!current?.start) return []
-    return buildBillingPeriods(current.start, current.end ?? undefined)
-  }, [current?.start, current?.end])
+    const endDate =
+      current.end ??
+      (isShortTermStay ? dayjs().endOf('month').toISOString() : undefined)
+    return buildBillingPeriods(current.start, endDate)
+  }, [current?.start, current?.end, isShortTermStay])
 
   const visiblePeriods = useMemo(() => {
-    const limit = dayjs().add(1, 'month').endOf('month')
-    return periods.filter(p => !dayjs(p.from).isAfter(limit))
-  }, [periods])
+    const limit = isShortTermStay
+      ? dayjs().endOf('month')
+      : dayjs().add(1, 'month').endOf('month')
+    return periods.filter(
+      p => !dayjs(p.from).isAfter(limit) || (isShortTermStay && Boolean(payments[p.key]))
+    )
+  }, [periods, isShortTermStay, payments])
 
   function handleTransferTenant(data) {
     navigate('/tenant-transfer', {
@@ -482,7 +492,17 @@ export default function BedDetail() {
         {/* Quick Executive Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <TopStat label="Space Status" value={bed.deleted ? 'Deleted' : bed.occupied ? 'Occupied' : 'Open'} icon={ShieldCheck} isAccent={bed.occupied || bed.deleted} />
-          <TopStat label="Monthly Rent" value={`₹${(current?.monthlyRent || bed?.monthlyRent || bed?.rent || 0).toLocaleString()}`} icon={IndianRupee} />
+          <TopStat
+            label={
+              current?.joiningType === 'DAILY'
+                ? 'Daily Rent'
+                : current?.joiningType === 'WEEKLY'
+                  ? 'Weekly Rent'
+                  : 'Monthly Rent'
+            }
+            value={`₹${(current?.monthlyRent || bed?.monthlyRent || bed?.rent || 0).toLocaleString()}`}
+            icon={IndianRupee}
+          />
           <TopStat label="Total Paid" value={`₹${totals.paid.toLocaleString()}`} icon={TrendingUp} colorClass="text-emerald-600" bgClass="bg-emerald-50" borderClass="border-emerald-100" />
           <TopStat label="Pending Dues" value={`₹${totals.pending.toLocaleString()}`} icon={AlertCircle} isAccent={totals.pending > 0} colorClass="text-rose-600" bgClass="bg-rose-50" borderClass="border-rose-100" />
         </div>
@@ -522,9 +542,35 @@ export default function BedDetail() {
                     </div>
                   </div>
 
+                  {(current.joiningType === 'DAILY' || current.joiningType === 'WEEKLY') && (
+                    <div className="rounded-xl p-3 bg-amber-50 border border-amber-300 space-y-2">
+                      <span className="inline-block px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider">
+                        {current.joiningType} Stay
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Joined Date</p>
+                          <p className="text-xs font-extrabold text-slate-900 mt-0.5">{fmt(current.start)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold text-amber-700 uppercase tracking-wider">Expected Checkout</p>
+                          <p className="text-xs font-extrabold text-amber-800 mt-0.5">
+                            {current.expectedCheckoutDate ? fmt(current.expectedCheckoutDate) : 'N/A'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-1">
                     <InfoRow label="Joining Date" value={fmt(current.start)} icon={Calendar} />
                     <InfoRow label="Vacating Date" value={fmt(current.end)} icon={Clock} />
+                    {current.expectedVacatingDate && (
+                      <InfoRow label="Expected Vacating" value={fmt(current.expectedVacatingDate)} icon={Clock} />
+                    )}
+                    {current.expectedCheckoutDate && current.joiningType !== 'DAILY' && current.joiningType !== 'WEEKLY' && (
+                      <InfoRow label="Expected Checkout" value={fmt(current.expectedCheckoutDate)} icon={Clock} />
+                    )}
                     <InfoRow label="Workplace / College" value={current.company} icon={Briefcase} />
                     <InfoRow label="Email Address" value={current.email} icon={Mail} />
                     <InfoRow label="Emergency Contact" value={current.parentNumber} icon={Phone} />
@@ -758,22 +804,35 @@ export default function BedDetail() {
                                               }
 
                                               const amt = r?.amountPaid ?? paid.amountPaid
+                                              const effectiveStayType = r?.stayType || current.joiningType || 'MONTHLY'
+                                              const isShortTermReceipt = effectiveStayType === 'DAILY' || effectiveStayType === 'WEEKLY'
                                               const receiptData = {
                                                 receipt: {
                                                   id: r?.id || null,
                                                   receiptNumber: r?.receiptNumber || '',
+                                                  stayType: effectiveStayType,
                                                   verificationUrl: r?.verificationUrl || null,
                                                   isHistorical: isHist,
                                                   issuedAt: r?.paidAt || paid.paidAt,
                                                 },
                                                 pg: pgInfo,
                                                 owner: ownerInfo,
-                                                tenant: { name: current.name, mobile: current.mobileNumber, dateOfJoining: current.dateOfJoining },
+                                                tenant: {
+                                                  name: current.name,
+                                                  mobile: current.mobileNumber,
+                                                  dateOfJoining: current.dateOfJoining,
+                                                  expectedCheckoutDate: current.expectedCheckoutDate,
+                                                  joiningType: current.joiningType
+                                                },
                                                 bed: { roomName: bed.roomName, bedName: bed.bedName },
                                                 billing: {
+                                                  stayType: effectiveStayType,
                                                   status: paid.status,
                                                   pending: paid.pending,
-                                                  period: { from: r?.billingPeriodFrom || p.from, to: r?.billingPeriodTo || p.to },
+                                                  period: {
+                                                    from: r?.billingPeriodFrom || (isShortTermReceipt ? current.dateOfJoining : p.from),
+                                                    to: r?.billingPeriodTo || (isShortTermReceipt ? (current.expectedCheckoutDate || current.dateOfJoining) : p.to)
+                                                  },
                                                   amount: {
                                                     paid: amt,
                                                     totalPaid: paid.amountPaid,
@@ -806,7 +865,7 @@ export default function BedDetail() {
                                       <button
                                         disabled
                                         className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 text-slate-400 rounded-lg border border-slate-200 cursor-not-allowed opacity-50 font-black text-[9px] uppercase tracking-wider"
-                                        title="Receipt download is only available after the full monthly rent is paid"
+                                        title={isShortTermStay ? 'Receipt download is only available after the full stay rent is paid' : 'Receipt download is only available after the full monthly rent is paid'}
                                       >
                                         <Download size={13} /> Download
                                       </button>

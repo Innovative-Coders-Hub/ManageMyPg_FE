@@ -32,7 +32,8 @@ import {
   LayoutGrid,
   List,
   ChevronRight,
-  FileSpreadsheet
+  FileSpreadsheet,
+  UserPlus
 } from 'lucide-react'
 import { getAllTenants, getApprovedPgs as getAllPgs } from '../api/ownerAuth'
 import CustomDropdown from '../components/CustomDropdown'
@@ -79,7 +80,7 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-[#1d7af2]', bgCl
         {React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 stroke-[2.2]" />}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[8px] sm:text-[8.5px] lg:text-[9px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest truncate mb-0.5">{label}</div>
+        <div className="text-[9px] sm:text-[9.5px] lg:text-[10px] font-bold text-slate-400 tracking-normal truncate mb-0.5">{label}</div>
         <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 leading-tight truncate">{value}</div>
       </div>
     </div>
@@ -90,7 +91,7 @@ function FilterPill({ active, onClick, label, icon: Icon, activeClass }) {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all ${
+      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[11px] font-bold tracking-normal transition-all ${
         active
           ? `${activeClass} shadow-sm`
           : 'bg-white border-slate-200/80 text-slate-500 hover:border-slate-300 hover:text-slate-800'
@@ -290,7 +291,7 @@ export default function Tenants() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="shrink-0">
-              <div className="flex items-center gap-2 text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#1d7af2] tracking-normal">
                 <Users size={14} />
                 <span>Resident Management</span>
               </div>
@@ -386,12 +387,24 @@ export default function Tenants() {
             </div>
 
             <div className="flex items-center gap-2">
+              {/* ADD TENANT BUTTON */}
+              <button
+                type="button"
+                onClick={() => navigate(`/owner/register-tenant/${pgId}`)}
+                disabled={!pgId}
+                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0b1220] text-white text-[11px] font-bold tracking-normal hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+                title="Register a new tenant in this PG"
+              >
+                <UserPlus size={14} />
+                <span>Add Tenant</span>
+              </button>
+
               {/* BULK UPLOAD BUTTON */}
               <button
                 type="button"
                 onClick={() => setBulkModalOpen(true)}
                 disabled={!pgId}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#1d7af2] text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#1d7af2] text-white text-[11px] font-bold tracking-normal hover:bg-[#1565d8] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
                 title="Bulk import existing tenants via Excel"
               >
                 <FileSpreadsheet size={14} />
@@ -441,8 +454,8 @@ export default function Tenants() {
                 <div className="mx-auto w-20 h-20 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 mb-6 border border-slate-100">
                   <Users size={36} />
                 </div>
-                <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">No Residents Match Criteria</h3>
-                <p className="mt-2 text-[10px] font-black text-slate-400 uppercase tracking-widest max-w-sm mx-auto">
+                <h3 className="text-xl font-bold text-slate-900 tracking-tight">No Residents Match Criteria</h3>
+                <p className="mt-2 text-xs font-medium text-slate-400 tracking-normal max-w-sm mx-auto">
                   Try adjusting search query or active filter criteria.
                 </p>
               </motion.div>
@@ -468,7 +481,7 @@ export default function Tenants() {
                       {/* RENT STATUS BADGE */}
                       {t.rent && (
                         <div className="absolute top-0 right-0 z-10">
-                          <span className={`px-3 py-1 rounded-bl-xl text-[8px] font-black uppercase tracking-widest shadow-2xs ${
+                          <span className={`px-3 py-1 rounded-bl-xl text-[10px] font-bold tracking-normal shadow-2xs ${
                             t.rent.status === 'PAID'
                               ? 'bg-emerald-500 text-white'
                               : 'bg-rose-500 text-white'
@@ -493,17 +506,17 @@ export default function Tenants() {
                         </div>
 
                         <div className="min-w-0">
-                          <h3 className="text-sm font-black text-[#172033] uppercase tracking-tight truncate leading-tight group-hover:text-[#1d7af2] transition-colors">
+                          <h3 className="text-sm font-bold text-[#172033] tracking-tight truncate leading-tight group-hover:text-[#1d7af2] transition-colors">
                             {t.name}
                           </h3>
 
                           <div className="flex items-center gap-1 mt-1 text-slate-600">
                             <Phone size={12} className="text-[#168a58] shrink-0" />
-                            <span className="text-[11px] font-black tracking-tight">{t.phone || '—'}</span>
+                            <span className="text-xs font-semibold tracking-tight">{t.phone || '—'}</span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                            <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-normal border ${
                               t.vacated
                                 ? 'bg-slate-100 text-slate-500 border-slate-200'
                                 : 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]'
@@ -511,7 +524,7 @@ export default function Tenants() {
                               {t.vacated ? 'Vacated' : 'Active'}
                             </span>
                             {t.newlyJoined && !t.vacated && (
-                              <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-normal bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
                                 New
                               </span>
                             )}
@@ -522,16 +535,16 @@ export default function Tenants() {
                       {/* ACCOMMODATION & STAY DETAILS */}
                       <div className="grid grid-cols-2 gap-2 mb-4 bg-slate-50/70 p-3 rounded-xl border border-slate-100">
                         <div>
-                          <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Bed Allocation</span>
-                          <div className="flex items-center gap-1 text-slate-900 font-black text-[10px] uppercase truncate">
+                          <span className="text-[10px] font-semibold text-slate-400 tracking-normal block mb-0.5">Bed Allocation</span>
+                          <div className="flex items-center gap-1 text-slate-900 font-semibold text-[11px] truncate">
                             <BedIcon size={12} className="text-amber-500 shrink-0" />
                             <span className="truncate">{t.bedId || 'Unassigned'}</span>
                           </div>
                         </div>
 
                         <div>
-                          <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Joined Date</span>
-                          <div className="flex items-center gap-1 text-[#172033] font-black text-[10px] uppercase truncate">
+                          <span className="text-[10px] font-semibold text-slate-400 tracking-normal block mb-0.5">Joined Date</span>
+                          <div className="flex items-center gap-1 text-[#172033] font-semibold text-[11px] truncate">
                             <Calendar size={12} className="text-[#1d7af2] shrink-0" />
                             <span>{t.start ? dayjs(t.start).format('DD MMM YY') : '—'}</span>
                           </div>
@@ -539,9 +552,9 @@ export default function Tenants() {
                       </div>
 
                       {/* EMAIL ROW */}
-                      <div className="flex items-center gap-1.5 text-slate-400 px-0.5 mb-4">
+                      <div className="flex items-center gap-1.5 text-slate-500 px-0.5 mb-4">
                         <Mail size={12} className="shrink-0 text-slate-400" />
-                        <span className="text-[9px] font-black uppercase tracking-widest truncate">{t.email || 'No Email Recorded'}</span>
+                        <span className="text-[11px] font-medium tracking-normal truncate">{t.email || 'No email recorded'}</span>
                       </div>
                     </div>
 
@@ -552,7 +565,7 @@ export default function Tenants() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex-1 py-2 px-3 bg-emerald-50 text-emerald-600 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100 shadow-2xs flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 px-3 bg-emerald-50 text-emerald-600 rounded-xl text-[11px] font-semibold tracking-normal hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100 shadow-2xs flex items-center justify-center gap-1.5"
                         title="Chat on WhatsApp"
                       >
                         <WhatsAppIcon size={13} /> WhatsApp
@@ -560,7 +573,7 @@ export default function Tenants() {
 
                       <button
                         onClick={(e) => { e.stopPropagation(); setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                        className="py-2 px-4 bg-[#0b1220] text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all shadow-2xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                        className="py-2 px-4 bg-[#0b1220] text-white rounded-xl text-[11px] font-semibold tracking-normal hover:bg-[#1d7af2] transition-all shadow-2xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                       >
                         Profile <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
                       </button>
@@ -580,7 +593,7 @@ export default function Tenants() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="mmp-table-head text-[9.5px] font-black uppercase tracking-wider">
+                      <tr className="mmp-table-head text-[11px] font-semibold tracking-normal">
                         <th className="py-3.5 px-6">Resident Profile</th>
                         <th className="py-3.5 px-6">Contact Info</th>
                         <th className="py-3.5 px-6">Bed Allocation</th>
@@ -606,11 +619,11 @@ export default function Tenants() {
                                 size="w-10 h-10"
                               />
                               <div>
-                                <div className="font-black text-slate-900 uppercase tracking-tight group-hover:text-indigo-600 transition-colors">
+                                <div className="font-bold text-slate-900 tracking-tight group-hover:text-indigo-600 transition-colors">
                                   {t.name}
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-0.5">
-                                  <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest border ${
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-normal border ${
                                     t.vacated
                                       ? 'bg-slate-100 text-slate-500 border-slate-200'
                                       : 'bg-indigo-50 text-indigo-600 border-indigo-100'
@@ -618,7 +631,7 @@ export default function Tenants() {
                                     {t.vacated ? 'Vacated' : 'Active'}
                                   </span>
                                   {t.newlyJoined && !t.vacated && (
-                                    <span className="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold tracking-normal bg-amber-50 text-amber-600 border border-amber-100 animate-pulse">
                                       New
                                     </span>
                                   )}
@@ -642,7 +655,7 @@ export default function Tenants() {
 
                           {/* BED ALLOCATION */}
                           <td className="py-3.5 px-6">
-                            <div className="flex items-center gap-1.5 font-black text-slate-800 uppercase">
+                            <div className="flex items-center gap-1.5 font-semibold text-slate-800">
                               <BedIcon size={14} className="text-amber-500" />
                               <span>{t.bedId || 'Unassigned'}</span>
                             </div>
@@ -659,7 +672,7 @@ export default function Tenants() {
                           {/* RENT STATUS */}
                           <td className="py-3.5 px-6">
                             {t.rent ? (
-                              <span className={`px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-widest border ${
+                              <span className={`px-2.5 py-1 rounded-md text-[10px] font-semibold tracking-normal border ${
                                 t.rent.status === 'PAID'
                                   ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
                                   : 'bg-rose-50 text-rose-600 border-rose-100'
@@ -667,7 +680,7 @@ export default function Tenants() {
                                 {t.rent.status}
                               </span>
                             ) : (
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">—</span>
+                              <span className="text-[11px] font-semibold text-slate-400">—</span>
                             )}
                           </td>
 
@@ -685,7 +698,7 @@ export default function Tenants() {
                               </a>
                               <button
                                 onClick={() => { setActiveTenantId(t.id); navigate('/tenant-details'); }}
-                                className="px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-2xs flex items-center gap-1"
+                                className="px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-[11px] font-semibold tracking-normal hover:bg-indigo-600 transition-all shadow-2xs flex items-center gap-1"
                               >
                                 Profile <ChevronRight size={12} />
                               </button>

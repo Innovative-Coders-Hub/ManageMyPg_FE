@@ -12,6 +12,7 @@ export default function CustomDropdown({
   onChange,
   icon: Icon,
   showAll = false,
+  allLabel,
   className = "w-full sm:w-auto sm:min-w-[220px]",
   labelBg = "bg-white",
   direction = "down",
@@ -34,7 +35,7 @@ export default function CustomDropdown({
   const getLabel = (val) => {
     const opt = options.find(o => (typeof o === 'object' ? (o.id === val || o.value === val) : o === val))
     if (opt) return typeof opt === 'object' ? opt.label : opt
-    if (val === 'ALL' || val === '') return 'ALL'
+    if (val === 'ALL' || val === '') return allLabel || 'All'
     return val
   }
 
@@ -42,12 +43,12 @@ export default function CustomDropdown({
     return (
       <div className={`relative ${className}`}>
         <div className={`absolute -top-2.5 left-5 px-2 ${labelBg} z-20`}>
-          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">{label}</span>
+          <span className="text-[10px] font-semibold text-slate-400 tracking-normal leading-none">{label}</span>
         </div>
         <div className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 bg-slate-100 border-2 border-slate-100 rounded-2xl opacity-60">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             {Icon && <Icon size={18} className="text-slate-400 shrink-0" strokeWidth={2.5} />}
-            <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest truncate">
+            <span className="text-xs font-semibold text-slate-500 tracking-normal truncate">
               {getLabel(value)}
             </span>
           </div>
@@ -60,7 +61,7 @@ export default function CustomDropdown({
     <div className={`relative ${className} ${isOpen ? 'z-[100]' : ''}`} ref={containerRef}>
       {label && (
         <div className={`absolute -top-2.5 left-4 px-2 py-0.5 rounded-md border border-[#cce1fb] ${labelBg} z-20 transition-all duration-300 shadow-2xs`}>
-          <span className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest leading-none block">{label}</span>
+          <span className="text-[10px] font-bold text-[#1d7af2] tracking-normal leading-none block">{label}</span>
         </div>
       )}
 
@@ -73,7 +74,7 @@ export default function CustomDropdown({
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           {Icon && <Icon size={18} className="text-[#1d7af2] shrink-0" strokeWidth={2.5} />}
-          <span className="text-[11px] font-black text-[#172033] uppercase tracking-widest truncate">
+          <span className="text-xs font-semibold text-[#172033] tracking-normal truncate">
             {getLabel(value)}
           </span>
         </div>
@@ -90,11 +91,11 @@ export default function CustomDropdown({
               <button
                 type="button"
                 onClick={() => { onChange('ALL'); setIsOpen(false); }}
-                className={`w-full px-5 py-2.5 text-left text-[11px] font-black uppercase tracking-widest transition-all ${
+                className={`w-full px-5 py-2.5 text-left text-xs font-semibold tracking-normal transition-all ${
                   (value === 'ALL' || value === '') ? 'bg-[#1d7af2] text-white' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
                 }`}
               >
-                ALL {label}S
+                {allLabel || `All ${label}s`}
               </button>
             )}
             {options.map((opt) => {
@@ -107,7 +108,7 @@ export default function CustomDropdown({
                   key={id}
                   type="button"
                   onClick={() => { onChange(id); setIsOpen(false); }}
-                  className={`w-full px-5 py-2.5 text-left text-[11px] font-black uppercase tracking-widest transition-all ${
+                  className={`w-full px-5 py-2.5 text-left text-xs font-semibold tracking-normal transition-all ${
                     isActive ? 'bg-[#1d7af2] text-white' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
                   }`}
                 >

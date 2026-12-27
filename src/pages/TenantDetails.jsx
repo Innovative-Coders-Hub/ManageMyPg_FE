@@ -139,7 +139,11 @@ export default function TenantDetails() {
 
   const handlePrintReceipt = async (rent, specificReceipt = null) => {
     if (!rent || rent.status !== 'PAID' || Number(rent.pending || 0) > 0) {
-      toast.error('Receipt download is only available after the full monthly rent is paid.')
+      toast.error(
+        tenant?.joiningType === 'DAILY' || tenant?.joiningType === 'WEEKLY'
+          ? 'Receipt download is only available after the full stay rent is paid.'
+          : 'Receipt download is only available after the full monthly rent is paid.'
+      )
       return
     }
     const targetReceipt = specificReceipt || (Array.isArray(rent.receipts) && rent.receipts.length > 0 ? rent.receipts[0] : null)
@@ -177,10 +181,13 @@ export default function TenantDetails() {
     const parsedRoomName = tenant.roomName || (bedParts.length >= 3 ? bedParts[1] : (bedParts.length === 2 ? bedParts[0] : ''))
     const parsedBedName = bedParts.length >= 2 ? bedParts[bedParts.length - 1] : (tenant.bedDetail || '')
 
+    const effectiveStayType = targetReceipt?.stayType || tenant.joiningType || 'MONTHLY'
+    const isShortTermReceipt = effectiveStayType === 'DAILY' || effectiveStayType === 'WEEKLY'
     const receiptData = {
       receipt: {
         id: targetReceipt?.id || null,
         receiptNumber: targetReceipt?.receiptNumber || '',
+        stayType: effectiveStayType,
         verificationUrl: targetReceipt?.verificationUrl || null,
         isHistorical,
         issuedAt: targetReceipt?.paidAt || rent.paidDate || new Date(),
@@ -190,18 +197,21 @@ export default function TenantDetails() {
       tenant: {
         name: tenant.name,
         mobile: tenant.mobileNumber,
-        dateOfJoining: tenant.dateOfJoining
+        dateOfJoining: tenant.dateOfJoining,
+        expectedCheckoutDate: tenant.expectedCheckoutDate,
+        joiningType: tenant.joiningType
       },
       bed: {
         roomName: parsedRoomName,
         bedName: parsedBedName
       },
       billing: {
+        stayType: effectiveStayType,
         status: rent.status,
         pending: rent.pending,
         period: {
-          from: targetReceipt?.billingPeriodFrom || rent.dueDate,
-          to: targetReceipt?.billingPeriodTo || dayjs(rent.dueDate).endOf('month').toISOString()
+          from: targetReceipt?.billingPeriodFrom || (isShortTermReceipt ? tenant.dateOfJoining : rent.dueDate),
+          to: targetReceipt?.billingPeriodTo || (isShortTermReceipt ? (tenant.expectedCheckoutDate || tenant.dateOfJoining) : dayjs(rent.dueDate).endOf('month').toISOString())
         },
         amount: {
           paid: targetReceipt?.amountPaid ?? rent.paidAmount,
@@ -304,7 +314,7 @@ export default function TenantDetails() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <h1 className="text-lg md:text-xl font-black text-white tracking-tight uppercase truncate leading-tight">
+                  <h1 className="text-lg md:text-xl font-bold text-white tracking-tight truncate leading-tight">
                     {tenant.name}
                   </h1>
                   <div className="flex items-center gap-1.5">
@@ -356,7 +366,18 @@ export default function TenantDetails() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-6">
         {/* QUICK EXECUTIVE STATS */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <HeaderStat label="Monthly Rent" value={`₹${(tenant.monthlyRent || 0).toLocaleString()}`} icon={<CreditCard />} color="indigo" />
+          <HeaderStat
+            label={
+              tenant.joiningType === 'DAILY'
+                ? 'Daily Rent'
+                : tenant.joiningType === 'WEEKLY'
+                  ? 'Weekly Rent'
+                  : 'Monthly Rent'
+            }
+            value={`₹${(tenant.monthlyRent || 0).toLocaleString()}`}
+            icon={<CreditCard />}
+            color="indigo"
+          />
           <HeaderStat label="Security Deposit" value={`₹${(tenant.advance || 0).toLocaleString()}`} icon={<ShieldCheck />} color="emerald" />
           <HeaderStat label="Outstanding Dues" value={`₹${(tenant.pending || 0).toLocaleString()}`} icon={<AlertCircle />} color={tenant.pending > 0 ? 'rose' : 'slate'} />
           <HeaderStat label="Sharing Model" value={`${tenant.sharing || 1} Sharing`} icon={<Users />} color="purple" />
@@ -443,7 +464,7 @@ export default function TenantDetails() {
                     <MapPin size={18} strokeWidth={2.2} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-black text-slate-900 uppercase tracking-widest leading-relaxed">
+                    <p className="text-sm font-medium text-slate-800 leading-relaxed">
                       {tenant.address.address}, {tenant.address.areaLocality}<br />
                       {tenant.address.landmark && `${tenant.address.landmark}, `}
                       {tenant.address.city}, {tenant.address.district && `${tenant.address.district}, `} {tenant.address.state} - {tenant.address.pinCode}<br />
@@ -629,15 +650,36 @@ export default function TenantDetails() {
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Room Type</p>
                     <p className="text-base font-black tracking-tight uppercase">{tenant.roomType?.replace('_', ' ') || 'Standard'}</p>
                   </div>
-                  {(tenant.dateOfVacate || tenant.expectedCheckoutDate) && (
+                  {(tenant.joiningType === 'DAILY' || tenant.joiningType === 'WEEKLY') && (
+                    <div className="rounded-xl p-3 bg-amber-500/15 border border-amber-400/40 space-y-2">
+                      <span className="inline-block px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider">
+                        {tenant.joiningType} Stay
+                      </span>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">Joined Date</p>
+                          <p className="text-xs font-extrabold text-white mt-0.5">
+                            {tenant.dateOfJoining ? dayjs(tenant.dateOfJoining).format('DD MMM YYYY') : 'N/A'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold text-amber-300 uppercase tracking-wider">Expected Checkout</p>
+                          <p className="text-xs font-extrabold text-amber-200 mt-0.5">
+                            {tenant.expectedCheckoutDate ? dayjs(tenant.expectedCheckoutDate).format('DD MMM YYYY') : 'N/A'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  {(tenant.dateOfVacate || tenant.expectedVacatingDate) && (
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
                       <div>
                         <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Vacate Date</p>
                         <p className="text-xs font-bold">{tenant.dateOfVacate ? dayjs(tenant.dateOfVacate).format('DD MMM YYYY') : 'N/A'}</p>
                       </div>
                       <div>
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Expected Checkout</p>
-                        <p className="text-xs font-bold">{(tenant.dateOfVacate || tenant.expectedCheckoutDate) ? dayjs(tenant.dateOfVacate || tenant.expectedCheckoutDate).format('DD MMM YYYY') : 'N/A'}</p>
+                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Expected Vacating</p>
+                        <p className="text-xs font-bold">{tenant.expectedVacatingDate ? dayjs(tenant.expectedVacatingDate).format('DD MMM YYYY') : 'N/A'}</p>
                       </div>
                     </div>
                   )}
@@ -839,7 +881,7 @@ function Section({ title, icon, children, color = "indigo" }) {
         <div className={`h-8 w-8 rounded-lg border flex items-center justify-center shadow-xs ${colorClass}`}>
           {React.cloneElement(icon, { size: 16, strokeWidth: 2.2 })}
         </div>
-        <h2 className="text-xs font-black text-slate-900 uppercase tracking-widest">{title}</h2>
+        <h2 className="text-sm font-bold text-slate-900">{title}</h2>
       </div>
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
         {children}
@@ -868,8 +910,8 @@ function InfoItem({ label, value, icon, color = "indigo" }) {
         {React.cloneElement(icon, { size: 15, strokeWidth: 2.2 })}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{label}</p>
-        <p className="text-xs font-black text-slate-900 uppercase tracking-tight truncate">{value || 'N/A'}</p>
+        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-sm font-semibold text-slate-900 truncate">{value || 'N/A'}</p>
       </div>
     </div>
   )
