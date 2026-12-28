@@ -42,13 +42,7 @@ export async function ownerLogin({ email, password, accountType }) {
     const data = res.data
     const role = String(data?.role || '').toUpperCase()
     if (WORKER_ROLES.has(role)) {
-      if (data?.refreshToken || data?.accessToken) {
-        api.post(
-          '/api/auth/logout',
-          { refreshToken: data?.refreshToken },
-          data?.accessToken ? { headers: { Authorization: `Bearer ${data.accessToken}` } } : undefined
-        ).catch(() => {})
-      }
+      api.post('/api/auth/logout', {}).catch(() => {})
       throw {
         status: 403,
         code: 'WORKER_MOBILE_ONLY',

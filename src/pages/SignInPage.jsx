@@ -56,8 +56,8 @@ export default function SignInPage() {
         ...(accountType ? { accountType } : {})
       })
       const data = loginResponse?.data ?? loginResponse
-      if (!data?.accessToken) {
-        throw new Error('Login response did not include an access token. Please try again.')
+      if (!data?.role) {
+        throw new Error('Login response did not include account role. Please try again.')
       }
 
       const isBlocked = data.isBlocked === true || data.isBlocked === 'true'
@@ -80,10 +80,10 @@ export default function SignInPage() {
       }
 
       clearOwnerAuthCache()
-      localStorage.setItem('accessToken', data.accessToken)
-      if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken)
-      else localStorage.removeItem('refreshToken')
-      localStorage.setItem('tokenType', data.tokenType || 'Bearer')
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+      localStorage.removeItem('tokenType')
+      localStorage.removeItem('tokenExpiry')
       localStorage.setItem('role', role)
 
       if (role === 'OWNER') {

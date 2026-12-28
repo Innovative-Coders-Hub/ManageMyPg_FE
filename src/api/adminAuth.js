@@ -7,8 +7,7 @@ export const adminLogin = (payload) => {
 
 export const adminLogout = () => {
   clearAuthImageCache()
-  const refreshToken = localStorage.getItem('refreshToken')
-  return api.post('/api/admin/logout', refreshToken ? { refreshToken } : {})
+  return api.post('/api/admin/logout', {})
 }
 
 export const getAdminDashboard = (limit) => {

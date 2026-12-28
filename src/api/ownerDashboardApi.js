@@ -21,8 +21,7 @@ export function clearOwnerAuthCache() {
 export const ownerLogout = () => {
   clearOwnerAuthCache()
   clearAuthImageCache()
-  const refreshToken = localStorage.getItem('refreshToken')
-  return api.post('/api/auth/logout', refreshToken ? { refreshToken } : {})
+  return api.post('/api/auth/logout', {})
 }
 
 export async function getOwnerProfile(forceRefresh = false) {
