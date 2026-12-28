@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageHeader from '../components/PageHeader'
+import AuthImage from '../components/AuthImage'
 import SEO from '../components/SEO'
 import {
   markRentAsPaid,
@@ -561,8 +562,17 @@ export default function BedDetail() {
               {current ? (
                 <div className="space-y-4">
                   <div className="flex items-center gap-3.5 p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80">
-                    <div className="w-11 h-11 bg-[#1d7af2] text-white rounded-xl flex items-center justify-center text-lg font-black shrink-0 shadow-xs">
-                      {current.name ? current.name.charAt(0).toUpperCase() : '?'}
+                    <div className="w-11 h-11 bg-[#1d7af2] text-white rounded-xl flex items-center justify-center text-lg font-black shrink-0 shadow-xs overflow-hidden relative border border-[#1565d8]/20">
+                      {current.profileImageUrl ? (
+                        <AuthImage
+                          src={current.profileImageUrl}
+                          alt={current.name}
+                          className="h-full w-full object-cover"
+                          fallback={<span>{current.name ? current.name.charAt(0).toUpperCase() : '?'}</span>}
+                        />
+                      ) : (
+                        <span>{current.name ? current.name.charAt(0).toUpperCase() : '?'}</span>
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link to={`/tenant/${current.id}`} className="group flex items-center gap-1 hover:text-[#1d7af2] transition-colors">

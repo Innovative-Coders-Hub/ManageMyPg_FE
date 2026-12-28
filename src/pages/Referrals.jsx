@@ -14,7 +14,28 @@ import { getApprovedPgs as getAllPgs } from '../api/ownerDashboardApi'
 import { getPgReferralsByMonth } from '../api/ownerAuth'
 import { useAppScope } from '../context/AppScopeContext'
 import CustomDropdown from '../components/CustomDropdown'
+import AuthImage from '../components/AuthImage'
 import SEO from '../components/SEO'
+
+const ReferralAvatar = ({ name, src, tone = 'bg-indigo-600' }) => {
+  const initials = name
+    ? name.split(' ').filter(Boolean).slice(0, 2).map(s => s[0]?.toUpperCase()).join('')
+    : '?'
+  return (
+    <div className={`w-8 h-8 rounded-xl ${tone} text-white font-black text-[11px] flex items-center justify-center shrink-0 overflow-hidden border border-slate-200/80 shadow-xs`}>
+      {src ? (
+        <AuthImage
+          src={src}
+          alt={name || 'Resident'}
+          className="h-full w-full object-cover"
+          fallback={<span>{initials || '?'}</span>}
+        />
+      ) : (
+        <span>{initials || '?'}</span>
+      )}
+    </div>
+  )
+}
 
 const MONTHS_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -286,15 +307,21 @@ export default function Referrals() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 bg-slate-50 rounded-xl p-2.5">
-                        <div>
-                          <div className="text-[9px] font-black text-slate-400 uppercase">Referred By</div>
-                          <div className="font-bold text-slate-900 mt-0.5">{item.referrerName || '—'}</div>
-                          <div className="text-slate-500">{item.referrerMobile || '—'}</div>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <ReferralAvatar name={item.referrerName} src={item.referrerProfileImageUrl} tone="bg-[#1d7af2]" />
+                          <div className="min-w-0">
+                            <div className="text-[9px] font-black text-slate-400 uppercase">Referred By</div>
+                            <div className="font-bold text-slate-900 mt-0.5 truncate">{item.referrerName || '—'}</div>
+                            <div className="text-slate-500 truncate">{item.referrerMobile || '—'}</div>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-[9px] font-black text-slate-400 uppercase">Referred Tenant</div>
-                          <div className="font-bold text-slate-900 mt-0.5">{item.referredName || '—'}</div>
-                          <div className="text-slate-500">{item.referredMobile || '—'}</div>
+                        <div className="flex items-center justify-end gap-2 min-w-0 text-right">
+                          <div className="min-w-0">
+                            <div className="text-[9px] font-black text-slate-400 uppercase">Referred Tenant</div>
+                            <div className="font-bold text-slate-900 mt-0.5 truncate">{item.referredName || '—'}</div>
+                            <div className="text-slate-500 truncate">{item.referredMobile || '—'}</div>
+                          </div>
+                          <ReferralAvatar name={item.referredName} src={item.referredProfileImageUrl} tone="bg-violet-600" />
                         </div>
                       </div>
 
@@ -368,16 +395,24 @@ export default function Referrals() {
                         </td>
 
                         <td className="py-3.5 px-4 align-top">
-                          <div className="font-bold text-slate-900">{item.referrerName || '—'}</div>
-                          <div className="text-slate-500">{item.referrerMobile || '—'}</div>
+                          <div className="flex items-center gap-2.5">
+                            <ReferralAvatar name={item.referrerName} src={item.referrerProfileImageUrl} tone="bg-[#1d7af2]" />
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900">{item.referrerName || '—'}</div>
+                              <div className="text-slate-500">{item.referrerMobile || '—'}</div>
+                            </div>
+                          </div>
                         </td>
 
                         <td className="py-3.5 px-4 align-top">
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                          <div className="flex items-center gap-2">
                             <ArrowRight size={12} className="text-slate-400 shrink-0" />
-                            <span>{item.referredName || '—'}</span>
+                            <ReferralAvatar name={item.referredName} src={item.referredProfileImageUrl} tone="bg-violet-600" />
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900">{item.referredName || '—'}</div>
+                              <div className="text-slate-500">{item.referredMobile || '—'}</div>
+                            </div>
                           </div>
-                          <div className="text-slate-500 pl-4">{item.referredMobile || '—'}</div>
                         </td>
 
                         <td className="py-3.5 px-4 align-top font-semibold text-slate-700">

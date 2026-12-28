@@ -16,6 +16,7 @@ import dayjs from 'dayjs'
 import toast from 'react-hot-toast'
 import api from '../api/api'
 import { voidPaymentReceipt } from '../api/ownerRentApi'
+import AuthImage from './AuthImage'
 
 const formatDateOnly = (val) => {
   if (!val) return '—'
@@ -216,8 +217,17 @@ export default function ReceiptVerificationCard({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Tenant & Bed */}
               <div className="rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4 flex items-start gap-3">
-                <div className="p-2.5 rounded-xl bg-[#eaf3ff] text-[#1d7af2] shrink-0">
-                  <User size={18} />
+                <div className="w-11 h-11 rounded-xl bg-[#eaf3ff] text-[#1d7af2] shrink-0 overflow-hidden flex items-center justify-center border border-[#cce1fb]">
+                  {result.tenantProfileImageUrl ? (
+                    <AuthImage
+                      src={result.tenantProfileImageUrl}
+                      alt={result.tenantName || 'Resident'}
+                      className="h-full w-full object-cover"
+                      fallback={<User size={18} />}
+                    />
+                  ) : (
+                    <User size={18} />
+                  )}
                 </div>
                 <div className="min-w-0">
                   <div className="text-[11px] font-semibold text-slate-400">Resident &amp; Bed</div>
