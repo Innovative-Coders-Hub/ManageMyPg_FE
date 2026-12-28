@@ -8,7 +8,11 @@ export const getFullImageUrl = (path) => {
   if (!path) return null
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:') || path.startsWith('blob:')) return path
   const base = API_BASE_URL.replace(/\/$/, '')
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  let normalizedPath = path.startsWith('/') ? path : `/${path}`
+  // Prevent duplicate context-path prefixes (e.g. /managemypg/managemypg/uploads/...)
+  while (base && normalizedPath.startsWith(`${base}/`)) {
+    normalizedPath = normalizedPath.slice(base.length)
+  }
   return `${base}${normalizedPath}`
 }
 

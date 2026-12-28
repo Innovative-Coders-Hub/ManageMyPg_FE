@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import api, { getFullImageUrl } from '../api/api'
+import api, { API_BASE_URL, getFullImageUrl } from '../api/api'
 
 const blobCache = new Map()
 const MAX_CACHE_ENTRIES = 120
@@ -53,8 +53,14 @@ export default function AuthImage({ src, alt = '', className = '', fallback = nu
       }
     }
 
+    const base = API_BASE_URL.replace(/\/$/, '')
+    const requestUrl =
+      base && fullUrl.startsWith(`${base}/`)
+        ? fullUrl.slice(base.length)
+        : fullUrl
+
     api
-      .get(fullUrl, { responseType: 'blob' })
+      .get(requestUrl, { responseType: 'blob' })
       .then(res => {
         const objectUrl = URL.createObjectURL(res.data)
         if (blobCache.size >= MAX_CACHE_ENTRIES) {
