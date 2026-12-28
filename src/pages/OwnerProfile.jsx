@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import AuthImage from '../components/AuthImage'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageLoader from '../components/PageLoader'
@@ -297,10 +298,11 @@ export default function OwnerProfile({ mode = 'profile' }) {
                   onClick={() => setShowViewModal(true)}
                 >
                   {profile.profileImageUrl ? (
-                    <img
-                      src={getFullImageUrl(profile.profileImageUrl)}
+                    <AuthImage
+                      src={profile.profileImageUrl}
                       alt="Profile"
                       className="h-full w-full object-cover"
+                      fallback={<span className="text-2xl font-black uppercase tracking-tight">{profile.fullName?.slice(0, 2).toUpperCase()}</span>}
                     />
                   ) : (
                     <span className="text-2xl font-black uppercase tracking-tight">{profile.fullName?.slice(0, 2).toUpperCase()}</span>
@@ -721,10 +723,11 @@ export default function OwnerProfile({ mode = 'profile' }) {
             <div className="relative z-10 max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 border border-slate-200 text-center">
               <div className="h-48 w-48 rounded-full overflow-hidden border-4 border-slate-100 shadow-md mx-auto mb-6 bg-indigo-600 flex items-center justify-center text-white">
                 {profile.profileImageUrl ? (
-                  <img
-                    src={getFullImageUrl(profile.profileImageUrl)}
+                  <AuthImage
+                    src={profile.profileImageUrl}
                     alt="Profile"
                     className="h-full w-full object-cover"
+                    fallback={<span className="text-4xl font-black uppercase">{profile.fullName?.slice(0, 2).toUpperCase()}</span>}
                   />
                 ) : (
                   <span className="text-4xl font-black uppercase">{profile.fullName?.slice(0, 2).toUpperCase()}</span>

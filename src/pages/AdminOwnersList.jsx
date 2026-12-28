@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, memo } from 'react'
+import AuthImage from '../components/AuthImage'
 import { motion, AnimatePresence } from 'framer-motion'
 import dayjs from 'dayjs'
 import { useSearchParams, useNavigate } from 'react-router-dom'
@@ -342,18 +343,16 @@ export default function AdminOwnersList() {
                       >
                         <td className="px-6 py-3.5">
                           <div className="flex items-center gap-3">
-                            {o.profileImageUrl ? (
-                              <img
-                                src={`${BASE_URL}${o.profileImageUrl}`}
-                                alt=""
-                                className="h-9 w-9 rounded-xl object-cover border border-slate-100 shadow-2xs shrink-0"
-                                onError={(e) => { e.target.src = 'https://ui-avatars.com/api/?name=' + (o.fullName || 'User') }}
-                              />
-                            ) : (
-                              <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-black text-sm shadow-2xs shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                                {(o.fullName || o.username)?.charAt(0)}
-                              </div>
-                            )}
+                            <AuthImage
+                              src={o.profileImageUrl}
+                              alt=""
+                              className="h-9 w-9 rounded-xl object-cover border border-slate-100 shadow-2xs shrink-0"
+                              fallback={
+                                <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-black text-sm shadow-2xs shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                  {(o.fullName || o.username)?.charAt(0)}
+                                </div>
+                              }
+                            />
                             <div className="min-w-0">
                               <p className="font-black text-slate-900 truncate text-xs uppercase tracking-tight">
                                 {o.fullName || o.name || o.username || 'N/A'}

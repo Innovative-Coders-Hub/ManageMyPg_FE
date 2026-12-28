@@ -1,11 +1,14 @@
 import api from './api'
+import { clearAuthImageCache } from '../components/AuthImage'
 
 export const adminLogin = (payload) => {
   return api.post('/api/admin/login', payload)
 }
 
 export const adminLogout = () => {
-  return api.post('/api/admin/logout')
+  clearAuthImageCache()
+  const refreshToken = localStorage.getItem('refreshToken')
+  return api.post('/api/admin/logout', refreshToken ? { refreshToken } : {})
 }
 
 export const getAdminDashboard = (limit) => {

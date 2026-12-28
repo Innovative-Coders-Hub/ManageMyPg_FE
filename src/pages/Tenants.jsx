@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react'
+import AuthImage from '../components/AuthImage'
 import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import dayjs from 'dayjs'
@@ -130,12 +131,17 @@ function TenantAvatar({ name, profileImageUrl, vacated, size = "w-12 h-12" }) {
       }`}
     >
       {showImage ? (
-        <img
+        <AuthImage
           src={profileImageUrl}
           alt={name}
           className="absolute inset-0 h-full w-full object-cover object-center"
-          loading="lazy"
-          onError={() => setImageError(true)}
+          fallback={
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-xs sm:text-sm font-black uppercase tracking-tight">
+                {getInitials(name)}
+              </span>
+            </div>
+          }
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">

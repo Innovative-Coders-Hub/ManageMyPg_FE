@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, lazy, Suspense, memo } from 'react'
+import AuthImage from '../components/AuthImage'
 import dayjs from 'dayjs'
 import isBetween from 'dayjs/plugin/isBetween'
 import { useNavigate } from 'react-router-dom'
@@ -448,25 +449,16 @@ export default function AdminDashboard() {
                       >
                         <td className="px-5 sm:px-6 py-3.5">
                           <div className="flex items-center gap-3">
-                            {o.profileImageUrl ? (
-                              <img
-                                src={o.profileImageUrl.startsWith('http') ? o.profileImageUrl : `${BASE_URL}${o.profileImageUrl}`}
-                                alt={o.fullName || o.name || o.username || 'Owner'}
-                                className="h-9 w-9 rounded-xl object-cover border border-slate-200/80 shadow-2xs shrink-0"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none'
-                                  if (e.currentTarget.nextElementSibling) {
-                                    e.currentTarget.nextElementSibling.style.display = 'flex'
-                                  }
-                                }}
-                              />
-                            ) : null}
-                            <div
-                              style={{ display: o.profileImageUrl ? 'none' : 'flex' }}
-                              className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 items-center justify-center font-black shrink-0 text-sm shadow-2xs group-hover:bg-indigo-600 group-hover:text-white transition-colors"
-                            >
-                              {(o.fullName || o.name || o.username || 'O')?.charAt(0)}
-                            </div>
+                            <AuthImage
+                              src={o.profileImageUrl}
+                              alt={o.fullName || o.name || o.username || 'Owner'}
+                              className="h-9 w-9 rounded-xl object-cover border border-slate-200/80 shadow-2xs shrink-0"
+                              fallback={
+                                <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-black shrink-0 text-sm shadow-2xs group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                  {(o.fullName || o.name || o.username || 'O')?.charAt(0)}
+                                </div>
+                              }
+                            />
                             <div className="min-w-0">
                               <div className="font-black text-slate-900 truncate text-xs uppercase tracking-tight">
                                 {o.fullName || o.name || o.username}

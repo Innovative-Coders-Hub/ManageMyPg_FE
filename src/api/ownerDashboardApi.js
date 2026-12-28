@@ -1,4 +1,5 @@
 import api from './api'
+import { clearAuthImageCache } from '../components/AuthImage'
 
 let ownerProfilePromise = null
 let ownerProfileCache = null
@@ -19,7 +20,9 @@ export function clearOwnerAuthCache() {
 
 export const ownerLogout = () => {
   clearOwnerAuthCache()
-  return api.post('/api/auth/logout')
+  clearAuthImageCache()
+  const refreshToken = localStorage.getItem('refreshToken')
+  return api.post('/api/auth/logout', refreshToken ? { refreshToken } : {})
 }
 
 export async function getOwnerProfile(forceRefresh = false) {

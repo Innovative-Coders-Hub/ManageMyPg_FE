@@ -18,8 +18,8 @@ export default function ComplaintImage({
     setSrc(null)
     setFailed(false)
 
-    if (/^https?:\/\//i.test(imageUrl || '')) {
-      setSrc(imageUrl)
+    if (!complaintId) {
+      setFailed(true)
       return () => {
         active = false
       }

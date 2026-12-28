@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
+import AuthImage from '../components/AuthImage'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
@@ -446,23 +447,16 @@ export default function TenantDashboard() {
                     className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl overflow-hidden shadow-md border-2 border-white/20 cursor-pointer bg-slate-800"
                     onClick={() => setShowViewModal(true)}
                   >
-                    {tenant.profileImageUrl ? (
-                      <img
-                        src={getFullImageUrl(tenant.profileImageUrl)}
-                        alt={tenant.name}
-                        className="h-full w-full object-cover transition-transform group-hover/avatar:scale-110"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      className="h-full w-full bg-[#1d7af2] flex items-center justify-center font-black text-xl text-white"
-                      style={{ display: tenant.profileImageUrl ? 'none' : 'flex' }}
-                    >
-                      {tenant.name?.charAt(0) || 'T'}
-                    </div>
+                    <AuthImage
+                      src={tenant.profileImageUrl}
+                      alt={tenant.name}
+                      className="h-full w-full object-cover transition-transform group-hover/avatar:scale-110"
+                      fallback={
+                        <div className="h-full w-full bg-[#1d7af2] flex items-center justify-center font-black text-xl text-white">
+                          {tenant.name?.charAt(0) || 'T'}
+                        </div>
+                      }
+                    />
                   </div>
                   {!hasPhoto && (
                     <label className="absolute -bottom-1 -right-1 bg-[#1d7af2] text-white p-1.5 rounded-lg cursor-pointer shadow-md hover:bg-[#1665d8] transition-colors" title="Upload Photo">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import AuthImage from '../components/AuthImage'
 import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import SEO from '../components/SEO'
@@ -68,11 +69,11 @@ const TenantAvatar = ({ name, profileImageUrl, size = "w-11 h-11", fontSize = "t
   return (
     <div className={`${size} rounded-2xl bg-[#1d7af2] flex items-center justify-center text-white font-black ${fontSize} shadow-inner shrink-0 overflow-hidden relative border border-[#1565d8]`}>
       {fullImageUrl && !imageError ? (
-        <img
+        <AuthImage
           src={fullImageUrl}
           alt={name}
           className="absolute inset-0 h-full w-full object-cover"
-          onError={() => setImageError(true)}
+          fallback={<span className={fontSize}>{initials}</span>}
         />
       ) : (
         <span>{initials}</span>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import AuthImage from '../components/AuthImage'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -257,10 +258,15 @@ export default function AdminOwnerDetails() {
                 {/* Profile Photo */}
                 <div className="h-20 w-20 rounded-2xl bg-indigo-50 border-2 border-indigo-100 p-0.5 shadow-sm overflow-hidden shrink-0">
                   {owner.profileImageUrl ? (
-                    <img
-                      src={`${BASE_URL}${owner.profileImageUrl}`}
+                    <AuthImage
+                      src={owner.profileImageUrl}
                       alt={owner.fullName}
                       className="h-full w-full rounded-2xl object-cover"
+                      fallback={
+                        <div className="h-full w-full rounded-2xl bg-gradient-to-br from-indigo-50 to-white flex items-center justify-center font-black text-2xl text-indigo-600">
+                          {owner.fullName?.charAt(0) || 'O'}
+                        </div>
+                      }
                     />
                   ) : (
                     <div className="h-full w-full rounded-2xl bg-gradient-to-br from-indigo-50 to-white flex items-center justify-center font-black text-2xl text-indigo-600">

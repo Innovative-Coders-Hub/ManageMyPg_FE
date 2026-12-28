@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react'
+import AuthImage from '../components/AuthImage'
 import { useNavigate } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import dayjs from 'dayjs'
@@ -118,11 +119,11 @@ function WorkerAvatar({ name, profileImageUrl, status, size = "w-12 h-12" }) {
   return (
     <div className={`shrink-0 relative ${size} rounded-2xl border shadow-sm overflow-hidden bg-[#1d7af2] text-white border-[#1565d8] flex items-center justify-center`}>
       {fullImageUrl && !imageError ? (
-        <img
+        <AuthImage
           src={fullImageUrl}
           alt={name}
           className="absolute inset-0 h-full w-full object-cover"
-          onError={() => setImageError(true)}
+          fallback={<span className="text-xs sm:text-sm font-black uppercase tracking-tight">{getInitials(name)}</span>}
         />
       ) : (
         <span className="text-xs sm:text-sm font-black uppercase tracking-tight">{getInitials(name)}</span>
@@ -444,7 +445,7 @@ export default function Workers() {
       joiningDate: worker.joiningDate || dayjs().format('YYYY-MM-DD'),
       gender: worker.gender || 'MALE',
       address: worker.address || '',
-      aadhaarNumber: worker.aadhaarNumber || ''
+      aadhaarNumber: ''
     })
   }
 
@@ -823,7 +824,7 @@ export default function Workers() {
                           {selectedFile ? (
                             <img src={URL.createObjectURL(selectedFile)} className="w-full h-full object-cover" alt="Preview" />
                           ) : editingWorker?.profileImageUrl ? (
-                            <img src={getFullImageUrl(editingWorker.profileImageUrl)} className="w-full h-full object-cover" alt="Profile" />
+                            <AuthImage src={editingWorker.profileImageUrl} className="w-full h-full object-cover" alt="Profile" fallback={<User size={32} className="text-[#1d7af2]" />} />
                           ) : (
                             <User size={32} className="text-[#1d7af2]" />
                           )}
