@@ -276,6 +276,20 @@ export default function BedDetail() {
   }, [periods, isShortTermStay, payments])
 
   function handleTransferTenant(data) {
+    const dueMonths = visiblePeriods.filter(p => {
+      if (dayjs(p.from).isAfter(dayjs(), 'day')) return false
+      const pay = payments[p.key]
+      if (!pay) return true
+      return pay.status !== 'PAID' && Number(pay.pending || 0) > 0
+    })
+    if (dueMonths.length > 0) {
+      const labels = dueMonths.map(p => p.label || dayjs(p.from).format('MMM YYYY')).join(', ')
+      toast.error(
+        `There is pending rent for ${labels} — please complete all pending payments before transferring.`,
+        { duration: 5000 }
+      )
+      return
+    }
     navigate('/tenant-transfer', {
       state: {
         ...data,

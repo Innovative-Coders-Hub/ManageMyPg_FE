@@ -226,7 +226,7 @@ export default function BulkTenantUploadModal({
           {/* UPLOAD RESULT SUMMARY & FAILED RECORDS */}
           {result && (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
                   <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                     Total Rows
@@ -272,8 +272,8 @@ export default function BulkTenantUploadModal({
                       Fix these rows in Excel and re-upload
                     </span>
                   </div>
-                  <div className="max-h-60 overflow-y-auto">
-                    <table className="w-full text-left border-collapse">
+                  <div className="max-h-60 overflow-auto">
+                    <table className="w-full min-w-[520px] text-left border-collapse">
                       <thead className="bg-slate-50 sticky top-0 border-b border-slate-200">
                         <tr>
                           <th className="px-3 py-2 text-[10px] font-black uppercase text-slate-500">

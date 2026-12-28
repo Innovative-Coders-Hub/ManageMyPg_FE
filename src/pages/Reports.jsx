@@ -1060,7 +1060,8 @@ export default function Reports() {
               No monthly history available yet.
             </div>
           ) : (
-            <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-52 pt-6">
+            <div className="overflow-x-auto -mx-1 px-1">
+              <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-52 pt-6 min-w-[360px]">
               {monthlyHistory.map((item, idx) => {
                 const rev = n(item.revenue)
                 const heightPct = Math.max(rev > 0 ? 8 : 2, Math.round((rev / maxHistoryRevenue) * 100))
@@ -1083,6 +1084,7 @@ export default function Reports() {
                   </div>
                 )
               })}
+              </div>
             </div>
           )}
         </div>

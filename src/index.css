@@ -59,6 +59,15 @@ html { scroll-behavior: smooth; }
   width: 100%;
 }
 
+/* Prevent sticky ERP headers from colliding with the fixed mobile top bar */
+@media (max-width: 767px) {
+  .mmp-page-header {
+    position: static !important;
+    top: auto !important;
+    min-height: auto;
+  }
+}
+
 .mmp-sidebar-header {
   height: var(--mmp-page-header-height);
   min-height: var(--mmp-page-header-height);

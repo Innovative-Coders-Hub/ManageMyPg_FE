@@ -658,7 +658,7 @@ export default function PgDetail() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             
             {/* Left: Back button + Title & Address */}
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={() => navigate(-1)}
                 className="h-10 w-10 rounded-xl bg-[#f4f7fb] border border-[#e2e8f0] flex items-center justify-center text-slate-600 hover:text-[#1d7af2] hover:border-[#cce1fb] hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"

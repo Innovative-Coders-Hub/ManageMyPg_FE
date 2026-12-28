@@ -1137,7 +1137,7 @@ export default function MyPgs() {
                       )}
 
                       {/* 4. City, District, State FOURTH */}
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <FormInput label="City" value={city} readOnly />
                         <FormInput label="District" value={district} readOnly />
                         <FormInput label="State" value={stateName} readOnly />
