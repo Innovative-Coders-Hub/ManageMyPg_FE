@@ -877,7 +877,7 @@ const RentCard = React.forwardRef(({ item, navigate, onSendReminder, onOpenTenan
         </div>
       </div>
 
-      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div className="text-[9px] font-black text-slate-400 tracking-normal">
           <span>Date: {formatDate(item.paymentDate)}</span> • <span>{item.paymentMode || 'N/A'}</span>
         </div>

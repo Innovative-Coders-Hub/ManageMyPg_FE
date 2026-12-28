@@ -135,7 +135,7 @@ export default function TenantTransfer() {
   const selectedBedObj = beds.find(b => b.id === selectedBedId)
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pb-32">
+    <div className="min-h-screen bg-[#f4f7fb] flex flex-col">
       <SEO
         title="Tenant Relocation"
         description="Transfer tenants between rooms and beds within your property."
@@ -145,7 +145,7 @@ export default function TenantTransfer() {
       {/* HEADER BAR */}
       <div className="mmp-page-header pt-4 pb-4 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3.5 min-w-0">
             <button
               onClick={() => navigate(-1)}
               className="h-10 w-10 rounded-xl bg-[#f4f7fb] border border-[#e2e8f0] flex items-center justify-center text-slate-600 hover:text-[#1d7af2] hover:border-[#cce1fb] hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
@@ -156,13 +156,13 @@ export default function TenantTransfer() {
             <div className="h-11 w-11 rounded-2xl bg-[#eaf3ff] border border-[#cce1fb] text-[#1d7af2] flex items-center justify-center font-black shrink-0 shadow-xs">
               <RefreshCcw size={20} />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black text-[#1d7af2] uppercase tracking-widest bg-[#eaf3ff] px-2.5 py-0.5 rounded-md border border-[#cce1fb]">
                   Tenant Relocation Wizard
                 </span>
               </div>
-              <h1 className="text-xl font-black text-[#172033] uppercase tracking-tight leading-tight mt-0.5">
+              <h1 className="text-lg sm:text-xl font-black text-[#172033] uppercase tracking-tight leading-tight mt-0.5 truncate">
                 Transfer {transferData.tenantName}
               </h1>
             </div>
@@ -443,27 +443,27 @@ export default function TenantTransfer() {
       </div>
 
       {/* STICKY BOTTOM RELOCATION TRAJECTORY & CONFIRMATION BAR */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 py-3.5 shadow-2xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="sticky bottom-0 z-20 mt-auto bg-white/95 backdrop-blur-md border-t border-slate-200/80 py-3.5 shadow-[0_-6px_24px_rgba(15,23,42,0.08)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           
           {/* Relocation Summary trajectory */}
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="flex items-center gap-2 text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
-              <span className="text-[8px] font-black uppercase text-slate-400">From</span>
-              <span className="text-xs font-black text-slate-900 uppercase">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full lg:w-auto min-w-0">
+            <div className="flex items-center gap-2 text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 min-w-0">
+              <span className="text-[8px] font-black uppercase text-slate-400 shrink-0">From</span>
+              <span className="text-xs font-black text-slate-900 uppercase truncate">
                 {transferData.floorName} • {formatRoomName(transferData.roomName)} • Space {transferData.bedName}
               </span>
             </div>
 
-            <ArrowRight size={18} className="text-indigo-600 shrink-0" />
+            <ArrowRight size={16} className="text-indigo-600 shrink-0 rotate-90 sm:rotate-0 self-center" />
 
-            <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${
+            <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all min-w-0 ${
               selectedBedObj
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                 : 'bg-slate-50 border-slate-200 text-slate-400'
             }`}>
-              <span className="text-[8px] font-black uppercase text-slate-400">To</span>
-              <span className="text-xs font-black uppercase">
+              <span className="text-[8px] font-black uppercase text-slate-400 shrink-0">To</span>
+              <span className="text-xs font-black uppercase truncate">
                 {selectedBedObj
                   ? `${selectedFloorObj?.name || 'Floor'} • ${formatRoomName(selectedRoomObj?.name)} • Space ${selectedBedObj.name}`
                   : 'Select Target Bed'}
@@ -472,7 +472,7 @@ export default function TenantTransfer() {
           </div>
 
           {/* Action Button */}
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-3 w-full lg:w-auto justify-between sm:justify-end shrink-0">
             <button
               onClick={() => navigate(-1)}
               className="px-4 py-2.5 text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900 cursor-pointer"

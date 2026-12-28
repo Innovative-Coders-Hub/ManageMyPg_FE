@@ -42,3 +42,12 @@ The project currently uses a mock adapter. To connect to your Spring Boot + MySQ
 - Better UI/UX polish (icons, charts, filters)
 - PDF invoice template enhancement
 
+## Recent Updates (Dec 27–28, 2026)
+- **Enquiries:** Added `Enquiries.jsx` + `enquiryApi.js` with statuses/hints, no-delete policy, conversion to Booking/Registration, and manual **Send Alert** trigger.
+- **Verify Receipt & Rents:** Added left-sidebar **Verify Receipt** link, top PG selector, shared `ReceiptVerificationCard.jsx` (used by `/verify-receipt` and `/rents`), optional **Revert rent ledger** checkbox on void, **Verification History** panel, `stayType` & exact `DAILY`/`WEEKLY` stay dates, `Rent Amount` wording, and hidden WhatsApp reminder for Paid / ₹0 pending rows.
+- **Workers & Reports:** Added **Pending Salaries** banner with one-click payout prefill (synced to Expenses); redesigned `Reports.jsx` with live P&L (expected/collected/pending rent, expenses, worker salaries, building rent, advances/sudden vacates), app-logo PDF export, and operational activity counts.
+- **Bookings, Tenants & Transfers:** Enabled Owner booking creation on Web, removed dead `completeBooking` call/modal, added **Approval Pending** filter on `Tenants.jsx`, added `?pgId=` filter to transfer floors API, removed redundant custom-rent checkbox, excluded booked beds, and added pre-transfer pending-rent blocking.
+- **PG Details:** Added right-aligned top PG selector (with Add Floor bound to selected PG) and included `DAILY`/`WEEKLY` guests within 7 days in the **Vacating** filter.
+
+Full cross-platform documentation lives in `ManageMyPg_App/docs/`.
+

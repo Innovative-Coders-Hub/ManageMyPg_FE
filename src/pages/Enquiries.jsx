@@ -413,7 +413,7 @@ export default function Enquiries() {
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:pt-0">
               {pgs.length > 0 && (
-                <div className="min-w-[200px]">
+                <div className="w-full sm:w-auto sm:min-w-[200px]">
                   <CustomDropdown
                     label="Property Scope"
                     icon={Building2}
@@ -664,27 +664,27 @@ export default function Enquiries() {
 
                   {/* Aligned Footer Actions */}
                   <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       <a
                         href={`tel:${item.mobileNumber}`}
-                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors"
+                        className="inline-flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap"
                       >
-                        <Phone className="w-3.5 h-3.5" /> Call
+                        <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                       </a>
                       <a
                         href={buildWhatsAppLink(item)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors"
+                        className="inline-flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                        <MessageCircle className="w-3.5 h-3.5 shrink-0" /> WhatsApp
                       </a>
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <Edit3 className="w-3.5 h-3.5" /> Edit
+                        <Edit3 className="w-3.5 h-3.5 shrink-0" /> Edit
                       </button>
                     </div>
 

@@ -259,21 +259,21 @@ const hideSidebar =
           )}>
             {/* Mobile Hamburger Trigger (Visible when Header is hidden on Dashboard routes) */}
             {showMobileHamburger && (
-              <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#e7edf5] px-3 sm:px-4 py-2 flex items-center gap-3">
+              <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e7edf5] shadow-sm px-3 sm:px-4 py-2 flex items-center gap-3">
                 <button
                   onClick={() => setMobileOpen(true)}
-                  className="p-2 rounded-xl bg-[#1d7af2] text-white shadow-sm hover:bg-[#1565d8] transition-all active:scale-95"
+                  className="p-2 rounded-xl bg-[#1d7af2] text-white shadow-sm hover:bg-[#1565d8] transition-all active:scale-95 shrink-0"
                   aria-label="Open navigation"
                 >
                   <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 6h16M4 12h16M4 18h16" />
                   </svg>
                 </button>
-                <div className="flex items-center gap-2">
-                  <div className="h-12 w-12 rounded-full bg-white border border-slate-100 p-0 shadow-sm overflow-hidden">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="h-12 w-12 rounded-full bg-white border border-slate-100 p-0 shadow-sm overflow-hidden shrink-0">
                     <img src={LogoImg} alt="Logo" className="w-full h-full object-contain" />
                   </div>
-                  <span className="font-black text-slate-900 uppercase tracking-tighter text-lg">ManageMyPg</span>
+                  <span className="font-black text-slate-900 uppercase tracking-tighter text-lg truncate">ManageMyPg</span>
                 </div>
               </div>
             )}
