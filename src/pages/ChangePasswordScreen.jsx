@@ -20,6 +20,7 @@ import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
 import PgSecurity from '../assets/pg-security.jpg'
 import SEO from '../components/SEO'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 const containerVariants = {
   hidden: { opacity: 0, scale: 0.98 },
@@ -45,6 +46,7 @@ const STEPS = {
 }
 
 export default function ChangePasswordScreen() {
+  useDarkBodyBg()
   const navigate = useNavigate()
   const [step, setStep] = useState(STEPS.REQUEST)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -110,7 +112,6 @@ export default function ChangePasswordScreen() {
         description="Securely update your ManageMyPg account password to maintain property and data security."
         canonical="/change-password"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Unified Indigo-Slate Ambient Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/70 to-slate-950 pointer-events-none" />

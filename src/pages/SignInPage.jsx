@@ -20,8 +20,10 @@ import { ownerLogin, clearOwnerAuthCache } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
 import PgSignIn from '../assets/pg-signin.jpg'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 export default function SignInPage() {
+  useDarkBodyBg()
   const navigate = useNavigate()
   const location = useLocation()
   const redirectFrom = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//') ? location.state.from : null
@@ -135,7 +137,6 @@ export default function SignInPage() {
         description="Login to your ManageMyPg portal to manage your PG business, track payments, and monitor resident records."
         canonical="/manage/mypg/signin"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Unified Indigo-Slate Ambient Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/70 to-slate-950 pointer-events-none" />

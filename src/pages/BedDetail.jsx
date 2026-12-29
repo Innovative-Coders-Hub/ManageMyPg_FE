@@ -335,15 +335,6 @@ export default function BedDetail() {
     return `"${s.replace(/"/g, '""')}"`
   }
 
-  function escapeHtml(val) {
-    return String(val ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;')
-  }
-
   function exportPaymentsCSV() {
     const rows = [['Bed', 'Tenant', 'Period', 'From', 'To', 'Status', 'Paid', 'Pending', 'Mode', 'Paid At']]
     visiblePeriods.forEach(p => {
@@ -374,59 +365,89 @@ export default function BedDetail() {
   }
 
   function printPayments() {
-    const win = window.open('', '_blank', 'noopener,noreferrer')
-    if (!win) {
-      toast.error('Please allow pop-ups to print payment history')
+    document.getElementById('mmp-print-frame')?.remove()
+
+    const iframe = document.createElement('iframe')
+    iframe.id = 'mmp-print-frame'
+    iframe.setAttribute('aria-hidden', 'true')
+    iframe.style.position = 'fixed'
+    iframe.style.right = '0'
+    iframe.style.bottom = '0'
+    iframe.style.width = '0'
+    iframe.style.height = '0'
+    iframe.style.border = '0'
+    document.body.appendChild(iframe)
+
+    const doc = iframe.contentDocument
+    const win = iframe.contentWindow
+    if (!doc || !win) {
+      iframe.remove()
+      toast.error('Unable to open print preview')
       return
     }
-    const safeBedName = escapeHtml(bed.bedName)
-    const rows = visiblePeriods.map(p => {
-      const pay = payments[p.key]
-      return `
-        <tr>
-          <td>${escapeHtml(p.label)}</td>
-          <td>${escapeHtml(fmtShort(p.from))}</td>
-          <td>${escapeHtml(fmtShort(p.to))}</td>
-          <td>${escapeHtml(pay ? pay.status : 'DUE')}</td>
-          <td>₹${escapeHtml(pay ? pay.amountPaid : 0)}</td>
-          <td>₹${escapeHtml(pay ? pay.pending : current?.monthlyRent || 0)}</td>
-          <td>${escapeHtml(pay?.modeOfPayment || '—')}</td>
-        </tr>
-      `
-    }).join('')
 
-    win.document.write(`
-      <html>
-        <head>
-          <title>Payments - ${safeBedName}</title>
-          <style>
-            body { font: 14px system-ui; padding: 16px; }
-            table { border-collapse: collapse; width: 100%; }
-            th, td { border: 1px solid #ddd; padding: 6px; }
-            th { background: #f3f4f6; }
-          </style>
-        </head>
-        <body>
-          <h3>Payments — ${safeBedName}</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Period</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Status</th>
-                <th>Paid</th>
-                <th>Pending</th>
-                <th>Mode</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-          <script>window.print()</script>
-        </body>
-      </html>
-    `)
-    win.document.close()
+    const bedName = String(bed?.bedName ?? '')
+    doc.title = `Payments - ${bedName}`
+
+    const styleEl = doc.createElement('style')
+    styleEl.textContent = `
+      body { font: 14px system-ui, sans-serif; padding: 16px; color: #111827; }
+      h3 { margin: 0 0 12px; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+      th { background: #f3f4f6; }
+    `
+    doc.head.appendChild(styleEl)
+
+    const heading = doc.createElement('h3')
+    heading.textContent = `Payments — ${bedName}`
+    doc.body.appendChild(heading)
+
+    const table = doc.createElement('table')
+    const thead = doc.createElement('thead')
+    const headerRow = doc.createElement('tr')
+    ;['Period', 'From', 'To', 'Status', 'Paid', 'Pending', 'Mode'].forEach(label => {
+      const th = doc.createElement('th')
+      th.textContent = label
+      headerRow.appendChild(th)
+    })
+    thead.appendChild(headerRow)
+    table.appendChild(thead)
+
+    const tbody = doc.createElement('tbody')
+    visiblePeriods.forEach(p => {
+      const pay = payments[p.key]
+      const tr = doc.createElement('tr')
+      const cells = [
+        p.label,
+        fmtShort(p.from),
+        fmtShort(p.to),
+        pay ? pay.status : 'DUE',
+        `₹${pay ? pay.amountPaid : 0}`,
+        `₹${pay ? pay.pending : current?.monthlyRent || 0}`,
+        pay?.modeOfPayment || '—'
+      ]
+      cells.forEach(val => {
+        const td = doc.createElement('td')
+        td.textContent = String(val ?? '')
+        tr.appendChild(td)
+      })
+      tbody.appendChild(tr)
+    })
+    table.appendChild(tbody)
+    doc.body.appendChild(table)
+
+    let cleaned = false
+    const cleanup = () => {
+      if (cleaned) return
+      cleaned = true
+      iframe.remove()
+    }
+    win.addEventListener('afterprint', cleanup, { once: true })
+    setTimeout(cleanup, 60000)
+
+    win.focus()
+    win.print()
   }
 
   if (loading) {

@@ -5,8 +5,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
 import ScrollToTopButton from '../components/ScrollToTopButton'
 import { useAnalyticsConsent } from '../context/AnalyticsConsentContext'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 export default function PrivacyPolicy() {
+  useDarkBodyBg()
   const navigate = useNavigate()
   const { openPreferences } = useAnalyticsConsent()
   const [activeSection, setActiveSection] = useState(0)
@@ -271,7 +273,6 @@ export default function PrivacyPolicy() {
         description="Read the ManageMyPg Privacy Policy to understand how we collect, use, and protect your personal and property data."
         canonical="/privacy-policy"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Top Scroll Progress Bar */}
       <motion.div
