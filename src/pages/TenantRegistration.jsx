@@ -110,6 +110,9 @@ export default function TenantRegistration({ ownerAssisted = false }) {
   const [agreedToTerms, setAgreedToTerms] = useState(false)
   const [showTermsModal, setShowTermsModal] = useState(false)
   const [termsModalChecked, setTermsModalChecked] = useState(false)
+  const [termsBlobUrl, setTermsBlobUrl] = useState('')
+  const [termsBlobLoading, setTermsBlobLoading] = useState(false)
+  const [termsBlobError, setTermsBlobError] = useState('')
 
   // Email OTP verification state (public self-registration only)
   const [otpSent, setOtpSent] = useState(false)
@@ -477,11 +480,11 @@ export default function TenantRegistration({ ownerAssisted = false }) {
   const validateStep3 = () => {
     const e = {}
     if (!aadhaarFile) e.aadhaar = 'Aadhaar document is required'
-    if (!agreedToTerms) e.agree = 'You must agree to the Terms & Privacy Policy'
+    if (!agreedToTerms) e.agree = `You must agree to ${pgDetails?.pgName || 'this PG'}'s Terms & Conditions and Privacy Policy`
 
     setErrors(e)
     if (Object.keys(e).length > 0) {
-      toast.error('Please upload Aadhaar and accept Terms & Privacy Policy')
+      toast.error(`Please upload Aadhaar and accept ${pgDetails?.pgName || 'PG'} Terms & Conditions`)
       return false
     }
     return true
@@ -621,6 +624,51 @@ export default function TenantRegistration({ ownerAssisted = false }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [showTermsModal])
+
+  // Fetch PG T&C PDF as a Blob URL so it renders inline inside <iframe>
+  // even when the backend sends X-Frame-Options: DENY or serves cross-origin.
+  useEffect(() => {
+    const rawUrl = pgDetails?.termsAndConditionsUrl
+    const fullUrl = rawUrl ? getFullImageUrl(rawUrl) : ''
+    const isImage = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(fullUrl || '')
+    if (!showTermsModal || !fullUrl || isImage) {
+      setTermsBlobUrl('')
+      setTermsBlobError('')
+      setTermsBlobLoading(false)
+      return
+    }
+
+    let objectUrl = ''
+    let cancelled = false
+    const loadPdfBlob = async () => {
+      try {
+        setTermsBlobLoading(true)
+        setTermsBlobError('')
+        const res = await fetch(fullUrl)
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const blob = await res.blob()
+        const pdfBlob =
+          blob.type === 'application/pdf'
+            ? blob
+            : new Blob([blob], { type: 'application/pdf' })
+        objectUrl = URL.createObjectURL(pdfBlob)
+        if (!cancelled) setTermsBlobUrl(objectUrl)
+      } catch {
+        if (!cancelled) {
+          setTermsBlobUrl('')
+          setTermsBlobError('Inline preview is unavailable. Open the document in a new tab to read it.')
+        }
+      } finally {
+        if (!cancelled) setTermsBlobLoading(false)
+      }
+    }
+    loadPdfBlob()
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [showTermsModal, pgDetails?.termsAndConditionsUrl])
 
   const openTermsModal = (e) => {
     e?.stopPropagation()
@@ -1194,15 +1242,15 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                       className="w-5 h-5 mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                     />
                     <span className="text-sm font-semibold text-slate-600 leading-relaxed">
-                      I agree to the{' '}
+                      I agree to{' '}
                       <button
                         type="button"
                         onClick={openTermsModal}
                         className="text-indigo-600 hover:text-indigo-700 underline inline-flex items-center gap-1 font-bold cursor-pointer"
                       >
-                        Terms &amp; Conditions <FileSearch size={13} />
+                        {pgDetails?.pgName ? `${pgDetails.pgName} Terms & Conditions` : 'PG Terms & Conditions'} <FileSearch size={13} />
                       </button>{' '}
-                      and{' '}
+                      and ManageMyPG{' '}
                       <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-indigo-600 underline">
                         Privacy Policy
                       </a>.
@@ -1256,10 +1304,10 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 truncate">
-                      Terms &amp; Conditions
+                      PG Terms &amp; Conditions
                     </h3>
-                    <p className="text-[11px] font-semibold text-slate-400 truncate">
-                      {pgDetails?.pgName || 'ManageMyPG'}
+                    <p className="text-[11px] font-semibold text-indigo-600 truncate">
+                      {pgDetails?.pgName || 'Assigned PG'}
                     </p>
                   </div>
                 </div>
@@ -1297,11 +1345,18 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                         alt="PG Terms and Conditions"
                         className="w-full h-auto rounded-xl border border-slate-200 bg-white"
                       />
-                    ) : (
+                    ) : termsBlobLoading ? (
+                      <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2 min-h-[260px] flex flex-col items-center justify-center">
+                        <Activity size={26} className="text-indigo-600 animate-spin" />
+                        <p className="text-xs font-bold text-slate-600">
+                          Loading {pgDetails?.pgName || 'PG'} Terms &amp; Conditions...
+                        </p>
+                      </div>
+                    ) : termsBlobUrl ? (
                       <div className="space-y-3 h-full flex flex-col">
                         <iframe
                           title="PG Terms and Conditions"
-                          src={fullTermsUrl}
+                          src={termsBlobUrl}
                           className="w-full flex-1 min-h-[420px] rounded-xl border border-slate-200 bg-white"
                         />
                         <a
@@ -1313,24 +1368,33 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                           Open Document in New Tab <ExternalLink size={13} />
                         </a>
                       </div>
+                    ) : (
+                      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-3">
+                        <p className="text-sm font-bold text-slate-800">
+                          {pgDetails?.pgName || 'PG'} Terms &amp; Conditions PDF
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {termsBlobError || 'Open the official document uploaded by the PG owner to review it.'}
+                        </p>
+                        <a
+                          href={fullTermsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
+                        >
+                          Open PG T&amp;C Document <ExternalLink size={13} />
+                        </a>
+                      </div>
                     )
                   })()
                 ) : (
                   <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-3">
                     <p className="text-sm font-bold text-slate-800">
-                      This PG has not uploaded a custom Terms &amp; Conditions document yet.
+                      PG T&amp;C Document Not Uploaded Yet
                     </p>
                     <p className="text-xs text-slate-500">
-                      By continuing, you agree to ManageMyPG&apos;s standard platform terms and privacy policy.
+                      {pgDetails?.pgName || 'This PG'} has not uploaded its own Terms &amp; Conditions document yet. Please contact the PG owner if you would like to review their house rules before registering.
                     </p>
-                    <a
-                      href="/terms-and-conditions"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100"
-                    >
-                      View Platform Terms <ExternalLink size={13} />
-                    </a>
                   </div>
                 )}
               </div>
@@ -1345,7 +1409,7 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                     className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                   />
                   <span className="text-xs sm:text-sm font-semibold text-slate-700">
-                    I have read and agree to the Terms &amp; Conditions
+                    I have read and agree to {pgDetails?.pgName ? `${pgDetails.pgName}'s` : 'the PG'} Terms &amp; Conditions
                   </span>
                 </label>
                 <div className="flex items-center justify-end gap-2.5">

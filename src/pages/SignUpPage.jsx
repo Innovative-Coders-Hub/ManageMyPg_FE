@@ -29,6 +29,7 @@ import SEO from '../components/SEO'
 import LogoImg from '../assets/managemypg.png'
 import PgSignUp from '../assets/pg-signup.jpg'
 import AnimatedCounter from '../components/AnimatedCounter'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 const containerVariants = {
   hidden: { opacity: 0, y: 16, scale: 0.98 },
@@ -54,6 +55,7 @@ const itemVariants = {
 }
 
 export default function SignUpPage() {
+  useDarkBodyBg()
   const navigate = useNavigate()
   const [username, setUserName] = useState('')
   const [fullName, setName] = useState('')
@@ -260,7 +262,6 @@ export default function SignUpPage() {
         title="Sign Up"
         description="Join ManageMyPg and start managing your PG portfolio efficiently with our comprehensive suite of tools."
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Unified Indigo-Slate Ambient Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/70 to-slate-950 pointer-events-none" />

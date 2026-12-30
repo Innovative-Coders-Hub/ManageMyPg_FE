@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import AuthImage from '../AuthImage'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X,
@@ -24,11 +25,15 @@ const TenantAvatar = ({ name, profileImageUrl }) => {
   if (fullUrl && !imgError) {
     return (
       <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 shadow-xs">
-        <img
+        <AuthImage
           src={fullUrl}
           alt={name}
           className="w-full h-full object-cover"
-          onError={() => setImgError(true)}
+          fallback={
+            <div className="w-full h-full bg-indigo-600 text-white font-black text-xs flex items-center justify-center">
+              {initials}
+            </div>
+          }
         />
       </div>
     )

@@ -39,6 +39,9 @@ body {
   color: var(--mmp-text-primary);
   @apply font-sans antialiased;
 }
+body.mmp-dark-bg {
+  background-color: #020617 !important;
+}
 html { scroll-behavior: smooth; }
 .header { @apply bg-white shadow p-4 flex items-center justify-between; }
 .container { @apply max-w-6xl mx-auto p-4; }

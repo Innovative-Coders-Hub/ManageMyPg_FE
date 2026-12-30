@@ -17,8 +17,10 @@ import {
 import { useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
 import ScrollToTopButton from '../components/ScrollToTopButton'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 export default function TermsAndConditions() {
+  useDarkBodyBg()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState('ALL')
@@ -205,7 +207,6 @@ export default function TermsAndConditions() {
         description="Review the Terms and Conditions for using ManageMyPg. Understand your rights and responsibilities as a property owner or tenant."
         canonical="/terms-and-conditions"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Top Scroll Progress Bar */}
       <motion.div

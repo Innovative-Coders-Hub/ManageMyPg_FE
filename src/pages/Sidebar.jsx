@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react'
+import AuthImage from '../components/AuthImage'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 import {
@@ -584,11 +585,11 @@ function SidebarProfile({ collapsed, mobile, onLogoutClick, profile }) {
     >
       <div className="h-8 w-8 rounded-lg bg-white/20 text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-white/20 shrink-0 shadow-xs">
         {fullImageUrl && !imgError ? (
-          <img
+          <AuthImage
             src={fullImageUrl}
             alt={displayName}
             className="h-full w-full object-cover"
-            onError={() => setImgError(true)}
+            fallback={displayName.charAt(0).toUpperCase()}
           />
         ) : (
           displayName.charAt(0).toUpperCase()

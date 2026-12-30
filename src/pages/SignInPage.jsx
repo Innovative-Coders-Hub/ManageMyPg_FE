@@ -20,8 +20,10 @@ import { ownerLogin, clearOwnerAuthCache } from '../api/ownerAuth'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
 import PgSignIn from '../assets/pg-signin.jpg'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 export default function SignInPage() {
+  useDarkBodyBg()
   const navigate = useNavigate()
   const location = useLocation()
   const redirectFrom = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//') ? location.state.from : null
@@ -56,8 +58,8 @@ export default function SignInPage() {
         ...(accountType ? { accountType } : {})
       })
       const data = loginResponse?.data ?? loginResponse
-      if (!data?.accessToken) {
-        throw new Error('Login response did not include an access token. Please try again.')
+      if (!data?.role) {
+        throw new Error('Login response did not include account role. Please try again.')
       }
 
       const isBlocked = data.isBlocked === true || data.isBlocked === 'true'
@@ -80,10 +82,10 @@ export default function SignInPage() {
       }
 
       clearOwnerAuthCache()
-      localStorage.setItem('accessToken', data.accessToken)
-      if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken)
-      else localStorage.removeItem('refreshToken')
-      localStorage.setItem('tokenType', data.tokenType || 'Bearer')
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+      localStorage.removeItem('tokenType')
+      localStorage.removeItem('tokenExpiry')
       localStorage.setItem('role', role)
 
       if (role === 'OWNER') {
@@ -135,7 +137,6 @@ export default function SignInPage() {
         description="Login to your ManageMyPg portal to manage your PG business, track payments, and monitor resident records."
         canonical="/manage/mypg/signin"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Unified Indigo-Slate Ambient Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/70 to-slate-950 pointer-events-none" />

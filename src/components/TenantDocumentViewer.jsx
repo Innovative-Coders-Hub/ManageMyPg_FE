@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getTenantDocument } from '../api/ownerAuth'
+import AuthImage from './AuthImage'
 
 export default function TenantDocumentViewer({
   documentId,
@@ -30,7 +31,9 @@ export default function TenantDocumentViewer({
     }
 
     if (!documentId) {
-      setFailed(true)
+      if (!documentUrl || hintPdf) {
+        setFailed(true)
+      }
       return () => {
         active = false
       }
@@ -55,6 +58,21 @@ export default function TenantDocumentViewer({
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [documentId, documentUrl])
+
+  if (!documentId && documentUrl && !isPdf) {
+    return (
+      <AuthImage
+        src={documentUrl}
+        alt={title}
+        className={imageClassName}
+        fallback={
+          <div className={`${className} text-xs font-semibold text-slate-500 py-8`} role="status">
+            Unable to load document.
+          </div>
+        }
+      />
+    )
+  }
 
   if (!src) {
     return (

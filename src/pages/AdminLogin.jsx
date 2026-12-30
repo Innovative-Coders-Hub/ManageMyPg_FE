@@ -21,6 +21,7 @@ import LogoImg from '../assets/managemypg.png'
 import PgExterior from '../assets/pg-exterior.jpg'
 import SEO from '../components/SEO'
 import AnimatedCounter from '../components/AnimatedCounter'
+import useDarkBodyBg from '../hooks/useDarkBodyBg'
 
 const containerVariants = {
   hidden: { opacity: 0, y: 18, scale: 0.98 },
@@ -46,6 +47,7 @@ const itemVariants = {
 }
 
 export default function AdminLogin() {
+  useDarkBodyBg()
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
@@ -80,17 +82,12 @@ export default function AdminLogin() {
       const apiResponse = response.data
       const loginData = apiResponse.data || apiResponse
 
-      if (!loginData?.accessToken) throw new Error('Invalid response format')
+      if (!loginData?.role && !loginData?.id) throw new Error('Invalid response format')
 
-      const { accessToken, refreshToken, expiresIn } = loginData
-      localStorage.setItem('accessToken', accessToken)
-      localStorage.setItem('tokenType', 'Bearer')
-      if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
-      if (expiresIn) {
-        const expiryMs = expiresIn > 10000 ? expiresIn : expiresIn * 1000
-        localStorage.setItem('tokenExpiry', Date.now() + expiryMs)
-      }
-
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+      localStorage.removeItem('tokenType')
+      localStorage.removeItem('tokenExpiry')
       localStorage.setItem('role', 'ADMIN')
       localStorage.setItem('isAdmin', 'true')
 
@@ -110,7 +107,6 @@ export default function AdminLogin() {
         description="Secure administrator portal for ManageMyPg. Authorized access only."
         canonical="/admin/login"
       />
-      <style dangerouslySetInnerHTML={{ __html: `body { background-color: #020617 !important; }` }} />
 
       {/* Unified Indigo-Slate Ambient Background + Subtle Grid */}
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950/75 to-slate-950 pointer-events-none" />

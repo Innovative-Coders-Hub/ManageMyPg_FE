@@ -1,4 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react'
+import AuthImage from './AuthImage'
 import { Link, useNavigate } from 'react-router-dom'
 import { clearLocalStoragePreservingAnalyticsConsent } from '../storage'
 import {
@@ -143,23 +144,16 @@ export default function TenantHeader({ tenant }) {
               <div className="relative group">
                 <button className="flex items-center gap-2 p-1 rounded-2xl hover:bg-slate-50 transition-all border border-transparent hover:border-slate-200">
                   <div className="h-10 w-10 min-w-[40px] rounded-xl bg-indigo-50 border-2 border-white shadow-sm flex items-center justify-center text-indigo-600 font-bold overflow-hidden relative">
-                    {tenant.profileImageUrl ? (
-                      <img
-                        src={getFullImageUrl(tenant.profileImageUrl)}
-                        alt="Profile"
-                        className="h-full w-full object-cover transition-transform group-hover:scale-110"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          e.target.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      className="h-full w-full flex items-center justify-center bg-indigo-50"
-                      style={{ display: tenant.profileImageUrl ? 'none' : 'flex' }}
-                    >
-                      <User size={22} strokeWidth={2.5} />
-                    </div>
+                    <AuthImage
+                      src={tenant.profileImageUrl}
+                      alt="Profile"
+                      className="h-full w-full object-cover transition-transform group-hover:scale-110"
+                      fallback={
+                        <div className="h-full w-full flex items-center justify-center bg-indigo-50">
+                          <User size={22} strokeWidth={2.5} />
+                        </div>
+                      }
+                    />
                   </div>
                   <ChevronDown size={14} className="text-slate-400 group-hover:text-slate-900 transition-transform group-hover:rotate-180" />
                 </button>

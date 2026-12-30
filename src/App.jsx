@@ -336,17 +336,17 @@ const hideSidebar =
   )
 }
 
-// Simple admin guard
+// Simple admin guard (authorization enforced server-side via HttpOnly session cookie)
 function RequireAdmin({ children }){
   const { pathname } = useLocation()
-  const isAdmin = typeof window !== 'undefined' && localStorage.getItem('isAdmin') === 'true' && Boolean(localStorage.getItem('accessToken'))
+  const isAdmin = typeof window !== 'undefined' && localStorage.getItem('isAdmin') === 'true'
   if (!isAdmin) return <Navigate to="/application/administrator/login" state={{ from: pathname }} replace />
   return children
 }
 
 function RequireOwner({ children }) {
   const { pathname, search } = useLocation()
-  const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true' && Boolean(localStorage.getItem('accessToken'))
+  const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true'
 
   if (!isOwner) {
     return <Navigate to="/manage/mypg/signin" state={{ from: `${pathname}${search || ''}` }} replace />
@@ -356,7 +356,7 @@ function RequireOwner({ children }) {
 }
 function RequireTenant({ children }) {
   const { pathname } = useLocation()
-  const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true' && Boolean(localStorage.getItem('accessToken'))
+  const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true'
 
   if (!isTenant) {
     return <Navigate to="/manage/mypg/signin" state={{ from: pathname }} replace />
@@ -366,11 +366,10 @@ function RequireTenant({ children }) {
 }
 function RequireAuthenticated({ children }) {
   const { pathname, search } = useLocation()
-  const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('accessToken'))
   const isOwner = typeof window !== 'undefined' && localStorage.getItem('isOwner') === 'true'
   const isTenant = typeof window !== 'undefined' && localStorage.getItem('isTenant') === 'true'
 
-  if (!hasToken || (!isOwner && !isTenant)) {
+  if (!isOwner && !isTenant) {
     return <Navigate to="/manage/mypg/signin" state={{ from: `${pathname}${search || ''}` }} replace />
   }
 

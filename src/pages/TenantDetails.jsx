@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import AuthImage from '../components/AuthImage'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -308,11 +309,15 @@ export default function TenantDetails() {
                      onClick={() => profileImageUrl && !imgError && setPreviewImage({ url: profileImageUrl, title: tenant.name })}
                 >
                   {profileImageUrl && !imgError ? (
-                    <img
+                    <AuthImage
                       src={profileImageUrl}
                       alt={tenant.name}
                       className="h-full w-full object-cover"
-                      onError={() => setImgError(true)}
+                      fallback={
+                        <div className="h-full w-full bg-[#1d7af2] flex items-center justify-center text-white font-black text-lg">
+                          {tenant.name ? tenant.name.charAt(0).toUpperCase() : '?'}
+                        </div>
+                      }
                     />
                   ) : (
                     <div className="h-full w-full bg-[#1d7af2] flex items-center justify-center text-white font-black text-lg">
