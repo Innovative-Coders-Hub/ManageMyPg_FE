@@ -1,20 +1,39 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import React from 'react';
 
-export default function PageHeader({ title, subtitle, showBack = true, children }){
-  const navigate = useNavigate()
+/**
+ * PageHeader Component
+ * Executive Top Header Template for Owner Portal Pages
+ */
+export default function PageHeader({ title, subtitle, backButton, children, icon: Icon }) {
   return (
-    <div className="mb-4 flex items-center gap-4">
-      {showBack && (
-        <button onClick={() => navigate(-1)} className="p-2 rounded-md hover:bg-gray-100">
-          <svg className="h-5 w-5 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
-        </button>
-      )}
-      <div>
-        <div className="text-2xl font-bold">{title}</div>
-        {subtitle && <div className="text-sm text-gray-500">{subtitle}</div>}
+    <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-xs relative overflow-hidden mb-6 group">
+      {/* Top Accent Gradient Bar */}
+      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 opacity-90" />
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+        <div className="min-w-0 flex items-center gap-3.5">
+          {Icon && (
+            <div className="h-11 w-11 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center font-black shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-300">
+              <Icon size={20} strokeWidth={2.2} />
+            </div>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug truncate">
+              {title}
+            </h1>
+            {subtitle && (
+              <p className="text-xs font-bold text-slate-500 tracking-wide mt-0.5 opacity-90">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-start md:justify-end gap-2 sm:gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+          {children}
+          {backButton}
+        </div>
       </div>
-      <div className="ml-auto">{children}</div>
     </div>
-  )
+  );
 }

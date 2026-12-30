@@ -1,283 +1,537 @@
 // src/pages/PgDetail.jsx
 import React, { useState, useMemo, useEffect } from 'react'
-import PageHeader from '../components/PageHeader'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useAppScope } from '../context/AppScopeContext'
 import dayjs from 'dayjs'
-import {createFloor , getFloorsByPg ,createBed} from '../api/ownerAuth'
+import toast from 'react-hot-toast'
+import { motion, AnimatePresence } from 'framer-motion'
+import PageHeader from '../components/PageHeader'
+import PageLoader from '../components/PageLoader'
+import SEO from '../components/SEO'
+import { formatRoomName } from '../components/utills/stringUtils'
+import {
+  createFloor,
+  getFloorsByPg,
+  getPgDetailsById,
+  createBed,
+  deleteBed,
+  activateBed,
+  transferBed,
+  isPgApproved
+} from '../api/ownerAuth'
+import { getAllPgs } from '../api/ownerDashboardApi'
+import {
+  Building2,
+  MapPin,
+  Users,
+  LayoutGrid,
+  Plus,
+  Filter,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
+  RefreshCw,
+  Info,
+  Sparkles,
+  ArrowRight,
+  Home,
+  Bed as BedIcon,
+  CheckCircle2,
+  X,
+  Loader2,
+  TrendingUp,
+  Percent,
+  Layers,
+  DoorOpen,
+  ArrowLeft,
+  Calendar,
+  ArrowRightLeft
+} from 'lucide-react'
 
+import bedAvailableImg from '../assets/bed_availabe.png'
+import bedOccupiedImg from '../assets/bed_occupied.png'
+import bedReservedImg from '../assets/bed_reserved.png'
+import bedDeletedImg from '../assets/bed_deleted.png'
+import CustomDropdown from '../components/CustomDropdown'
 
-const ChevronIcon = ({ open }) => (
-  <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} fill="currentColor">
-    <path d="M7 10l5 5 5-5H7z" />
-  </svg>
-)
+// Preload assets for faster rendering
+const statusImages = {
+  available: bedAvailableImg,
+  occupied: bedOccupiedImg,
+  vacating: bedOccupiedImg,
+  booked: bedReservedImg,
+  deleted: bedDeletedImg
+};
 
-/* ---------------- Bed button ---------------- */
-function Bed({ bed, context }) {
-      const navigate = useNavigate()
-      const today = dayjs()
+Object.values(statusImages).forEach(src => {
+  const img = new Image();
+  img.src = src;
+});
 
-  const isOccupied = bed.occupied === true
+const isVacatingSoon = (endDate, today = dayjs()) => {
+  if (!endDate) return false
+  const end = dayjs(endDate)
+  if (!end.isValid()) return false
+  const diff = end.startOf('day').diff(today.startOf('day'), 'day')
+  return diff >= 0 && diff <= 7
+}
 
-    let status = isOccupied ? 'occupied' : 'available'
-
-    // 🔴 Backend does NOT provide tenant/end date yet
-    // Vacating can only work when BE sends endDate
-    if (isOccupied && bed.endDate) {
-      const end = dayjs(bed.endDate)
-      if (end.isValid() && end.diff(today, 'day') <= 7) {
-        status = 'vacating'
-      }
+const getBedStatus = (bed, today = dayjs()) => {
+  if (!bed) return 'available'
+  if (bed.deleted === true) return 'deleted'
+  if (bed.occupied === true) {
+    const isShortTerm = bed.joiningType === 'DAILY' || bed.joiningType === 'WEEKLY'
+    const effectiveEndDate = bed.vacatingDate || (isShortTerm ? bed.expectedCheckoutDate : null)
+    if (isVacatingSoon(effectiveEndDate, today)) {
+      return 'vacating'
     }
-
-
-  const tones = {
-    available: 'border-green-300 bg-green-50 hover:bg-green-100',
-    occupied: 'border-red-300 bg-red-50 hover:bg-red-100',
-    vacating: 'border-amber-300 bg-amber-50 hover:bg-amber-100',
+    return 'occupied'
   }
+  if (bed.booked === true) return 'booked'
+  return 'available'
+}
+
+function formatFloorTitle(rawVal) {
+  if (!rawVal && rawVal !== 0) return 'Floor'
+  let str = String(rawVal).trim()
+  str = str.replace(/^(floor\s*)+/i, 'Floor ')
+  if (/^floor\b/i.test(str)) {
+    return str
+  }
+  return `Floor ${str}`
+}
+
+function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgClass = 'bg-indigo-50', isAccent = false }) {
+  if (isAccent) {
+    colorClass = 'text-white'
+    bgClass = 'bg-indigo-600'
+  }
+  return (
+    <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-3 sm:gap-4 hover:shadow-sm transition-all cursor-default min-w-0">
+      <div className={`h-9 w-9 sm:h-10 sm:w-10 rounded-xl ${bgClass} ${colorClass} flex items-center justify-center shrink-0 border border-slate-100`}>
+        <Icon className="w-4 h-4 sm:w-5 h-5" />
+      </div>
+      <div className="min-w-0">
+        <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate">{label}</div>
+        <div className="text-sm sm:text-base font-black text-slate-900 leading-tight truncate">{value}</div>
+      </div>
+    </div>
+  )
+}
+
+const RoomCard = React.memo(React.forwardRef(({ room, onAddBed, onDeleteBed, onTransferBed, isFilterActive }, ref) => {
+  const occupiedCount = (room.beds || []).filter(b => b.occupied && !b.deleted).length
+  const totalBedsCount = (room.beds || []).filter(b => !b.deleted).length
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-[#cce1fb] hover:shadow-sm transition-all flex flex-col h-full"
+    >
+      <div className="flex justify-between items-start mb-4 pb-3 border-b border-slate-100">
+        <div>
+          <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
+            <DoorOpen size={16} className="text-[#1d7af2] shrink-0" />
+            {formatRoomName(room.number)}
+          </h4>
+          <div className="flex gap-1.5 mt-2">
+            <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border ${room.ac ? 'bg-[#eaf3ff] text-[#1d7af2] border-[#cce1fb]' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+              {room.ac ? 'AC' : 'Non-AC'}
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 text-[8px] font-black uppercase tracking-widest border border-slate-200">
+              {room.sharing} Sharing
+            </span>
+          </div>
+        </div>
+        <div className="text-right">
+          <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Occupancy</span>
+          <span className="text-[10px] font-black text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 block">
+            {occupiedCount}/{totalBedsCount} Beds
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1">
+        <AnimatePresence mode="popLayout">
+          {(room.beds || []).map(bed => (
+            <Bed
+              key={bed.id}
+              id={bed.id}
+              name={bed.name}
+              status={bed.status}
+              deleted={bed.deleted}
+              tenantName={bed.tenantName}
+              onDelete={() => onDeleteBed(bed)}
+              onTransfer={() => onTransferBed(bed)}
+            />
+          ))}
+        </AnimatePresence>
+        {!isFilterActive && (
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={onAddBed}
+            className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 hover:border-[#1d7af2] hover:text-[#1d7af2] hover:bg-[#eaf3ff]/50 transition-all group cursor-pointer"
+            title="Add Bed to Room"
+          >
+            <Plus size={18} className="group-hover:scale-110 transition-transform mb-0.5" />
+            <span className="text-[7.5px] font-black uppercase tracking-wider">Add Bed</span>
+          </motion.button>
+        )}
+      </div>
+    </motion.div>
+  )
+}))
+
+const Bed = React.memo(React.forwardRef(function Bed({ id, name, status, deleted, tenantName, onDelete, onTransfer }, ref) {
+  const navigate = useNavigate()
+  const { setActiveBedId } = useAppScope()
 
   const go = () => {
-   navigate(`/beds/${encodeURIComponent(bed.id)}`, {
-      state: { bedName: bed.name }
-        })
+    setActiveBedId(id)
+    navigate('/bed-details', {
+      state: { bedName: name }
+    })
   }
 
   return (
-    <button
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0 }}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.95 }}
       onClick={go}
-      className={`relative w-20 h-20 rounded-xl border transition shadow-sm ${tones[status]}`}
-      title={bed.tenant ? bed.tenant.name : 'Available'}
+      className={`group relative aspect-square rounded-2xl border flex flex-col items-center justify-center cursor-pointer transition-all duration-300 shadow-sm bg-white hover:shadow-md transform-gpu will-change-transform ${
+        status === 'available' ? 'border-emerald-100' :
+        status === 'occupied' ? 'border-[#cce1fb]' :
+        status === 'vacating' ? 'border-amber-100' :
+        status === 'booked' ? 'border-purple-100' : 'border-slate-100'
+      }`}
     >
-      {/* Status strip */}
-      <div
-        className={`absolute top-0 left-0 right-0 h-1 rounded-t-xl ${
-          status === 'available'
-            ? 'bg-green-500'
-            : status === 'vacating'
-            ? 'bg-amber-500'
-            : 'bg-red-500'
-        }`}
-      />
+      {/* Background Image - Maximum Clarity */}
+      <div className="absolute inset-0 flex items-center justify-center p-1 transition-transform duration-300 group-hover:scale-105 bg-slate-50/50 rounded-2xl overflow-hidden transform-gpu">
+        <img
+          src={statusImages[status]}
+          alt={status}
+          loading="eager"
+          decoding="async"
+          fetchpriority="high"
+          className="w-full h-full object-contain opacity-100 drop-shadow-sm transform-gpu transition-opacity duration-200"
+          onLoad={(e) => e.target.style.opacity = 1}
+          style={{ opacity: 0, imageRendering: 'auto' }}
+        />
+      </div>
 
-      {/* Bed ID */}
-      <div className="flex flex-col items-center justify-center h-full">
-        <div className="text-lg font-bold text-gray-800">
-          {bed.name }
-        </div>
-
-        <div className="text-[10px] text-gray-600 mt-1 text-center px-1 truncate">
-          {bed.tenant ? bed.tenant.name : 'Vacant'}
+      {/* Bed Name Top Left - Professional Badge */}
+      <div className="absolute top-0.5 left-0.5 z-10">
+        <div className="bg-slate-900/90 text-white text-[9px] font-black px-1.5 py-0.5 rounded-lg shadow-lg backdrop-blur-sm uppercase tracking-tighter border border-white/20">
+          {name}
         </div>
       </div>
+
+      {/* Footer Status Overlay - High Visibility */}
+      <div className="absolute bottom-0 left-0 right-0 z-10 px-1 pb-1">
+        <div className={`w-full py-0.5 rounded-lg text-center backdrop-blur-md border border-white/30 shadow-sm ${
+          status === 'available' ? 'bg-emerald-500/95 text-white' :
+          status === 'occupied' ? 'bg-[#1d7af2]/95 text-white' :
+          status === 'vacating' ? 'bg-amber-500/95 text-white' :
+          status === 'booked' ? 'bg-purple-600/95 text-white' : 'bg-slate-500/95 text-white'
+        }`}>
+           <span className="text-[7px] font-black uppercase tracking-normal truncate block px-0.5 drop-shadow-sm">
+            {deleted ? 'Deleted' :
+             status === 'occupied' || status === 'vacating' ? (tenantName || 'Occupied') :
+             status === 'booked' ? 'Booked' : 'Available'}
+          </span>
+        </div>
+      </div>
+
+      <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all z-20">
+        {!deleted && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onTransfer()
+            }}
+            className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-md flex items-center justify-center hover:scale-110 active:scale-95 text-[#1d7af2]"
+            title="Transfer Bed Asset"
+          >
+            <ArrowRightLeft size={12} />
+          </button>
+        )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onDelete(id)
+          }}
+          className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-md flex items-center justify-center hover:scale-110 active:scale-95"
+        >
+          {deleted ? (
+            <RefreshCw size={12} className="text-amber-500" />
+          ) : (
+            <Trash2 size={12} className="text-rose-500" />
+          )}
+        </button>
+      </div>
+
+      {/* Top Right Status Dot */}
+      <div className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full z-10 border border-white shadow-sm ${
+        status === 'available' ? 'bg-emerald-400' :
+        status === 'occupied' ? 'bg-indigo-400' :
+        status === 'vacating' ? 'bg-amber-400' :
+        status === 'booked' ? 'bg-purple-400' : 'bg-slate-300'
+      }`} />
+    </motion.div>
+  )
+}))
+
+function FilterPill({ active, onClick, label, icon: Icon, activeClass }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${
+        active
+          ? `${activeClass} shadow-md`
+          : 'bg-white border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-600'
+      }`}
+    >
+      <Icon size={12} />
+      {label}
     </button>
   )
 }
 
 
-/* ---------------- Sticky toolbar component ---------------- */
-function StickyToolbar({ floorNumber, setFloorNumber, addFloor, filters, setFilters }) {
-  // compact pill builder
+function Toolbar({ filters, setFilters, pgs = [], selectedPgId = '', onPgChange, loadingPgs = false }) {
   const pills = [
-    { key: 'ac', label: 'AC', on: 'bg-sky-100 border-sky-300 text-sky-800', off: 'bg-white border-sky-200 text-sky-700 hover:bg-sky-50' },
-    { key: 'nonac', label: 'Non-AC', on: 'bg-red-100 border-red-300 text-red-800', off: 'bg-white border-red-200 text-red-700 hover:bg-red-50' },
-    { key: 'available', label: 'Available', on: 'bg-green-100 border-green-300 text-green-800', off: 'bg-white border-green-200 text-green-700 hover:bg-green-50' },
-    { key: 'vacatingSoon', label: 'Vacating ≤ 7d', on: 'bg-amber-100 border-amber-300 text-amber-800', off: 'bg-white border-amber-200 text-amber-700 hover:bg-amber-50' }
+    { key: 'ac', label: 'AC', icon: Sparkles, activeClass: 'bg-indigo-600 border-indigo-500 text-white' },
+    { key: 'nonac', label: 'Non-AC', icon: Home, activeClass: 'bg-slate-900 border-slate-800 text-white' },
+    { key: 'available', label: 'Available', icon: CheckCircle2, activeClass: 'bg-emerald-600 border-emerald-500 text-white' },
+    { key: 'booked', label: 'Booked', icon: Calendar, activeClass: 'bg-purple-600 border-purple-500 text-white' },
+    { key: 'vacatingSoon', label: 'Vacating', icon: TrendingUp, activeClass: 'bg-amber-500 border-amber-400 text-white' }
   ]
 
   return (
-    // Toolbar scrolls with page now (no sticky)
-    <div className="z-40">
-      {/* <div className="rounded-2xl border bg-white/80 backdrop-blur-md p-3 shadow-sm"> */}
-        <div className="flex flex-col gap-3">
-          {/* Filters (right) */}
-          <div className="w-full rounded-xl border p-3">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-800 text-sm">Filters</h3>
-              <button
-                type="button"
-                className="px-2 py-1 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700"
-                onClick={() => setFilters({ ac: false, nonac: false, available: false, vacatingSoon: false })}
-                aria-label="Clear filters"
-              >
-                Clear
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {pills.map(f => (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setFilters(prev => ({ ...prev, [f.key]: !prev[f.key] }))}
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full border text-sm transition ${filters[f.key] ? f.on : f.off}`}
-                  aria-pressed={!!filters[f.key]}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-2xl text-slate-400 mr-1">
+          <Filter size={12} />
+          <span className="text-[9px] font-black uppercase tracking-widest">Filters</span>
         </div>
-      {/* </div> */}
+        {pills.map(p => (
+          <FilterPill
+            key={p.key}
+            active={filters[p.key]}
+            onClick={() => setFilters(prev => ({ ...prev, [p.key]: !prev[p.key] }))}
+            label={p.label}
+            icon={p.icon}
+            activeClass={p.activeClass}
+          />
+        ))}
+        {(filters.ac || filters.nonac || filters.available || filters.booked || filters.vacatingSoon) && (
+          <button
+            onClick={() => setFilters({ ac: false, nonac: false, available: false, booked: false, vacatingSoon: false })}
+            className="text-[9px] font-black text-rose-500 bg-rose-50 px-4 py-2.5 rounded-2xl uppercase tracking-widest hover:bg-rose-100 transition-colors ml-2 border border-rose-100"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      {pgs.length > 0 && (
+        <div className="w-full sm:w-64 lg:w-72 shrink-0 lg:ml-auto">
+          <CustomDropdown
+            label="Property Scope"
+            value={selectedPgId}
+            options={pgs.map(p => ({ id: p.id, label: p.pgName }))}
+            onChange={onPgChange}
+            icon={Building2}
+            disabled={loadingPgs}
+            className="w-full"
+          />
+        </div>
+      )}
     </div>
   )
 }
 
 /* ================= Page ================= */
 export default function PgDetail() {
-  const { id } = useParams()
-  
+  const { id: routePgId } = useParams()
+  const { activePgDetailId, setActivePgDetailId, setActivePgId } = useAppScope()
+  const id = activePgDetailId || routePgId
   const navigate = useNavigate()
+  const [pgList, setPgList] = useState([])
+  const [loadingPgList, setLoadingPgList] = useState(false)
   const [pg, setPg] = useState(null)
-  const [showAddRoom, setShowAddRoom] = useState(null) // { floor }
-  const [showAddBed, setShowAddBed] = useState(null) // { floor, roomNumber, onSave }
+  const [loading, setLoading] = useState(true)
+  const [showAddRoom, setShowAddRoom] = useState(null)
+  const [showAddBed, setShowAddBed] = useState(null)
   const [roomForm, setRoomForm] = useState({ number: '', sharing: 2, ac: false, beds: [] })
-  // const [bedForm, setBedForm] = useState({ id: '', tenantName: '' })
   const [bedForm, setBedForm] = useState({ id: '' })
   const [formError, setFormError] = useState('')
-
-  const [filters, setFilters] = useState({ ac: false, nonac: false, available: false, vacatingSoon: false })
+  const [filters, setFilters] = useState({ ac: false, nonac: false, available: false, booked: false, vacatingSoon: false })
   const [openFloors, setOpenFloors] = useState({})
-  const [floorNumber, setFloorNumber] = useState('')
-const [showAddFloor, setShowAddFloor] = useState(false)
-const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
-const [floorForm, setFloorForm] = useState({
-  name: '',
-  roomCount: 0,
-  rooms: [],
-})
+  const [showAddFloor, setShowAddFloor] = useState(false)
+  const [floorForm, setFloorForm] = useState({ name: '', roomCount: 0, rooms: [] })
+  const [creatingFloor, setCreatingFloor] = useState(false)
+  const [floorSuccess, setFloorSuccess] = useState(false)
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
+  const [deleteBedTarget, setDeleteBedTarget] = useState(null)
+  const [activateBedTarget, setActivateBedTarget] = useState(null)
+  const [transferBedTarget, setTransferBedTarget] = useState(null)
+  const [transferForm, setTransferForm] = useState({ targetFloorId: '', targetRoomId: '', newBedName: '', reason: '' })
+  const [actionLoading, setActionLoading] = useState(false)
+  const [actionSuccess, setActionSuccess] = useState(false)
 
-const [floorSuccess, setFloorSuccess] = useState(false)
+  const getNextBedName = (beds = []) => {
+    const activeBeds = beds.filter(b => !b.deleted)
+    if (activeBeds.length === 0) return 'B1'
 
-const updateRoomCount = (count) => {
-  const n = Number(count)
-  if (!Number.isFinite(n) || n <= 0) return
+    let maxNum = 0
+    activeBeds.forEach(b => {
+      const name = b.name || ''
+      const match = name.match(/\d+/)
+      if (match) {
+        const num = parseInt(match[0], 10)
+        if (num > maxNum) maxNum = num
+      }
+    })
 
-  setFloorForm(prev => ({
-    ...prev,
-    roomCount: n,
-    rooms: Array.from({ length: n }, (_, i) => ({
-      name: `Room ${i + 1}`,
-      sharing: 2,
-      ac: false,
-      beds: [],
-    })),
-  }))
-}
+    if (maxNum > 0) {
+      return `B${maxNum + 1}`
+    }
 
-const resetFloorForm = () => {
-  setFloorForm({
-    name: '',
-    roomCount: 0,
-    rooms: [],
-  })
-  setFloorSuccess(false)
-  setFormError('')
-}
+    return `B${activeBeds.length + 1}`
+  }
 
-const normalizeFloorsFromBE = (floors = []) =>
-  
-  floors.map(floor => ({
-    id: floor.id, // ✅ keep backend id
-    number: String(floor.floorName).trim(),
-    rooms: (floor.roomsResponses || []).map(room => ({
-      id: room.id, // ✅ keep backend id
-      number: room.roomName,
-      sharing: room.sharing,
-      ac:
-        String(room.roomType).toUpperCase().includes('AC') &&
-        !String(room.roomType).toUpperCase().includes('NON'),
-          beds: (room.bedResponseList || []).map(bed => ({
-            id: bed.id,
-            name: bed.bedName,
-            occupied: bed.occupied,
-            endDate: bed.endDate || null,
-            tenant: null
-          }))
+  const updateRoomCount = (count) => {
+    const n = Number(count)
+    if (!Number.isFinite(n) || n <= 0) return
+    setFloorForm(prev => ({
+      ...prev,
+      roomCount: n,
+      rooms: Array.from({ length: n }, (_, i) => ({
+        name: `Room ${i + 1}`,
+        sharing: 2,
+        ac: false,
+        beds: [],
+      })),
     }))
-  }))
-
-
-// const normalizeFloorFromBE = (floorResponse) => {
-//   if (!floorResponse) return null
-
-//   return {
-//     number: floorResponse.floorName, // UI expects f.number
-//     rooms: (floorResponse.roomsResponses || []).map(room => ({
-//       number: room.roomName,          // UI expects r.number
-//       sharing: room.sharing,
-//       ac: room.roomType === 'AC',
-//       beds: (room.bedResponseList || []).map(bed => ({
-//         id: bed.id,
-//         name: bed.bedName,
-//                      // default from BE
-//         tenant: null                  // default from BE
-//       }))
-//     }))
-//   }
-// }
-
-const isFloorFormDirty = () => {
-  if (!floorForm) return false
-  if (floorForm.name) return true
-  if (floorForm.roomCount > 0) return true
-  if ((floorForm.rooms || []).length > 0) return true
-  return false
-}
-const handleCloseAddFloor = () => {
-  if (isFloorFormDirty()) {
-    setShowDiscardConfirm(true)
-    return
   }
 
-  resetFloorForm()
-  setShowAddFloor(false)
-}
+  const resetFloorForm = () => {
+    setFloorForm({ name: '', roomCount: 0, rooms: [] })
+    setFloorSuccess(false)
+    setFormError('')
+  }
 
-
-  // ROOM CARD width constant — adjust if you want more/less per row
-  // const ROOM_CARD_WIDTH = 'w-64'
-
-
-useEffect(() => {
-  async function fetchPg() {
-    try {
-      const floorsResponse = await getFloorsByPg(id)
-      const floors = normalizeFloorsFromBE(floorsResponse)
-
-      setPg(prev => ({
-        ...prev,
-        id,
-        floors,
+  const normalizeFloorsFromBE = (floors = []) =>
+    floors.map(floor => ({
+      id: floor.id,
+      number: floor.floorName,
+      rooms: (floor.roomsResponses || []).map(room => ({
+        id: room.id,
+        number: room.roomName,
+        sharing: room.sharing,
+        ac: String(room.roomType).toUpperCase().includes('AC') && !String(room.roomType).toUpperCase().includes('NON'),
+        beds: (room.bedResponseList || []).map(bed => ({
+          id: bed.id,
+          name: bed.bedName,
+          occupied: bed.isOccupied,
+          booked: bed.isBooked,
+          deleted: bed.isDeleted,
+          vacatingDate: bed.vacatingDate,
+          bookedTillDate: bed.bookedTillDate,
+          tenantName: bed.tenantName,
+          joiningType: bed.joiningType,
+          expectedCheckoutDate: bed.expectedCheckoutDate
+        }))
       }))
-    } catch (err) {
-      console.error(err)
-      setPg(null)
+    }))
+
+  const isFloorFormDirty = () => {
+    if (!floorForm) return false
+    if (floorForm.name) return true
+    if (floorForm.roomCount > 0) return true
+    return false
+  }
+
+  const handleCloseAddFloor = () => {
+    if (isFloorFormDirty()) {
+      setShowDiscardConfirm(true)
+    } else {
+      resetFloorForm()
+        setShowAddFloor(false)
     }
   }
 
-  if (id) fetchPg()
-}, [id])
-
-
-
-
-    const addFloor = (e) => {
-      e.preventDefault()
-      if (!floorNumber?.trim()) return
-
-      setPg(prev => {
-        if (!prev) return prev
-        if ((prev.floors || []).some(f => String(f.number) === String(floorNumber).trim())) return prev
-        return {
-          ...prev,
-          floors: [...(prev.floors || []), { number: String(floorNumber).trim(), rooms: [] }]
-        }
+  useEffect(() => {
+    let active = true
+    setLoadingPgList(true)
+    getAllPgs()
+      .then((data) => {
+        if (!active) return
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])
+        setPgList(list)
       })
-      setFloorNumber('')
+      .catch(() => {
+        if (active) setPgList([])
+      })
+      .finally(() => {
+        if (active) setLoadingPgList(false)
+      })
+    return () => { active = false }
+  }, [])
+
+  const handlePgChange = (nextPgId) => {
+    if (!nextPgId || nextPgId === id) return
+    setActivePgDetailId(nextPgId)
+    setActivePgId(nextPgId)
+    if (routePgId) {
+      navigate(`/pg/${nextPgId}`, { replace: true })
+    }
+  }
+
+  useEffect(() => {
+    if (!id) {
+      navigate('/my-pgs', { replace: true })
+      return
+    }
+    async function fetchPg() {
+      try {
+        setLoading(true)
+        const [floorsResponse, pgDetails] = await Promise.all([
+          getFloorsByPg(id),
+          getPgDetailsById(id)
+        ])
+        const floors = normalizeFloorsFromBE(
+          Array.isArray(floorsResponse)
+            ? floorsResponse
+            : floorsResponse?.data || []
+        )
+        setPg({ ...pgDetails, id, floors })
+
+        const initialOpenState = floors.reduce((acc, floor) => {
+          acc[floor.id] = true
+          return acc
+        }, {})
+        setOpenFloors(initialOpenState)
+      } catch (err) {
+        console.error('Failed to fetch PG detail:', err)
+      } finally {
+        setLoading(false)
+      }
     }
 
+    fetchPg()
+  }, [id, navigate])
+
+  const today = useMemo(() => dayjs(), [])
 
   const matchesRoomFilters = (room) => {
     const { ac, nonac } = filters
@@ -286,638 +540,1102 @@ useEffect(() => {
     if (nonac && !room.ac) return true
     return false
   }
-const filteredBedsForRoom = (room) => {
-  const { available, vacatingSoon } = filters;
-  if (!available && !vacatingSoon) return room.beds || [];
 
-  const today = dayjs();
+  const filteredBedsForRoom = (room) => {
+    const { available, vacatingSoon, booked } = filters;
 
-  return (room.beds || []).filter(bed => {
-    const isAvailable = !bed.occupied;
-    let isVacSoon = false;
-    if (bed.occupied && bed.endDate) {
-      const end = dayjs(bed.endDate);
-      isVacSoon = end.isValid() && end.diff(today, 'day') <= 7;
-    }
-    return (available && isAvailable) || (vacatingSoon && isVacSoon);
-  });
-};
+    // Always calculate status for all beds in this room once
+    const bedsWithStatus = (room.beds || []).map(bed => ({
+      ...bed,
+      status: getBedStatus(bed, today)
+    }));
 
+    if (!available && !vacatingSoon && !booked) return bedsWithStatus;
 
- const filteredFloors = useMemo(() => {
-  if (!pg) return []
+    return bedsWithStatus.filter(bed => {
+      return (
+        (available && bed.status === 'available') ||
+        (vacatingSoon && bed.status === 'vacating') ||
+        (booked && bed.status === 'booked')
+      )
+    })
+  };
 
-  return (pg.floors || []).map(floor => {
-    const rooms = (floor.rooms || [])
-      .filter(matchesRoomFilters)
-      .map(r => ({
-        ...r,
-        beds: filteredBedsForRoom(r), // may be empty
-      }))
+  const hasBedStatusFilter = Boolean(filters.available || filters.booked || filters.vacatingSoon)
+  const isAnyFilterActive = Boolean(filters.ac || filters.nonac || hasBedStatusFilter)
 
-    return { ...floor, rooms }
-  })
-}, [pg, filters])
-
-
-      const totalBeds =
-        pg?.floors?.reduce(
-          (sum, f) =>
-            sum +
-            (f.rooms || []).reduce(
-              (rSum, r) => rSum + (r.beds?.length || 0),
-              0
-            ),
-          0
-        ) || 0
-
-      const filledBeds =
-        pg?.floors?.reduce(
-          (sum, f) =>
-            sum +
-            (f.rooms || []).reduce(
-              (rSum, r) => rSum + (r.beds || []).filter(b => !!b.tenant).length,
-              0
-            ),
-          0
-        ) || 0
-
-  // helpers for tenants
-  const getPgTenants = () => {
+  const filteredFloors = useMemo(() => {
     if (!pg) return []
-    const list = []
-    ;(pg.floors || []).forEach(f => {
-      (f.rooms || []).forEach(r => {
-        (r.beds || []).forEach(b => {
-          if (b.tenant && b.tenant.name) list.push({ name: b.tenant.name, floor: f.number, room: r.number, bedId: b.id })
-        })
+    return (pg.floors || [])
+      .map(floor => {
+        const rooms = (floor.rooms || [])
+          .filter(matchesRoomFilters)
+          .map(r => ({
+            ...r,
+            beds: filteredBedsForRoom(r),
+          }))
+          .filter(room => !hasBedStatusFilter || room.beds.length > 0)
+        return { ...floor, rooms }
       })
-    })
-    return list
-  }
-  const pgTenants = useMemo(() => getPgTenants(), [pg])
-  const findTenantAssignment = (tenantName) => {
-    if (!tenantName || !pg) return null
-    const name = String(tenantName).trim().toLowerCase()
-    for (const f of (pg.floors || [])) {
-      for (const r of (f.rooms || [])) {
-        for (const b of (r.beds || [])) {
-          if (b.tenant && b.tenant.name && String(b.tenant.name).trim().toLowerCase() === name) {
-            return { floor: f.number, room: r.number, bedId: b.id }
-          }
-        }
-      }
-    }
-    return null
-  }
+      .filter(floor => !isAnyFilterActive || floor.rooms.length > 0)
+  }, [pg, filters, hasBedStatusFilter, isAnyFilterActive])
 
-  const addRoomToFloor = (floorNumber, roomData) => {
-    setPg(prev => {
-      if (!prev) return prev
-      const floors = (prev.floors || []).map(f => ({ ...f }))
-      const idx = floors.findIndex(x => x.number === floorNumber)
-      if (idx === -1) return prev
-      const rooms = [...(floors[idx].rooms || []), roomData]
-      floors[idx] = { ...floors[idx], rooms }
-      return { ...prev, floors }
-    })
-  }
+  const totalBeds = pg?.floors?.reduce((sum, f) => sum + (f.rooms || []).reduce((rSum, r) => rSum + (r.beds?.filter(b => !b.deleted).length || 0), 0), 0) || 0
+  const filledBedsCount = pg?.floors?.reduce((sum, f) => sum + (f.rooms || []).reduce((rSum, r) => rSum + (r.beds || []).filter(b => b.occupied === true && !b.deleted).length, 0), 0) || 0
+  const totalRoomsCount = pg?.floors?.reduce((sum, f) => sum + (f.rooms?.length || 0), 0) || 0
 
-  const addBedToRoom = (floorNumber, roomNumber, bedData) => {
-    setPg(prev => {
-      if (!prev) return prev
-      const floors = (prev.floors || []).map(f => ({ ...f, rooms: (f.rooms || []).map(r => ({ ...r })) }))
-      const fIndex = floors.findIndex(f => f.number === floorNumber)
-      if (fIndex === -1) return prev
-      const rooms = floors[fIndex].rooms
-      const rIndex = rooms.findIndex(r => String(r.number) === String(roomNumber))
-      if (rIndex === -1) return prev
-      const beds = [...(rooms[rIndex].beds || []), bedData]
-      rooms[rIndex] = { ...rooms[rIndex], beds }
-      floors[fIndex] = { ...floors[fIndex], rooms }
-      return { ...prev, floors }
-    })
-  }
-const totalRooms =  pg?.floors?.reduce((sum, f) => sum + (f.rooms?.length || 0), 0) || 0
-  if (!pg) {
+  if (loading) {
     return (
-      <div className="max-w-6xl px-4 py-6">
-        <div className="mb-4">
-          <PageHeader title="PG not found" showBack={true} />
-        </div>
-        <div className="text-gray-600">We couldn’t find a PG with id “{id}”.</div>
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center">
+        <PageLoader show={true} fullScreen={false} message="Loading property units" />
       </div>
     )
   }
-  const pgDisplayName =
-  pg?.pgName ||
-  'PG'
 
+  if (!pg) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-white p-12 rounded-[2.5rem] border border-slate-200 text-center shadow-xl shadow-slate-200/50"
+        >
+          <div className="w-20 h-20 bg-slate-50 rounded-xl flex items-center justify-center text-slate-300 mx-auto mb-6">
+            <Building2 size={40} />
+          </div>
+          <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">PG Not Found</h2>
+          <p className="text-slate-500 font-medium mb-8">We couldn't locate the PG details you're looking for.</p>
+          <button
+            onClick={() => navigate('/my-pgs')}
+            className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+          >
+            Back to Portfolio
+          </button>
+        </motion.div>
+      </div>
+    )
+  }
+
+  if (pg && !isPgApproved(pg)) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] flex items-center justify-center p-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-white rounded-2xl p-10 text-center max-w-md border border-amber-200 shadow-xl"
+        >
+          <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 mx-auto mb-5 border border-amber-200">
+            <Building2 size={32} />
+          </div>
+          <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Pending Admin Approval</h2>
+          <p className="text-xs font-medium text-slate-600 mb-6 leading-relaxed">
+            <strong>{pg.pgName}</strong> is currently awaiting admin approval. Floor, room, and bed operations are locked until approved.
+          </p>
+          <button
+            onClick={() => navigate('/my-pgs')}
+            className="px-6 py-3 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all cursor-pointer"
+          >
+            Back to My PGs
+          </button>
+        </motion.div>
+      </div>
+    )
+  }
+
+  const pgDisplayName = pg?.pgName || 'PG Beds Management'
+  const pgAddress = typeof pg?.address === 'string' ? pg.address : pg?.address?.address || 'Beds Management'
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      {/* <PageHeader title={pg.name || pg.pgName || 'PG'} subtitle={typeof pg.address === 'string' ? pg.address : (pg.address?.address || '')} /> */}
-
-
-      {/* Summary card + StickyToolbar side by side */}
-      <div className="flex flex-col lg:flex-row lg:flex-nowrap items-stretch gap-6">
-
-        {/* Summary card (left) */}
-        <div className="flex-1 min-w-0">
-          <div className="rounded-2xl border bg-white p-4 shadow-sm h-full flex flex-col lg:flex-row lg:items-center lg:gap-6">
-          <div className="flex items-center gap-4">
-            {/* Avatar */}
-            <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-indigo-100 to-blue-100 flex items-center justify-center text-indigo-700 font-semibold text-lg">
-              {pgDisplayName.charAt(0).toUpperCase()}
-            </div>
-
-            {/* PG details */}
-            <div className="min-w-0">
-              <div
-                className="font-semibold text-gray-800 truncate"
-                title={pgDisplayName}
+    <div className="min-h-screen bg-[#f4f7fb] pb-24">
+      <SEO
+        title={pgDisplayName}
+        description={`Manage rooms, beds, and occupancy for ${pgDisplayName} at ${pgAddress}. View floor-wise details and tenant status.`}
+        canonical={`/pg/${id}`}
+      />
+      {/* Compact Single-Bar Header */}
+      <div className="mmp-page-header py-3.5 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            
+            {/* Left: Back button + Title & Address */}
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => navigate(-1)}
+                className="h-10 w-10 rounded-xl bg-[#f4f7fb] border border-[#e2e8f0] flex items-center justify-center text-slate-600 hover:text-[#1d7af2] hover:border-[#cce1fb] hover:bg-white transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+                title="Back"
               >
-                {pgDisplayName}
-              </div>
-
-              <div className="text-xs text-gray-600 mt-0.5 truncate">
-                {typeof pg.address === 'string'
-                  ? pg.address
-                  : pg.address?.address || ''}
-              </div>
-            </div>
-          </div>
-
-            <div className="flex flex-wrap lg:flex-nowrap gap-3 lg:mt-0 mt-6">
-              <div className="p-2 rounded-lg bg-gray-50 border text-center min-w-[72px]">
-                <div className="text-xs text-gray-500">Floors</div>
-               <div className="font-semibold text-gray-800">
-                {pg.floors?.length || 0}
-              </div>
-              </div>
-              <div className="p-2 rounded-lg bg-gray-50 border text-center min-w-[72px]">
-                <div className="text-xs text-gray-500">Rooms</div>
-               <div className="font-semibold text-gray-800">
-                {totalRooms}
-              </div>
-              </div>
-              <div className="p-2 rounded-lg bg-gray-50 border text-center min-w-[72px]">
-                <div className="text-xs text-gray-500">Beds</div>
-               <div className="font-semibold text-gray-800">{totalBeds}</div>
-              </div>
-              <div className="p-2 rounded-lg bg-gray-50 border text-center min-w-[72px]">
-                <div className="text-xs text-gray-500">Occupied</div>
-               <div className="font-semibold text-gray-800">{filledBeds}</div>
+                <ArrowLeft size={18} />
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-lg md:text-xl font-black text-[#172033] uppercase tracking-tight leading-tight truncate">
+                  {pgDisplayName}
+                </h1>
+                <p className="text-[10px] font-bold text-slate-500 truncate max-w-xs sm:max-w-sm mt-0.5">
+                  {typeof pg.address === 'string' ? pg.address : pg.address?.address || 'Beds & Layout Management'}
+                </p>
               </div>
             </div>
-            <div className="flex-shrink-0 w-full sm:w-auto lg:ml-auto mt-4 lg:mt-0">
-              <div className="rounded-lg border bg-gradient-to-r from-blue-50 to-indigo-50 p-2">
-                <div className="flex items-center justify-between mb-0">
-                  {/* <h3 className="font-semibold text-gray-800 text-sm">Add Floor</h3> */}
+
+            {/* Middle: Compact Stats Badges (Single Row) */}
+            <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-indigo-50/80 border border-indigo-100/80 rounded-xl">
+                <Layers size={14} className="text-indigo-600 shrink-0" />
+                <div>
+                  <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block leading-none">Floors</span>
+                  <span className="text-xs font-black text-slate-900 leading-tight">{pg.floors?.length || 0}</span>
                 </div>
-                {/* <form onSubmit={addFloor} className="flex items-center gap-2">
-                  <input
-                    required
-                    value={floorNumber}
-                    onChange={(e) => setFloorNumber(e.target.value)}
-                    placeholder="Enter floor number"
-                    className="flex-1 px-3 py-1.5 rounded-md border outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                    aria-label="Floor number"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1.5 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
-                  >
-                    Add
-                  </button>
-                </form> */}
-                <button
-                  type="button"
-                  onClick={() => setShowAddFloor(true)}
-                  className="px-3 py-1.5 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
-                >
-                  Add Floor
-                </button>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50/80 border border-purple-100/80 rounded-xl">
+                <DoorOpen size={14} className="text-purple-600 shrink-0" />
+                <div>
+                  <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block leading-none">Rooms</span>
+                  <span className="text-xs font-black text-slate-900 leading-tight">{totalRoomsCount}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-cyan-50/80 border border-cyan-100/80 rounded-xl">
+                <BedIcon size={14} className="text-cyan-600 shrink-0" />
+                <div>
+                  <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block leading-none">Active Beds</span>
+                  <span className="text-xs font-black text-slate-900 leading-tight">{totalBeds}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50/80 border border-emerald-100/80 rounded-xl">
+                <TrendingUp size={14} className="text-emerald-600 shrink-0" />
+                <div>
+                  <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block leading-none">Occupancy</span>
+                  <span className="text-xs font-black text-emerald-700 leading-tight">
+                    {totalBeds > 0 ? Math.round((filledBedsCount / totalBeds) * 100) : 0}%
+                  </span>
+                </div>
               </div>
             </div>
+
+            {/* Right: Add Floor Button */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setShowAddFloor(true)}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 transition-all active:scale-95 shadow-xs cursor-pointer"
+              >
+                <Plus size={14} /> Add Floor
+              </button>
+            </div>
+
           </div>
-        </div>
-        {/* StickyToolbar (right) */}
-        <div className="w-full md:w-96 flex-shrink-0">
-          <StickyToolbar
-            floorNumber={floorNumber}
-            setFloorNumber={setFloorNumber}
-            addFloor={addFloor}
-            filters={filters}
-            setFilters={setFilters}
-          />
         </div>
       </div>
 
-      {/* Floors stacked vertically */}
-      {filteredFloors.length === 0 ? (
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <div className="px-6 py-4 rounded-xl border bg-yellow-50 text-yellow-800 text-sm font-medium shadow-sm">
-            No rooms or beds are available, Please start by adding rooms and beds.
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div className="flex flex-col gap-6">
+          <Toolbar
+            filters={filters}
+            setFilters={setFilters}
+            pgs={pgList}
+            selectedPgId={id || ''}
+            onPgChange={handlePgChange}
+            loadingPgs={loadingPgList}
+          />
 
-      ) : (
-        <div className="space-y-6">
-          {filteredFloors.map((f) => {
-            const floorKey = String(f.number)
-            const isOpen = openFloors[floorKey] ?? true
-            const totalBedsOnFloor = f.rooms.reduce((a, r) => a + (r.beds?.length || 0), 0)
-            const roomsCount = f.rooms.length
+          {filteredFloors.length === 0 ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white rounded-xl border-2 border-dashed border-slate-200 py-32 text-center"
+            >
+              <div className="mx-auto w-20 h-20 bg-slate-50 rounded-xl flex items-center justify-center text-slate-300 mb-6">
+                <DoorOpen size={40} />
+              </div>
+              <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Empty Inventory</h2>
+              <p className="mt-4 text-slate-500 font-medium max-w-sm mx-auto px-4">
+                No rooms or beds match your current filters. Start by adding floors and configuring your layout.
+              </p>
+            </motion.div>
+          ) : (
+            <div className="space-y-8">
+              <AnimatePresence mode="popLayout">
+                {filteredFloors.map((f) => {
+                  const floorKey = f.id
+                  const isOpen = openFloors[floorKey] ?? true
+                  const floorBedsCount = f.rooms.reduce((a, r) => a + (r.beds?.filter(b => !b.deleted).length || 0), 0)
 
-            return (
-              <div key={f.number} className="rounded-2xl border bg-white p-4 shadow-sm overflow-hidden">
-                <div className="w-full flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setOpenFloors(prev => ({ ...prev,  [floorKey]: !isOpen }))}
-                      className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-100 to-blue-100 border flex items-center justify-center text-indigo-700 font-semibold"
-                      aria-expanded={isOpen}
+                  return (
+                    <motion.div
+                      layout
+                      key={f.id}
+                      initial={{ opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
                     >
-                      {f.number}
-                    </button>
+                      {/* Floor Header */}
+                      <div
+                        onClick={() => setOpenFloors(prev => ({ ...prev, [floorKey]: !isOpen }))}
+                        className="px-5 py-3.5 bg-slate-700 text-white flex items-center justify-between cursor-pointer hover:bg-slate-600 transition-colors shadow-xs"
+                      >
+                        <div className="flex items-center gap-3.5">
+                          <div>
+                            <h3 className="text-xs font-black uppercase tracking-widest text-white flex items-center gap-2">
+                              {formatFloorTitle(f.name || f.number)}
+                            </h3>
+                            <p className="text-[9px] font-bold text-slate-300 uppercase tracking-widest mt-0.5">
+                              {f.rooms.length} Rooms • {floorBedsCount} Active Beds
+                            </p>
+                          </div>
+                        </div>
 
-                    <div>
-                      <div className="font-semibold">{f.number}</div>
-                      <div className="text-xs text-gray-600">
-                        {roomsCount} room{roomsCount !== 1 ? 's' : ''} • {totalBedsOnFloor} bed{totalBedsOnFloor !== 1 ? 's' : ''} visible
+                        <div className="flex items-center gap-3">
+                          <div className={`p-1.5 rounded-lg bg-white/10 text-white transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+                            <ChevronDown size={16} />
+                          </div>
+                        </div>
                       </div>
+
+                      {/* Floor Content */}
+                      <AnimatePresence>
+                        {isOpen && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="p-5 sm:p-6 bg-slate-50/50 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                              <AnimatePresence mode="popLayout">
+                                {f.rooms.map((r) => (
+                                  <RoomCard
+                                    key={r.id}
+                                    room={r}
+                                    isFilterActive={isAnyFilterActive}
+                                    onAddBed={() => {
+                                       const autoBedName = getNextBedName(r.beds || [])
+                                       setBedForm({ id: autoBedName })
+                                       setFormError('')
+                                       setShowAddBed({
+                                         floorId: f.id,
+                                         roomId: r.id,
+                                         floorNumber: f.number,
+                                         roomNumber: r.number,
+                                       })
+                                     }}
+                                    onDeleteBed={(bed) => {
+                                      setActionSuccess(false)
+                                      setActionLoading(false)
+                                      const payload = {
+                                        bedId: bed.id,
+                                        bedName: bed.name,
+                                        floorId: f.id,
+                                        floorNumber: f.number,
+                                        roomId: r.id,
+                                        roomNumber: r.number,
+                                        deleted: bed.deleted
+                                      }
+                                      if (bed.deleted) {
+                                        setActivateBedTarget(payload)
+                                      } else {
+                                        setDeleteBedTarget(payload)
+                                      }
+                                    }}
+                                    onTransferBed={(bed) => {
+                                      setTransferBedTarget({
+                                        bedId: bed.id,
+                                        bedName: bed.name,
+                                        floorId: f.id,
+                                        floorNumber: f.number,
+                                        roomId: r.id,
+                                        roomNumber: r.number
+                                      })
+                                      setTransferForm({
+                                        targetFloorId: f.id,
+                                        targetRoomId: '',
+                                        newBedName: bed.name,
+                                        reason: 'Room maintenance'
+                                      })
+                                      setFormError('')
+                                      setActionLoading(false)
+                                    }}
+                                  />
+                                ))}
+                              </AnimatePresence>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.div>
+                  )
+                })}
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right Slide-Over Drawer - Add New Floor */}
+      <AnimatePresence>
+        {showAddFloor && (
+          <div className="fixed inset-0 z-50 overflow-hidden">
+            {/* Backdrop Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={handleCloseAddFloor}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+            />
+
+            {/* Slide-Over Drawer Panel */}
+            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                onClick={e => e.stopPropagation()}
+              >
+                {/* Drawer Header */}
+                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <Layers size={20} strokeWidth={2.2} />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
+                        Add New Floor
+                      </h3>
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
+                        Construct and configure new floor unit
+                      </p>
                     </div>
                   </div>
-
-                  {/* <div className="flex items-center gap-2">
-                    <button className="px-3 py-1.5 rounded-md border text-sm font-medium" onClick={() => setShowAddRoom({ floor: f.number })}>Add Room</button>
-                    <button type="button" onClick={() => setOpenFloors(prev => ({ ...prev, [floorKey]: !isOpen }))} className="p-2 rounded hover:bg-gray-100"><ChevronIcon open={isOpen} /></button>
-                  </div> */}
+                  <button
+                    onClick={handleCloseAddFloor}
+                    className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
+                    title="Close"
+                  >
+                    <X size={18} strokeWidth={2.5} />
+                  </button>
                 </div>
 
-                {isOpen && (
-                    <div className="mt-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {f.rooms.map((r) => {
-                          const totalBeds = (r.beds || []).length;
-                          const occupiedBeds = (r.beds || []).filter(b => !!b.tenant).length
-
-                          return (
-                            <div key={r.number} className="rounded-xl border p-2 bg-gradient-to-br from-gray-50 to-white hover:shadow transition w-full">
-                              <div className="flex items-center justify-between gap-2">
-                                <div>
-                                  <div className="text-sm font-medium">Room {r.number}</div>
-                                  <div className="text-[12px] text-gray-500 mt-0.5">
-                                    • {r.sharing}-sharing
-                                  </div>
-                                  <div className="text-[11px] text-gray-400">
-                                    {occupiedBeds}/{totalBeds} occupied
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded ${r.ac ? 'bg-sky-50 border border-sky-200 text-sky-700' : 'bg-red-50 border border-red-200 text-red-700'}`}>
-                                    <span className="text-xs font-medium">{r.ac ? 'AC' : 'Non-AC'}</span>
-                                  </span>
-                                  <button className="text-xs px-2 py-1 rounded border bg-white font-medium" onClick={() =>
-                                    setShowAddBed({
-                                      floorId: f.id,
-                                      roomId: r.id,
-                                      floorNumber: f.number,
-                                      roomNumber: r.number,
-                                    })
-                                  }>Add Bed</button>
-                                </div>
-                              </div>
-
-                              {/* Beds: wrap with equal gap */}
-                            <div className="mt-3 flex flex-wrap gap-3 justify-start">
-                                {(r.beds || []).length > 0 ? (
-                                  r.beds.map(b => (
-                                    <div key={`${f.number}-${r.number}-${String(b.id)}`} className="flex-none">
-                                      <Bed
-                                        bed={b}
-                                        context={{ pgId: pg.id, floor: f.number, room: r.number }}
-                                      />
-                                    </div>
-                                  ))
-                                ) : (
-                                  <div className="text-xs text-gray-400 italic">
-                                    No beds added yet
-                                  </div>
-                                )}
-                              </div>
-
-                            </div>
-                          )
-                        })}
-                      </div>
+                {/* Drawer Body Content */}
+                {floorSuccess ? (
+                  <div className="flex-1 p-6 flex flex-col items-center justify-center text-center my-auto">
+                    <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-emerald-100 shadow-xs">
+                      <CheckCircle2 size={32} />
                     </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-      
-    {showAddFloor && (
-       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-       <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-lg">
-
-              {floorSuccess ? (
-                /* ================= SUCCESS STATE ================= */
-                   <div className="text-center py-8">
-                      <div className="text-green-600 font-semibold text-lg">
-                        Floor created successfully ✅
-                      </div>
-                      <div className="text-sm text-gray-500 mt-2">
-                        This window will close automatically.
-                      </div>
-
-                      <button
-                        className="mt-4 px-3 py-2 rounded border"
-                        onClick={() => {
-                          resetFloorForm()
-                          setShowAddFloor(false)
-                        }}
-                      >
-                        Close now
-                      </button>
-                    </div>
-
-              ) : showDiscardConfirm ? (
-                /* ================= UNSAVED WARNING STATE ================= */
-                    <div className="text-center py-8">
-                      <div className="text-yellow-600 font-semibold text-lg">Unsaved changes ⚠️</div>
-                      <div className="text-sm text-gray-600 mt-2">You have unsaved changes. Do you want to discard them?</div>
-                      <div className="mt-6 flex justify-center gap-3">
-                        <button className="px-4 py-2 rounded border text-sm" onClick={() => setShowDiscardConfirm(false)}>Continue Editing</button>
-                        <button className="px-4 py-2 rounded bg-red-600 text-white text-sm hover:bg-red-700"
-                          onClick={() => {
-                            resetFloorForm()
-                            setShowDiscardConfirm(false)
-                            setShowAddFloor(false)
-                          }}
-                        >Discard Changes
-                        </button>
-                      </div>
-                    </div>
-
-              ) : (
-                 <>
-                  <div className="mb-4 -mx-4 px-4 py-2 bg-gradient-to-r from-indigo-50 to-blue-50 border-b text-center">
-                    <h3 className="font-semibold text-gray-800">Create Floor</h3>
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Floor Created Successfully</h3>
+                    <p className="text-[10px] font-medium text-slate-500 max-w-xs mx-auto mt-1 mb-8 leading-relaxed">
+                      The new floor layout and rooms have been added to your property inventory.
+                    </p>
+                    <button
+                      className="w-full py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest shadow-xs hover:bg-[#1665d8] transition-all cursor-pointer"
+                      onClick={() => { resetFloorForm(); setShowAddFloor(false); }}
+                    >
+                      Return to Property Dashboard
+                    </button>
                   </div>
-                        <div className="space-y-3"><h4 className="font-semibold text-gray-800">Floor Name</h4>
-                          {/* Floor name */}
-                          <input placeholder="Floor name / number" value={floorForm.name}onChange={(e) =>
-                              setFloorForm(prev => ({ ...prev, name: e.target.value }))} className="w-full px-3 py-2 rounded border"/>
-                          <h4 className="font-semibold text-gray-800">Rooms</h4>
-                          {/* Room count */}
-                          <input type="number" placeholder="Number of rooms" value={floorForm.roomCount || ''} onChange={(e) => updateRoomCount(e.target.value)}
-                            className="w-full px-3 py-2 rounded border"/>
-                          {/* Generated rooms */}
-                          {floorForm.rooms.map((room, idx) => (
-                            <div className="flex items-center gap-3">
-                                <div className="text-xs font-medium text-gray-600 w-14">
-                                  {/* Room {idx + 1} */}Room Name
-                                </div>
-                                   <input placeholder="Name" value={room.name} onChange={(e) => {const rooms = [...floorForm.rooms]
-                                    rooms[idx].name = e.target.value
-                                    setFloorForm(prev => ({ ...prev, rooms }))}} className="flex-1 px-2 py-1 rounded border text-sm"/>
-                                <div className="text-xs font-medium text-gray-600 w-14">Sharing</div>
-                                {/* Sharing */}
-                                <input type="number"min={1} value={room.sharing}
-                                  onChange={(e) => {const rooms = [...floorForm.rooms]
-                                    rooms[idx].sharing = Number(e.target.value)
-                                    setFloorForm(prev => ({ ...prev, rooms }))}}
-                                  className="w-20 px-2 py-1 rounded border text-sm"/>
+                ) : (
+                  <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-slate-50/30">
+                    
+                    {/* Floor Basic Config */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-3">
+                        Floor Specification
+                      </h4>
 
-                                {/* AC */}
-                                <label className="inline-flex items-center gap-1 text-sm whitespace-nowrap">
-                                  <input type="checkbox" checked={room.ac} onChange={(e) => {
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormInput
+                          label="Floor Name/ID"
+                          value={floorForm.name}
+                          onChange={(v) => setFloorForm(prev => ({ ...prev, name: v }))}
+                          placeholder="e.g. 1st Floor, 2nd Floor"
+                          required
+                        />
+                        <FormInput
+                          label="Room Count"
+                          type="number"
+                          value={floorForm.roomCount || ''}
+                          onChange={updateRoomCount}
+                          placeholder="0"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Room Configuration Section */}
+                    {floorForm.rooms.length > 0 && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                            Room Configuration ({floorForm.rooms.length} Rooms)
+                          </span>
+                        </div>
+
+                        <div className="space-y-3">
+                          {floorForm.rooms.map((room, idx) => (
+                            <div key={idx} className="p-4 rounded-xl border border-slate-200/80 bg-white shadow-xs space-y-3">
+                              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                                <span className="text-[10px] font-black text-[#1d7af2] uppercase tracking-widest">Room #{idx + 1}</span>
+                                <label className="flex items-center gap-2 cursor-pointer group">
+                                  <input
+                                    type="checkbox"
+                                    className="w-4 h-4 rounded border-slate-300 text-[#1d7af2] focus:ring-[#1d7af2]/20"
+                                    checked={room.ac}
+                                    onChange={(e) => {
                                       const rooms = [...floorForm.rooms]
                                       rooms[idx].ac = e.target.checked
-                                      setFloorForm(prev => ({ ...prev, rooms }))}}/>
-                                  AC
+                                      setFloorForm(prev => ({ ...prev, rooms }))
+                                    }}
+                                  />
+                                  <span className="text-[9.5px] font-black text-slate-600 uppercase tracking-widest group-hover:text-[#1d7af2] transition-colors">AC Installed</span>
                                 </label>
-                              </div>))}
                               </div>
-                          <div className="mt-4 flex justify-end gap-2">
-                              <button className="px-3 py-2 rounded border"
-                                    onClick={() => {
-                                      if (isFloorFormDirty()) {
-                                        setShowDiscardConfirm(true)
-                                      } else {
-                                        resetFloorForm()
-                                        setShowAddFloor(false)
-                                      }
-                                    }}>Cancel
-                                  </button>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-[8.5px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Room Name</label>
+                                  <input
+                                    placeholder="e.g. 101"
+                                    value={room.name}
+                                    onChange={(e) => {
+                                      const rooms = [...floorForm.rooms]
+                                      rooms[idx].name = e.target.value
+                                      setFloorForm(prev => ({ ...prev, rooms }))
+                                    }}
+                                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] bg-slate-50/50"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[8.5px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Beds Capacity</label>
+                                  <div className="relative">
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      value={room.sharing}
+                                      onChange={(e) => {
+                                        const rooms = [...floorForm.rooms]
+                                        rooms[idx].sharing = Number(e.target.value)
+                                        setFloorForm(prev => ({ ...prev, rooms }))
+                                      }}
+                                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] bg-slate-50/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 font-black uppercase pointer-events-none tracking-tighter">Beds</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                              <button
-                                className="px-3 py-2 rounded bg-indigo-600 text-white"
-                                onClick={async () => {
-                                  try {
-                                    const payload = {
-                                      pgId: id,
-                                      floorName: floorForm.name.trim(),
-                                      roomsSize: floorForm.rooms.length,
-                                      roomsRequests: floorForm.rooms.map(r => ({
-                                        roomName: r.name,
-                                        roomType: r.ac ? 'AC' : 'NON AC',
-                                        sharing: r.sharing,
-                                        beds: r.sharing,
-                                      })),
-                                    }
-
-                                    const savedFloorResponse = await createFloor(payload)
-
-                                    const normalizedFloor =
-                                      normalizeFloorsFromBE([savedFloorResponse])[0]
-
-                                    setPg(prev => ({
-                                      ...prev,
-                                      floors: [...(prev.floors || []), normalizedFloor],
-                                    }))
-
-                                    setFloorSuccess(true)
-
-                                    setTimeout(() => {
-                                      resetFloorForm()
-                                      setShowAddFloor(false)
-                                    }, 2000)
-                                  } catch (err) {
-                                    console.error(err)
-                                    setFormError(
-                                      err?.response?.data?.message ||
-                                      'Failed to save floor. Please try again.'
-                                    )
-                                  }
-                                }}
-                               >
-                                Save Floor
-                              </button>
-
-                          </div>
-                        </>
-                      ) }
-                    </div>
+                    {formError && (
+                      <div className="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-[10px] font-black uppercase text-rose-600 tracking-widest">
+                        {formError}
+                      </div>
+                    )}
                   </div>
                 )}
 
-      {/* Add Room Modal */}
-      {showAddRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-lg">
-            <h3 className="font-semibold mb-3">Add Room to Floor {showAddRoom.floor}</h3>
-            <div className="space-y-2">
-              <input value={roomForm.number} onChange={(e)=>setRoomForm(prev=>({...prev,number:e.target.value}))} placeholder="Room number" className="w-full px-3 py-2 rounded border" />
-              <div className="flex gap-2">
-                <input type="number" value={roomForm.sharing} onChange={(e)=>setRoomForm(prev=>({...prev,sharing:Number(e.target.value)}))} className="w-24 px-3 py-2 rounded border" />
-                <label className="inline-flex items-center gap-2"><input type="checkbox" checked={roomForm.ac} onChange={(e)=>setRoomForm(prev=>({...prev,ac:e.target.checked}))} /> AC</label>
-              </div>
-
-              <div>
-                <div className="text-xs text-gray-600 mb-1">Beds in this room</div>
-                <div className="flex flex-col gap-2">
-                  {(roomForm.beds || []).map((b, i) => (
-                    <div key={i} className="flex items-center justify-between gap-2 border rounded px-2 py-1">
-                      <div className="text-sm">{b.id} {b.occupied ? ` • ${b.tenant?.name}` : ''}</div>
-                      <div className="text-xs text-red-600 cursor-pointer" onClick={() => setRoomForm(prev=>({...prev, beds: prev.beds.filter((_,idx)=>idx!==i)}))}>Remove</div>
-                    </div>
-                  ))}
-                  <div>
-                    <button className="px-3 py-2 rounded border text-sm" onClick={() => setShowAddBed({ floor: showAddRoom.floor, roomNumber: roomForm.number || 'new', onSave: (bed) => setRoomForm(prev => ({ ...prev, beds: [...(prev.beds || []), bed] })) })}>Add Bed</button>
-                  </div>
-                </div>
-              </div>
-
-              {formError && <div className="text-sm text-red-600">{formError}</div>}
-              <div className="mt-3 flex justify-end gap-2">
-                <button className="px-3 py-2 rounded border" onClick={() => { setShowAddRoom(null); setRoomForm({ number: '', sharing: 2, ac: false, beds: [] }); setFormError('') }}>Cancel</button>
-                <button className="px-3 py-2 rounded bg-indigo-600 text-white" onClick={() => {
-                  // validate
-                  if (!roomForm.number) { setFormError('Enter room number'); return }
-                  // check duplicate
-                 const floor = (pg.floors || []).find(x => x.number === showAddRoom.floor)
-                  if (!floor) { setFormError('Floor not found'); return }
-                  if ((floor.rooms || []).some(r=>String(r.number) === String(roomForm.number))) { setFormError('Room number already exists on this floor'); return }
-                  // create beds with ids if missing
-                 const beds = Array.from({ length: roomForm.sharing }, (_, i) => ({
-                    id: `tmp-${Date.now()}-${i}`,
-                    name: `B${i + 1}`,
-                   
-                    tenant: null
-                  }))
-                  addRoomToFloor(showAddRoom.floor, {
-                    number: roomForm.number,
-                    sharing: roomForm.sharing,
-                    ac: roomForm.ac,
-                    beds
-                  })
-
-                  setShowAddRoom(null)
-                  setRoomForm({ number: '', sharing: 2, ac: false, beds: [] })
-                }}>Save Room</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Bed Modal */}
-      {showAddBed && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-lg">
-           <h3 className="font-semibold mb-3">
-              Add Bed • {showAddBed.floorNumber} • Room {showAddBed.roomNumber}
-            </h3>
-            <div className="space-y-2">
-              <div className="text-xs text-gray-600">Bed Name</div>
-              <input value={bedForm.id} onChange={(e)=>setBedForm(prev=>({...prev,id:e.target.value}))} placeholder="e.g. B1" className="w-full px-3 py-2 rounded border" />
-
-              {/* <div className="text-xs text-gray-600">Assign tenant (search by name)</div>
-              <input value={bedForm.tenantName} onChange={(e)=>{ setBedForm(prev=>({...prev, tenantName: e.target.value})); setFormError('') }} placeholder="Type to search or enter new name" className="w-full px-3 py-2 rounded border" />
-              <div className="max-h-32 overflow-auto">
-                {pgTenants.filter(t => bedForm.tenantName ? t.name.toLowerCase().includes(bedForm.tenantName.toLowerCase()) : true).slice(0,6).map(t => (
-                  <div key={`${t.name}-${t.floor}-${t.room}`} className="text-sm p-1 cursor-pointer hover:bg-gray-100" onClick={() => setBedForm(prev=>({...prev, tenantName: t.name}))}>{t.name} • Floor {t.floor} Room {t.room}</div>
-                ))}
-              </div> */}
-
-              {formError && <div className="text-sm text-red-600">{formError}</div>}
-
-              <div className="mt-3 flex justify-end gap-2">
-                <button className="px-3 py-2 rounded border" onClick={()=>{ setShowAddBed(null); setBedForm({ id: ''}); setFormError('') }}>Cancel</button>
-               <button
-                      className="px-3 py-2 rounded bg-indigo-600 text-white"
+                {/* Drawer Fixed Footer Bar */}
+                {!floorSuccess && (
+                  <div className="p-4 bg-white border-t border-slate-200/80 shrink-0 flex items-center justify-between gap-3 shadow-lg">
+                    <button
+                      className="flex-1 py-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer text-center"
+                      onClick={handleCloseAddFloor}
+                    >
+                      Discard
+                    </button>
+                    <button
+                      disabled={creatingFloor || !floorForm.name || floorForm.roomCount <= 0}
+                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                       onClick={async () => {
                         try {
-                          const bedName = bedForm.id?.trim()
-                          if (!bedName) {
-                            setFormError('Bed name is required')
-                            return
-                          }
-
+                          setCreatingFloor(true)
                           const payload = {
-                            bedName,
-                            roomId: showAddBed.roomId,
-                            floorId: showAddBed.floorId,
-                            pgId: pg.id,
+                            pgId: id,
+                            floorName: floorForm.name.trim(),
+                            roomsSize: floorForm.rooms.length,
+                            roomsRequests: floorForm.rooms.map(r => ({
+                              roomName: r.name,
+                              roomType: r.ac ? 'AC' : 'NON AC',
+                              sharing: r.sharing,
+                              beds: r.sharing,
+                            })),
                           }
-
-                          const savedBed = await createBed(payload)
-
-                          setPg(prev => {
-                            const floors = prev.floors.map(f =>
-                              f.id !== showAddBed.floorId
-                                ? f
-                                : {
-                                    ...f,
-                                    rooms: f.rooms.map(r =>
-                                      r.id !== showAddBed.roomId
-                                        ? r
-                                        : {
-                                            ...r,
-                                            beds: [
-                                              ...(r.beds || []),
-                                              {
-                                                id: savedBed.id,
-                                                name: savedBed.bedName,
-                                                tenant: null,
-                                              },
-                                            ],
-                                          }
-                                    ),
-                                  }
-                            )
-
-                            return { ...prev, floors }
-                          })
-
-                          setShowAddBed(null)
-                          setBedForm({ id: '' })
-                          setFormError('')
+                          const savedFloorResponse = await createFloor(payload)
+                          const savedFloor = savedFloorResponse?.data ?? savedFloorResponse
+                          const normalizedFloor = normalizeFloorsFromBE([savedFloor])[0]
+                          setPg(prev => ({
+                            ...prev,
+                            floors: [...(prev.floors || []), normalizedFloor],
+                          }))
+                          setOpenFloors(prev => ({ ...prev, [normalizedFloor.id]: true }))
+                          setFloorSuccess(true)
+                          toast.success('Floor added successfully')
                         } catch (err) {
-                          console.error(err)
-                          setFormError(
-                            err?.response?.data?.message ||
-                            'Failed to add bed'
-                          )
+                          setFormError(err?.response?.data?.message || 'Failed to save floor. Please try again.')
+                        } finally {
+                          setCreatingFloor(false)
                         }
                       }}
                     >
-                      Save Bed
+                      {creatingFloor ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'Create Floor'}
                     </button>
-
-
-              </div>
+                  </div>
+                )}
+              </motion.div>
             </div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Discard Confirmation Modal */}
+      {showDiscardConfirm && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setShowDiscardConfirm(false)} />
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl border border-slate-200 text-center">
+            <div className="w-16 h-16 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-6 border-2 border-amber-100">
+              <Info size={32} />
+            </div>
+            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Discard Changes?</h3>
+            <p className="text-slate-500 text-sm font-medium mt-2 mb-8 px-4">You have unsaved configuration for this floor. Are you sure you want to stop?</p>
+            <div className="flex gap-3">
+              <button className="flex-1 px-4 py-3 bg-slate-50 text-slate-500 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-100 transition-colors" onClick={() => setShowDiscardConfirm(false)}>Stay</button>
+              <button className="flex-1 px-4 py-3 bg-rose-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-rose-700 transition-all shadow-lg shadow-rose-100" onClick={() => { resetFloorForm(); setShowDiscardConfirm(false); setShowAddFloor(false); }}>Discard</button>
+            </div>
+          </motion.div>
         </div>
       )}
+
+      {/* Right Slide-Over Drawer - Add Bed */}
+      <AnimatePresence>
+        {showAddBed && (
+          <div className="fixed inset-0 z-50 overflow-hidden">
+            {/* Backdrop Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setShowAddBed(null)
+                setBedForm({ id: '' })
+                setFormError('')
+              }}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+            />
+
+            {/* Slide-Over Drawer Panel */}
+            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                onClick={e => e.stopPropagation()}
+              >
+                {/* Drawer Header */}
+                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <BedIcon size={20} strokeWidth={2.2} />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
+                        Add New Bed Space
+                      </h3>
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
+                        Configure and assign bed to room unit
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setShowAddBed(null)
+                      setBedForm({ id: '' })
+                      setFormError('')
+                    }}
+                    className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Drawer Body */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                  {/* Location Context */}
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Location Context</p>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                        <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Floor</span>
+                        <span className="text-xs font-black text-slate-900 uppercase">{showAddBed.floorNumber}</span>
+                      </div>
+                      <div className="flex-1 p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                        <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Room Unit</span>
+                        <span className="text-xs font-black text-[#1d7af2] uppercase">{formatRoomName(showAddBed.roomNumber)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <FormInput
+                    label="Identifier / Bed Label"
+                    value={bedForm.id}
+                    onChange={(v) => setBedForm(prev => ({ ...prev, id: v }))}
+                    placeholder="e.g. B1, Window Side"
+                    required
+                  />
+
+                  {formError && (
+                    <div className="p-3.5 rounded-xl border border-rose-100 bg-rose-50 text-[10px] font-black uppercase text-rose-600 tracking-widest">
+                      {formError}
+                    </div>
+                  )}
+                </div>
+
+                {/* Drawer Footer Actions */}
+                <div className="p-4 sm:p-6 bg-slate-50 border-t border-slate-200/80 flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddBed(null)
+                      setBedForm({ id: '' })
+                      setFormError('')
+                    }}
+                    className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-100 hover:text-slate-900 transition-all shadow-xs cursor-pointer text-center"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="flex-1 py-3 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all shadow-md active:scale-95 cursor-pointer text-center"
+                    onClick={async () => {
+                      try {
+                        const bedName = bedForm.id?.trim()
+                        if (!bedName) return setFormError('Bed name is required')
+
+                        const payload = { bedName, roomId: showAddBed.roomId, floorId: showAddBed.floorId, pgId: pg.id }
+                        const savedBed = await createBed(payload)
+
+                        setPg(prev => ({
+                          ...prev,
+                          floors: prev.floors.map(f => f.id !== showAddBed.floorId ? f : {
+                            ...f,
+                            rooms: f.rooms.map(r => r.id !== showAddBed.roomId ? r : {
+                              ...r,
+                              beds: [...(r.beds || []), {
+                                id: savedBed.id,
+                                name: savedBed.bedName,
+                                occupied: false,
+                                booked: false,
+                                deleted: false,
+                                vacatingDate: null,
+                                tenantName: null,
+                                status: 'available'
+                              }]
+                            })
+                          })
+                        }))
+                        setShowAddBed(null)
+                        setBedForm({ id: '' })
+                        setFormError('')
+                        toast.success('Bed added to inventory')
+                      } catch (err) {
+                        setFormError(err?.response?.data?.message || 'Failed to add bed')
+                      }
+                    }}
+                  >
+                    Confirm & Add Bed
+                  </button>
+                </div>
+
+              </motion.div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Confirmation Modal - Bed Action */}
+      <AnimatePresence>
+        {(deleteBedTarget || activateBedTarget) && (
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
+              onClick={() => {
+                if (!actionLoading) {
+                  setDeleteBedTarget(null);
+                  setActivateBedTarget(null);
+                  setActionSuccess(false);
+                }
+              }}
+            />
+            <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl border border-slate-200 text-center">
+              {actionSuccess ? (
+                <div className="py-4">
+                  <div className={`w-16 h-16 ${deleteBedTarget ? 'bg-rose-50 text-rose-500 border-rose-100' : 'bg-emerald-50 text-emerald-500 border-emerald-100'} rounded-full flex items-center justify-center mx-auto mb-6 border-2`}>
+                    <CheckCircle2 size={32} />
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                    {deleteBedTarget ? 'Bed Deleted' : 'Bed Activated'}
+                  </h3>
+                  <p className="text-slate-500 text-sm font-medium mt-2 mb-8">
+                    {deleteBedTarget
+                      ? `Bed ${deleteBedTarget.bedName} has been successfully deleted from inventory.`
+                      : `Bed ${activateBedTarget.bedName} is now active and ready for bookings.`}
+                  </p>
+                  <button
+                    className="w-full px-4 py-3 bg-[#1d7af2] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all shadow-lg"
+                    onClick={() => {
+                      setDeleteBedTarget(null);
+                      setActivateBedTarget(null);
+                      setActionSuccess(false);
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : deleteBedTarget ? (
+                <>
+                  <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-6 border-2 border-rose-100">
+                    <Trash2 size={32} />
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Delete Bed?</h3>
+                  <div className="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-500 space-y-2">
+                    <div className="flex justify-between"><span>Floor</span><span className="text-slate-900">{deleteBedTarget.floorNumber}</span></div>
+                    <div className="flex justify-between"><span>Room</span><span className="text-slate-900">{deleteBedTarget.roomNumber}</span></div>
+                    <div className="flex justify-between"><span>Bed Name</span><span className="text-slate-900">{deleteBedTarget.bedName}</span></div>
+                  </div>
+                  <p className="text-slate-400 text-xs font-bold mt-6 mb-8 px-2 uppercase tracking-tighter">This Bed will be deleted,Until you reactivate it.</p>
+                  <div className="flex gap-3">
+                    <button disabled={actionLoading} className="flex-1 px-4 py-3 bg-slate-50 text-slate-500 rounded-2xl text-[10px] font-black uppercase tracking-widest disabled:opacity-50" onClick={() => setDeleteBedTarget(null)}>Cancel</button>
+                    <button disabled={actionLoading} className="flex-1 px-4 py-3 bg-rose-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-rose-700 transition-all shadow-lg shadow-rose-100 disabled:opacity-50" onClick={async () => {
+                        try {
+                          setActionLoading(true)
+                          await deleteBed(deleteBedTarget.bedId)
+                          setPg(prev => ({
+                            ...prev,
+                            floors: prev.floors.map(f => f.id !== deleteBedTarget.floorId ? f : {
+                              ...f,
+                              rooms: f.rooms.map(r => r.id !== deleteBedTarget.roomId ? r : {
+                                ...r,
+                                beds: r.beds.map(b => b.id === deleteBedTarget.bedId ? { ...b, deleted: true, status: 'deleted' } : b)
+                              })
+                            })
+                          }))
+                          setActionSuccess(true)
+                          toast.success("Bed deleted from inventory")
+                        } catch (err) { toast.error(err?.response?.data?.message || 'Failed to delete bed') }
+                        finally { setActionLoading(false) }
+                    }}>
+                      {actionLoading ? <Loader2 className="animate-spin mx-auto" size={16} /> : 'Confirm'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 border-2 border-emerald-100">
+                    <RefreshCw size={32} />
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Reactivate Bed?</h3>
+                   <div className="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-500 space-y-2">
+                    <div className="flex justify-between"><span>Floor</span><span className="text-slate-900">{activateBedTarget.floorNumber}</span></div>
+                    <div className="flex justify-between"><span>Room</span><span className="text-slate-900">{activateBedTarget.roomNumber}</span></div>
+                    <div className="flex justify-between"><span>Bed Name</span><span className="text-slate-900">{activateBedTarget.bedName}</span></div>
+                  </div>
+                  <p className="text-slate-400 text-xs font-bold mt-6 mb-8 px-2 uppercase tracking-tighter">This unit will be restored for bookings.</p>
+                  <div className="flex gap-3">
+                    <button disabled={actionLoading} className="flex-1 px-4 py-3 bg-slate-50 text-slate-500 rounded-2xl text-[10px] font-black uppercase tracking-widest disabled:opacity-50" onClick={() => setActivateBedTarget(null)}>Cancel</button>
+                    <button disabled={actionLoading} className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100 disabled:opacity-50" onClick={async () => {
+                        try {
+                          setActionLoading(true)
+                          await activateBed(activateBedTarget.bedId)
+                          setPg(prev => ({
+                            ...prev,
+                            floors: prev.floors.map(f => f.id !== activateBedTarget.floorId ? f : {
+                              ...f,
+                              rooms: f.rooms.map(r => r.id !== activateBedTarget.roomId ? r : {
+                                ...r,
+                                beds: r.beds.map(b => b.id === activateBedTarget.bedId ? { ...b, deleted: false, status: 'available' } : b)
+                              })
+                            })
+                          }))
+                          setActionSuccess(true)
+                          toast.success("Bed restored to inventory")
+                        } catch (err) { toast.error(err?.response?.data?.message || 'Failed to reactivate bed') }
+                        finally { setActionLoading(false) }
+                    }}>
+                      {actionLoading ? <Loader2 className="animate-spin mx-auto" size={16} /> : 'Activate Bed'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Right Slide-Over Drawer - Transfer Bed Asset */}
+      <AnimatePresence>
+        {transferBedTarget && (
+          <div className="fixed inset-0 z-50 overflow-hidden">
+            {/* Backdrop Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setTransferBedTarget(null)}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+            />
+
+            {/* Slide-Over Drawer Panel */}
+            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                onClick={e => e.stopPropagation()}
+              >
+                {/* Drawer Header */}
+                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <ArrowRightLeft size={20} strokeWidth={2.2} />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
+                        Transfer Bed Asset
+                      </h3>
+                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
+                        Relocate bed space to another room
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setTransferBedTarget(null)}
+                    className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
+                    title="Close"
+                  >
+                    <X size={18} strokeWidth={2.5} />
+                  </button>
+                </div>
+
+                {/* Drawer Body Content */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-slate-50/30">
+                  
+                  {/* Current Location Box */}
+                  <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs space-y-1.5">
+                    <div className="flex items-center gap-2 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest">
+                      <BedIcon size={14} />
+                      <span>Current Asset Location</span>
+                    </div>
+                    <div className="text-xs font-black text-slate-900 uppercase tracking-tight">
+                      Bed {transferBedTarget.bedName} • {transferBedTarget.floorNumber} • {formatRoomName(transferBedTarget.roomNumber)}
+                    </div>
+                  </div>
+
+                  {/* Form Selectors & Inputs */}
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-3">
+                      Target Relocation Details
+                    </h4>
+
+                    <div>
+                      <CustomDropdown
+                        label="Target Floor"
+                        value={transferForm.targetFloorId || ''}
+                        options={pg.floors.map(f => ({
+                          id: f.id,
+                          label: String(f.number).toUpperCase()
+                        }))}
+                        onChange={(floorId) => {
+                          setTransferForm(prev => ({ ...prev, targetFloorId: floorId, targetRoomId: '' }));
+                        }}
+                        icon={Building2}
+                        className="w-full"
+                        labelBg="bg-white"
+                      />
+                    </div>
+
+                    {transferForm.targetFloorId && (
+                      <div>
+                        <CustomDropdown
+                          label="Target Room"
+                          value={transferForm.targetRoomId || ''}
+                          options={(pg.floors.find(f => f.id === transferForm.targetFloorId)?.rooms || []).map(r => ({
+                            id: r.id,
+                            label: formatRoomName(r.number).toUpperCase()
+                          }))}
+                          onChange={(roomId) => {
+                            setTransferForm(prev => ({ ...prev, targetRoomId: roomId }));
+                          }}
+                          icon={Home}
+                          className="w-full"
+                          labelBg="bg-white"
+                        />
+                      </div>
+                    )}
+
+                    <FormInput
+                      label="New Bed Name"
+                      value={transferForm.newBedName}
+                      onChange={(v) => setTransferForm(prev => ({ ...prev, newBedName: v }))}
+                      placeholder="e.g. B1"
+                      required
+                    />
+
+                    <FormInput
+                      label="Transfer Reason"
+                      value={transferForm.reason}
+                      onChange={(v) => setTransferForm(prev => ({ ...prev, reason: v }))}
+                      placeholder="e.g. Room maintenance, relocation"
+                    />
+                  </div>
+
+                  {formError && (
+                    <div className="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-[10px] font-black uppercase text-rose-600 tracking-widest">
+                      {formError}
+                    </div>
+                  )}
+                </div>
+
+                {/* Drawer Fixed Footer Bar */}
+                <div className="p-4 bg-white border-t border-slate-200/80 shrink-0 flex items-center justify-between gap-3 shadow-lg">
+                  <button
+                    onClick={() => setTransferBedTarget(null)}
+                    className="flex-1 py-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer text-center"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    disabled={actionLoading || !transferForm.targetRoomId || !transferForm.newBedName}
+                    className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                    onClick={async () => {
+                      try {
+                        setActionLoading(true);
+                        const payload = {
+                          targetRoomId: transferForm.targetRoomId,
+                          newBedName: transferForm.newBedName,
+                          reason: transferForm.reason
+                        };
+                        await transferBed(transferBedTarget.bedId, payload);
+
+                        setPg(prev => {
+                          let bedToMove = null;
+                          const floorsAfterRemoval = prev.floors.map(f => {
+                            if (f.id === transferBedTarget.floorId) {
+                              const roomsAfterRemoval = f.rooms.map(r => {
+                                if (r.id === transferBedTarget.roomId) {
+                                  bedToMove = r.beds.find(b => b.id === transferBedTarget.bedId);
+                                  return { ...r, beds: r.beds.filter(b => b.id !== transferBedTarget.bedId) };
+                                }
+                                return r;
+                              });
+                              return { ...f, rooms: roomsAfterRemoval };
+                            }
+                            return f;
+                          });
+
+                          if (!bedToMove) return prev;
+
+                          const updatedBed = { ...bedToMove, name: transferForm.newBedName };
+
+                          const floorsAfterTransfer = floorsAfterRemoval.map(f => {
+                            if (f.id === transferForm.targetFloorId) {
+                              const roomsAfterTransfer = f.rooms.map(r => {
+                                if (r.id === transferForm.targetRoomId) {
+                                  return { ...r, beds: [...(r.beds || []), updatedBed] };
+                                }
+                                return r;
+                              });
+                              return { ...f, rooms: roomsAfterTransfer };
+                            }
+                            return f;
+                          });
+
+                          return { ...prev, floors: floorsAfterTransfer };
+                        });
+
+                        toast.success('Bed asset transferred successfully');
+                        setTransferBedTarget(null);
+                      } catch (err) {
+                        setFormError(err?.response?.data?.message || 'Failed to transfer bed');
+                      } finally {
+                        setActionLoading(false);
+                      }
+                    }}
+                  >
+                    {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'CreateS Transfer'}
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+const Modal = React.forwardRef(({ children, onClose, title, subtitle, icon, className = "max-w-2xl" }, ref) => {
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-hidden"
+    >
+      <motion.div
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-slate-950/40 backdrop-blur-xl"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        className={`relative w-full ${className} bg-white rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-200`}
+      >
+        <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 bg-[#eaf3ff] text-[#1d7af2] rounded-2xl flex items-center justify-center shrink-0 border border-[#cce1fb] shadow-sm">
+              {React.isValidElement(icon) ? icon : React.cloneElement(icon, { size: 22 })}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight leading-none truncate">{title}</h3>
+              <p className="text-[9px] font-black text-[#1d7af2] uppercase tracking-widest mt-1.5 truncate">{subtitle || 'Inventory Protocol'}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-3 bg-slate-50 rounded-2xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all shrink-0 ml-2 border border-slate-100">
+            <X size={20} />
+          </button>
+        </div>
+        <div className="p-8 overflow-y-auto custom-scrollbar">
+          {children}
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+})
+
+function FormInput({ label, value, onChange, placeholder, type = 'text', readOnly = false, required = false }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{label} {required && '*'}</label>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        readOnly={readOnly}
+        placeholder={placeholder}
+        required={required}
+        className={`w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all ${readOnly ? 'opacity-50 cursor-not-allowed bg-slate-100' : 'hover:bg-white'} ${type === 'number' ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none' : ''}`}
+      />
     </div>
   )
 }

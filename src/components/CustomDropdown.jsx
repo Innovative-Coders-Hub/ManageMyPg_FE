@@ -1,0 +1,123 @@
+import React, { useState, useEffect, useRef } from 'react'
+import { ChevronDown } from 'lucide-react'
+
+/**
+ * CustomDropdown Component
+ * Standardized Dropdown with Border Label and Lucide Icon support
+ */
+export default function CustomDropdown({
+  label,
+  value,
+  options,
+  onChange,
+  icon: Icon,
+  showAll = false,
+  allLabel,
+  className = "w-full sm:w-auto sm:min-w-[220px]",
+  labelBg = "bg-white",
+  direction = "down",
+  disabled = false
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  // Support for both simple array of strings and array of objects {id, label}
+  const getLabel = (val) => {
+    const opt = options.find(o => (typeof o === 'object' ? (o.id === val || o.value === val) : o === val))
+    if (opt) return typeof opt === 'object' ? opt.label : opt
+    if (val === 'ALL' || val === '') return allLabel || 'All'
+    return val
+  }
+
+  if (disabled) {
+    return (
+      <div className={`relative ${className}`}>
+        <div className={`absolute -top-2.5 left-5 px-2 ${labelBg} z-20`}>
+          <span className="text-[10px] font-semibold text-slate-400 tracking-normal leading-none">{label}</span>
+        </div>
+        <div className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 bg-slate-100 border-2 border-slate-100 rounded-2xl opacity-60">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            {Icon && <Icon size={18} className="text-slate-400 shrink-0" strokeWidth={2.5} />}
+            <span className="text-xs font-semibold text-slate-500 tracking-normal truncate">
+              {getLabel(value)}
+            </span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`relative ${className} ${isOpen ? 'z-[100]' : ''}`} ref={containerRef}>
+      {label && (
+        <div className={`absolute -top-2.5 left-4 px-2 py-0.5 rounded-md border border-[#cce1fb] ${labelBg} z-20 transition-all duration-300 shadow-2xs`}>
+          <span className="text-[10px] font-bold text-[#1d7af2] tracking-normal leading-none block">{label}</span>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 bg-white border-2 rounded-2xl transition-all duration-300 cursor-pointer ${
+          isOpen ? 'border-[#1d7af2] shadow-lg shadow-[#1d7af2]/15' : 'border-[#e7edf5] hover:border-[#cce1fb] shadow-sm'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          {Icon && <Icon size={18} className="text-[#1d7af2] shrink-0" strokeWidth={2.5} />}
+          <span className="text-xs font-semibold text-[#172033] tracking-normal truncate">
+            {getLabel(value)}
+          </span>
+        </div>
+        <ChevronDown
+          size={16}
+          strokeWidth={3}
+          className={`text-[#1d7af2]/70 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className={`absolute z-[110] left-0 right-0 ${direction === 'up' ? 'bottom-full mb-4' : 'top-full mt-2'} bg-white border border-[#e7edf5] rounded-2xl shadow-2xl max-h-64 overflow-y-auto py-1.5`}>
+            {showAll && (
+              <button
+                type="button"
+                onClick={() => { onChange('ALL'); setIsOpen(false); }}
+                className={`w-full px-5 py-2.5 text-left text-xs font-semibold tracking-normal transition-all ${
+                  (value === 'ALL' || value === '') ? 'bg-[#1d7af2] text-white' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
+                }`}
+              >
+                {allLabel || `All ${label}s`}
+              </button>
+            )}
+            {options.map((opt) => {
+              const id = typeof opt === 'object' ? (opt.id || opt.value) : opt
+              const labelText = typeof opt === 'object' ? opt.label : opt
+              const isActive = value === id
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => { onChange(id); setIsOpen(false); }}
+                  className={`w-full px-5 py-2.5 text-left text-xs font-semibold tracking-normal transition-all ${
+                    isActive ? 'bg-[#1d7af2] text-white' : 'text-slate-600 hover:bg-[#eaf3ff] hover:text-[#1d7af2]'
+                  }`}
+                >
+                  {labelText}
+                </button>
+              )
+            })}
+        </div>
+      )}
+    </div>
+  )
+}
