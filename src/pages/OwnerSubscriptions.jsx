@@ -1271,7 +1271,9 @@ function InvoiceDrawer({ sub, onClose, onPay, paying, copiedKey, onCopy }) {
                 <dd className="font-medium text-slate-900 tabular-nums">{inr(sub.salePriceBeforeGst)}</dd>
               </div>
               <div className="flex justify-between py-2.5">
-                <dt className="text-slate-600">GST ({sub.gstPercent}%)</dt>
+                <dt className="text-slate-600">
+                  GST {sub.gstApplicable ? `(${sub.gstPercent}%)` : '(Not applicable)'}
+                </dt>
                 <dd className="font-medium text-slate-900 tabular-nums">{inr(sub.gstAmount)}</dd>
               </div>
               <div className="flex justify-between py-3 text-sm font-semibold text-slate-900">

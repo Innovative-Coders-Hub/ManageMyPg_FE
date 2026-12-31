@@ -496,14 +496,14 @@ export default function Expenses() {
             className="w-full xl:w-60 shrink-0"
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 flex-1 gap-3 min-w-0">
+          <div className="grid grid-cols-2 flex-1 gap-2.5 sm:gap-3 min-w-0">
             <div className="relative min-w-0">
               <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest block mb-1">From Date</span>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
+                className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-2.5 sm:px-3.5 py-2.5 text-[11px] sm:text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
             </div>
 
@@ -513,7 +513,7 @@ export default function Expenses() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
+                className="w-full min-w-0 max-w-full box-border bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-2.5 sm:px-3.5 py-2.5 text-[11px] sm:text-xs font-bold text-[#172033] outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all"
               />
             </div>
           </div>

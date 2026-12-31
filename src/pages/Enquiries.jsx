@@ -125,9 +125,9 @@ function StatTile({ label, value, icon: Icon, tone = 'blue', active, onClick }) 
           : 'border-[#e7edf5] hover:border-slate-300 shadow-[0_2px_10px_rgba(15,23,42,0.03)]'
       }`}
     >
-      <div>
-        <p className="text-xs font-semibold text-slate-500">{label}</p>
-        <p className="text-2xl font-black text-slate-900 mt-0.5">{value}</p>
+      <div className="min-w-0">
+        <span className="block text-xs font-semibold text-slate-600 truncate">{label}</span>
+        <p className="text-2xl font-black text-slate-900 mt-0.5 tabular-nums">{value}</p>
       </div>
       <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${tones[tone]}`}>
         <Icon className="w-5 h-5" />
@@ -411,7 +411,7 @@ export default function Enquiries() {
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:pt-0">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2.5 sm:pt-0 w-full sm:w-auto">
               {pgs.length > 0 && (
                 <div className="w-full sm:w-auto sm:min-w-[200px]">
                   <CustomDropdown
@@ -444,7 +444,7 @@ export default function Enquiries() {
               <button
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d7af2] hover:bg-[#1565d8] text-white text-sm font-black shadow-sm shadow-blue-500/25 transition-all cursor-pointer"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d7af2] hover:bg-[#1565d8] text-white text-sm font-black shadow-sm shadow-blue-500/25 transition-all cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" /> Add Enquiry
               </button>

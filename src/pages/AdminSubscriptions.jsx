@@ -509,7 +509,7 @@ export default function AdminSubscriptions() {
               <button
                 onClick={() => setPlanModal({
                   mode: 'create',
-                  data: { code: '', name: '', description: '', durationMonths: 1, basePrice: 1500, gstApplicable: true, gstPercent: 18, sacCode: '998314', active: true },
+                  data: { code: '', name: '', description: '', durationMonths: 1, basePrice: 1500, gstApplicable: false, gstPercent: 0, sacCode: '', active: true },
                 })}
                 className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 flex items-center gap-1.5 cursor-pointer"
               >
