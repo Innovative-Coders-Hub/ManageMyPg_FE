@@ -740,17 +740,17 @@ export default function TenantDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch" id="profile">
 
             {/* Personal Details Card */}
-            <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-5 flex flex-col">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-                <h3 className="font-black text-[#172033] uppercase tracking-tight text-xs flex items-center gap-2">
+            <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between gap-2 px-5 py-3.5 bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff] border-b border-[#d6e4f7]">
+                <h3 className="font-black text-[#132544] uppercase tracking-tight text-xs flex items-center gap-2">
                   <User size={16} className="text-[#1d7af2]" />
                   Personal Information
                 </h3>
-                <span className="text-[9px] font-black text-[#1d7af2] bg-[#eaf3ff] px-2 py-0.5 rounded-md border border-[#cce1fb]">
+                <span className="text-[9px] font-black text-[#1d7af2] bg-white px-2 py-0.5 rounded-md border border-[#cce1fb]">
                   Verified
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1 flex-1">
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1 flex-1">
                 <InfoRow icon={Mail} label="Email" value={tenant.email} />
                 <InfoRow icon={Phone} label="Phone Number" value={tenant.mobileNumber} />
                 <InfoRow icon={Phone} label="Emergency Contact" value={tenant.parentNumber} />
@@ -762,19 +762,19 @@ export default function TenantDashboard() {
             </div>
 
             {/* Living Details Card */}
-            <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-5 flex flex-col">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-                <h3 className="font-black text-[#172033] uppercase tracking-tight text-xs flex items-center gap-2">
+            <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between gap-2 px-5 py-3.5 bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff] border-b border-[#d6e4f7]">
+                <h3 className="font-black text-[#132544] uppercase tracking-tight text-xs flex items-center gap-2">
                   <Home size={16} className="text-[#1d7af2]" />
                   Room & Stay Details
                 </h3>
                 <span className={`px-2.5 py-0.5 rounded-full text-[8.5px] font-black uppercase tracking-widest border ${
-                  tenant.vacated ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                  tenant.vacated ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 }`}>
                   {tenant.vacated ? 'Vacated' : 'Active Resident'}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1 flex-1">
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1 flex-1">
                 <InfoRow icon={Building2} label="Bed Number" value={tenant.bedDetail} color="text-[#1d7af2]" />
                 <InfoRow icon={Users} label="Sharing Type" value={`${tenant.sharing} Sharing`} />
                 <InfoRow icon={Activity} label="Room Type" value={tenant.roomType} />
@@ -788,20 +788,24 @@ export default function TenantDashboard() {
             {/* Permanent Address + Uploaded Documents Column */}
             <div className="md:col-span-2 xl:col-span-1 flex flex-col gap-5">
               {/* Permanent Address Card */}
-              <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-5 space-y-3">
-                <h3 className="font-black text-[#172033] uppercase tracking-tight text-xs flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <MapPin size={16} className="text-[#1d7af2]" />
-                  Permanent Address
-                </h3>
-                <div className="text-xs font-bold text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                  {address.address}, {address.areaLocality}, {address.city}, {address.state} - {address.pinCode}
+              <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+                <div className="px-5 py-3.5 bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff] border-b border-[#d6e4f7]">
+                  <h3 className="font-black text-[#132544] uppercase tracking-tight text-xs flex items-center gap-2">
+                    <MapPin size={16} className="text-[#1d7af2]" />
+                    Permanent Address
+                  </h3>
+                </div>
+                <div className="p-5">
+                  <div className="text-xs font-bold text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                    {address.address}, {address.areaLocality}, {address.city}, {address.state} - {address.pinCode}
+                  </div>
                 </div>
               </div>
 
               {/* Verified Documents Card */}
-              <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-5 space-y-3 flex-1">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="font-black text-[#172033] uppercase tracking-tight text-xs flex items-center gap-2">
+              <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2 px-5 py-3.5 bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff] border-b border-[#d6e4f7]">
+                  <h3 className="font-black text-[#132544] uppercase tracking-tight text-xs flex items-center gap-2">
                     <ShieldCheck size={16} className="text-[#1d7af2]" />
                     Uploaded ID & Documents
                   </h3>
@@ -811,6 +815,7 @@ export default function TenantDashboard() {
                     </span>
                   )}
                 </div>
+                <div className="p-5 flex-1">
                 {tenant.documents && tenant.documents.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
                     {tenant.documents.map(doc => (
@@ -838,26 +843,27 @@ export default function TenantDashboard() {
                     No documents uploaded yet. Please upload your Photo and Aadhaar on priority.
                   </p>
                 )}
+                </div>
               </div>
             </div>
           </div>
 
           {/* REFERRAL & REWARDS HORIZONTAL CARD (Only shown when referredBy or referredTenants exist) */}
           {(tenant.referredBy || (tenant.referredTenants && tenant.referredTenants.length > 0)) && (
-            <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="font-black text-[#172033] uppercase tracking-tight text-xs flex items-center gap-2">
+            <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-5 py-3.5 bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff] border-b border-[#d6e4f7]">
+                <h3 className="font-black text-[#132544] uppercase tracking-tight text-xs flex items-center gap-2">
                   <Sparkles size={16} className="text-[#1d7af2]" />
                   Referral &amp; Rewards
                 </h3>
                 {tenant.referredTenants && tenant.referredTenants.length > 0 && (
-                  <span className="text-[9px] font-black text-[#1d7af2] bg-[#eaf3ff] px-2.5 py-0.5 rounded-md border border-[#cce1fb] uppercase tracking-wider">
+                  <span className="text-[9px] font-black text-[#1d7af2] bg-white px-2.5 py-0.5 rounded-md border border-[#cce1fb] uppercase tracking-wider">
                     {tenant.referredTenants.length} Referred
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {tenant.referredBy && (
                   <div className="rounded-xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
                     <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">
@@ -937,13 +943,13 @@ export default function TenantDashboard() {
 
           {/* FULL-WIDTH PAYMENT LEDGER HISTORY */}
           <div className="bg-white rounded-2xl border border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden" id="payments">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white">
+            <div className="px-5 py-4 border-b border-[#d6e4f7] flex items-center justify-between bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff]">
               <div>
-                <h3 className="text-base font-black text-[#172033] uppercase tracking-tight flex items-center gap-2">
+                <h3 className="text-base font-black text-[#132544] uppercase tracking-tight flex items-center gap-2">
                   <History size={18} className="text-[#1d7af2]" />
                   Rent & Payment History
                 </h3>
-                <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-0.5">Summary of all rent payments and dues</p>
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">Summary of all rent payments and dues</p>
               </div>
             </div>
 
@@ -1280,7 +1286,7 @@ export default function TenantDashboard() {
             className="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200"
             onClick={e => e.stopPropagation()}
           >
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-[#eaf2fd] to-[#f4f8ff] border-b border-[#d6e4f7] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={18} className="text-[#1d7af2]" />
                   <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">

@@ -62,8 +62,10 @@ import {
   Loader2,
   CheckCircle2,
   ArrowUpRight,
-  RefreshCcw
+  RefreshCcw,
+  FileSpreadsheet
 } from 'lucide-react'
+import { downloadStyledExcel } from '../utils/xlsxExport'
 
 /* -------------------------------------------------- */
 /* Helpers                                            */
@@ -336,32 +338,49 @@ export default function BedDetail() {
   }
 
   function exportPaymentsCSV() {
-    const rows = [['Bed', 'Tenant', 'Period', 'From', 'To', 'Status', 'Paid', 'Pending', 'Mode', 'Paid At']]
-    visiblePeriods.forEach(p => {
+    if (!visiblePeriods.length) {
+      toast.error('No payment records to export')
+      return
+    }
+    const safeBed = String(bed.bedName || 'bed').replace(/[^a-zA-Z0-9_-]/g, '_')
+    const rows = visiblePeriods.map(p => {
       const pay = payments[p.key]
-      rows.push([
-        bed.bedName,
-        current?.name || '',
-        p.label,
-        fmtShort(p.from),
-        fmtShort(p.to),
-        pay ? pay.status : 'DUE',
-        pay ? pay.amountPaid : 0,
-        pay ? pay.pending : current?.monthlyRent || 0,
-        pay?.modeOfPayment || '',
-        pay?.paidAt ? fmtShort(pay.paidAt) : ''
-      ])
+      const statusRaw = String(pay ? pay.status : 'DUE').toUpperCase().trim()
+      return {
+        bedName: bed.bedName || '—',
+        tenantName: current?.name || '—',
+        period: p.label || '—',
+        from: fmtShort(p.from),
+        to: fmtShort(p.to),
+        status: statusRaw.replace(/_/g, ' '),
+        _rawStatus: statusRaw,
+        paid: pay ? Number(pay.amountPaid) || 0 : 0,
+        pending: pay ? Number(pay.pending) || 0 : Number(current?.monthlyRent) || 0,
+        mode: pay?.modeOfPayment ? String(pay.modeOfPayment).replace(/_/g, ' ').toUpperCase() : '—',
+        paidAt: pay?.paidAt ? fmtShort(pay.paidAt) : '—',
+      }
     })
-    const csv = rows.map(r => r.map(csvCell).join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `payments-${String(bed.bedName || 'bed').replace(/[^a-zA-Z0-9_-]/g, '_')}-${dayjs().format('YYYYMMDD')}.csv`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    downloadStyledExcel({
+      filename: `ManageMyPG_Bed_Payments_${safeBed}_${dayjs().format('YYYYMMDD')}.xlsx`,
+      sheetName: 'Rent Ledger',
+      title: `ManageMyPG — Tenant Rent Ledger (${bed.bedName || 'Bed'})`,
+      subtitle: `Tenant: ${current?.name || 'Unassigned'}  |  Records: ${rows.length}  |  Generated: ${dayjs().format('DD MMM YYYY, hh:mm A')}`,
+      totalLabel: `Total (${rows.length} ${rows.length === 1 ? 'Period' : 'Periods'})`,
+      columns: [
+        { key: 'bedName', label: 'Bed', type: 'bold', minWidth: 12, maxWidth: 20 },
+        { key: 'tenantName', label: 'Tenant', type: 'bold', minWidth: 18, maxWidth: 32 },
+        { key: 'period', label: 'Period', type: 'text', minWidth: 16, maxWidth: 24 },
+        { key: 'from', label: 'From', type: 'center', minWidth: 13, maxWidth: 18 },
+        { key: 'to', label: 'To', type: 'center', minWidth: 13, maxWidth: 18 },
+        { key: 'status', label: 'Status', type: 'status', minWidth: 16, maxWidth: 22 },
+        { key: 'paid', label: 'Paid Amount', type: 'currency', sumTotal: true, totalTone: 'emerald', minWidth: 15, maxWidth: 22 },
+        { key: 'pending', label: 'Pending Amount', type: 'currency', sumTotal: true, totalTone: 'auto', minWidth: 16, maxWidth: 22 },
+        { key: 'mode', label: 'Mode', type: 'center', minWidth: 14, maxWidth: 20 },
+        { key: 'paidAt', label: 'Paid At', type: 'center', minWidth: 14, maxWidth: 18 },
+      ],
+      rows,
+    })
+    toast.success('Rent ledger exported as Excel (.xlsx)')
   }
 
   function printPayments() {
@@ -777,7 +796,7 @@ export default function BedDetail() {
                     onClick={exportPaymentsCSV}
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-slate-700 text-[9px] font-black tracking-normal hover:bg-slate-50 transition-all border border-slate-200 shadow-xs cursor-pointer"
                   >
-                    <Download size={13} /> CSV
+                    <FileSpreadsheet size={13} className="text-emerald-600" /> Excel
                   </button>
                   <button
                     onClick={printPayments}

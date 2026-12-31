@@ -19,7 +19,9 @@ import {
   X,
   ChevronDown,
   Check,
+  FileSpreadsheet,
 } from 'lucide-react'
+import { downloadStyledExcel, parseCsvText } from '../utils/xlsxExport'
 import SEO from '../components/SEO'
 import {
   getAdminSubscriptionSummary,
@@ -230,14 +232,72 @@ export default function AdminSubscriptions() {
   async function handleExport() {
     try {
       const res = await exportAdminSubscriptionsCsv()
-      const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `pg-subscriptions-${dayjs().format('YYYYMMDD')}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
+      const csvText = res.data instanceof Blob ? await res.data.text() : String(res.data || '')
+      const parsed = parseCsvText(csvText)
+      const dataRows = parsed.slice(1)
+      if (dataRows.length === 0) {
+        toast.error('No subscription records to export')
+        return
+      }
+
+      const fmtDate = (val) => {
+        if (!val) return '—'
+        const d = dayjs(val)
+        return d.isValid() ? d.format('DD MMM YYYY') : val
+      }
+
+      const rows = dataRows.map((cols) => {
+        const statusRaw = String(cols[11] || '').toUpperCase().trim()
+        return {
+          invoice: cols[0] || '—',
+          pgName: cols[1] || '—',
+          ownerName: cols[2] || '—',
+          plan: cols[3] || '—',
+          pricingMode: (cols[4] || '—').replace(/_/g, ' '),
+          baseAmount: Number(cols[5]) || 0,
+          discount: Number(cols[6]) || 0,
+          salePrice: Number(cols[7]) || 0,
+          gstPercent: Number(cols[8]) || 0,
+          gstAmount: Number(cols[9]) || 0,
+          finalAmount: Number(cols[10]) || 0,
+          status: statusRaw.replace(/_/g, ' ') || '—',
+          _rawStatus: statusRaw,
+          startDate: fmtDate(cols[12]),
+          endDate: fmtDate(cols[13]),
+          approvedBy: cols[14] || '—',
+          approvedAt: fmtDate(cols[15]),
+        }
+      })
+
+      downloadStyledExcel({
+        filename: `ManageMyPG_Subscriptions_${dayjs().format('YYYYMMDD')}.xlsx`,
+        sheetName: 'Subscriptions',
+        title: 'ManageMyPG — PG Subscriptions Report',
+        subtitle: `Total Subscriptions: ${rows.length}  |  Generated: ${dayjs().format('DD MMM YYYY, hh:mm A')}`,
+        totalLabel: `Total (${rows.length} ${rows.length === 1 ? 'Subscription' : 'Subscriptions'})`,
+        columns: [
+          { key: 'invoice', label: 'Invoice', type: 'bold', minWidth: 18, maxWidth: 24 },
+          { key: 'pgName', label: 'PG Name', type: 'bold', minWidth: 18, maxWidth: 30 },
+          { key: 'ownerName', label: 'Owner Name', type: 'text', minWidth: 16, maxWidth: 28 },
+          { key: 'plan', label: 'Plan', type: 'text', minWidth: 14, maxWidth: 22 },
+          { key: 'pricingMode', label: 'Pricing Mode', type: 'center', minWidth: 15, maxWidth: 20 },
+          { key: 'baseAmount', label: 'Base (excl GST)', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 17, maxWidth: 22 },
+          { key: 'discount', label: 'Discount', type: 'currency', sumTotal: true, totalTone: 'amber', minWidth: 14, maxWidth: 20 },
+          { key: 'salePrice', label: 'Sale (excl GST)', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 17, maxWidth: 22 },
+          { key: 'gstPercent', label: 'GST %', type: 'percent', minWidth: 10, maxWidth: 12 },
+          { key: 'gstAmount', label: 'GST Amount', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 14, maxWidth: 20 },
+          { key: 'finalAmount', label: 'Total (incl GST)', type: 'currency', sumTotal: true, totalTone: 'emerald', minWidth: 18, maxWidth: 24 },
+          { key: 'status', label: 'Status', type: 'status', minWidth: 17, maxWidth: 22 },
+          { key: 'startDate', label: 'Start Date', type: 'center', minWidth: 14, maxWidth: 18 },
+          { key: 'endDate', label: 'End Date', type: 'center', minWidth: 14, maxWidth: 18 },
+          { key: 'approvedBy', label: 'Approved By', type: 'text', minWidth: 18, maxWidth: 30 },
+          { key: 'approvedAt', label: 'Approved At', type: 'center', minWidth: 14, maxWidth: 18 },
+        ],
+        rows,
+      })
+      toast.success('Subscriptions exported as Excel (.xlsx)')
     } catch {
-      toast.error('Failed to export CSV')
+      toast.error('Failed to export Excel report')
     }
   }
 
@@ -355,7 +415,7 @@ export default function AdminSubscriptions() {
               onClick={handleExport}
               className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-indigo-600 flex items-center gap-1.5 cursor-pointer"
             >
-              <Download size={14} /> Export CSV
+              <FileSpreadsheet size={14} /> Export Excel
             </button>
           </div>
         </div>
