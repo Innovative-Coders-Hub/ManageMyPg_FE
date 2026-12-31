@@ -5,6 +5,7 @@ import { Suspense, lazy } from 'react'
 
 import PageLoader from './components/PageLoader'
 import AnalyticsConsent from './components/AnalyticsConsent'
+import RequirePgReady from './components/RequirePgReady'
 import useRouteLoader from './hooks/useRouteLoader'
 import { Toaster } from 'react-hot-toast'
 import LogoImg from './assets/managemypg.png'
@@ -21,6 +22,8 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const AdminOwnersList = lazy(() => import('./pages/AdminOwnersList'))
 const AdminOwnerDetails = lazy(() => import('./pages/AdminOwnerDetails'))
 const AdminDeletionRequests = lazy(() => import('./pages/AdminDeletionRequests'))
+const AdminSubscriptions = lazy(() => import('./pages/AdminSubscriptions'))
+const OwnerSubscriptions = lazy(() => import('./pages/OwnerSubscriptions'))
 const TenantDeletionRequests = lazy(() => import('./pages/TenantDeletionRequests'))
 const AccountDeletionPolicy = lazy(() => import('./pages/AccountDeletionPolicy'))
 const AdminHeader = lazy(() => import('./components/AdminHeader'))
@@ -255,27 +258,30 @@ const hideSidebar =
             "flex-1 min-w-0 transition-all duration-300 relative overflow-x-hidden max-w-full",
             isLanding || !hideSidebar ? "px-0 py-0" : "px-2.5 sm:px-4 md:px-6 py-3 sm:py-4",
             !hideSidebar && (collapsed ? "md:ml-16" : "md:ml-52"),
-            showMobileHamburger && "pt-16 md:pt-0"
+            showMobileHamburger && "pt-14 md:pt-0"
           )}>
-            {/* Mobile Hamburger Trigger (Visible when Header is hidden on Dashboard routes) */}
+            {/* Mobile Top Bar (Visible when Header is hidden on Dashboard routes) */}
             {showMobileHamburger && (
-              <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e7edf5] shadow-sm px-3 sm:px-4 py-2 flex items-center gap-3">
+              <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-[#0b1220] border-b border-white/10 px-3 flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => setMobileOpen(true)}
-                  className="p-2 rounded-xl bg-[#1d7af2] text-white shadow-sm hover:bg-[#1565d8] transition-all active:scale-95 shrink-0"
+                  className="h-9 w-9 rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 hover:bg-white/[0.12] active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer"
                   aria-label="Open navigation"
                 >
-                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 6h16M4 12h16M4 18h16" />
                   </svg>
                 </button>
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="h-12 w-12 rounded-full bg-white border border-slate-100 p-0 shadow-sm overflow-hidden shrink-0">
-                    <img src={LogoImg} alt="Logo" className="w-full h-full object-contain" />
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-8 w-8 rounded-lg bg-white p-0.5 overflow-hidden shrink-0">
+                    <img src={LogoImg} alt="ManageMyPG" className="w-full h-full object-contain scale-110" />
                   </div>
-                  <span className="font-black text-slate-900 uppercase tracking-tighter text-lg truncate">ManageMyPg</span>
+                  <span className="font-bold text-white tracking-tight text-[15px] leading-none truncate">
+                    ManageMyPG
+                  </span>
                 </div>
-              </div>
+              </header>
             )}
             <Routes>
               <Route path="/" element={<LandingWrapper />} />
@@ -290,42 +296,46 @@ const hideSidebar =
               <Route path="/admin/owner-details" element={<RequireAdmin><AdminOwnerDetails /></RequireAdmin>} />
               <Route path="/admin/owner/:id" element={<RequireAdmin><AdminOwnerDetails /></RequireAdmin>} />
               <Route path="/admin/deletion-requests" element={<RequireAdmin><AdminDeletionRequests /></RequireAdmin>} />
-              <Route path="/tenant-deletion-requests" element={<RequireOwner><TenantDeletionRequests /></RequireOwner>} />
+              <Route path="/admin/subscriptions" element={<RequireAdmin><AdminSubscriptions /></RequireAdmin>} />
+              <Route path="/subscriptions" element={<RequireOwner><OwnerSubscriptions /></RequireOwner>} />
+              <Route path="/tenant-deletion-requests" element={<RequireOwner><RequirePgReady><TenantDeletionRequests /></RequirePgReady></RequireOwner>} />
               <Route path="/account-deletion" element={<AccountDeletionPolicy />} />
               <Route path="/home" element={<RequireOwner><Home /></RequireOwner>} />
               <Route path="/my-pgs" element={<RequireOwner><MyPgs /></RequireOwner>} />
-              <Route path="/pg-details" element={<RequireOwner><PgDetail /></RequireOwner>} />
-              <Route path="/pg/:id" element={<RequireOwner><PgDetail /></RequireOwner>} />
-              <Route path="/bed-details" element={<RequireOwner><BedDetail /></RequireOwner>} />
-              <Route path="/beds/:bedId" element={<RequireOwner><BedDetail /></RequireOwner>} />
-              <Route path="/reports" element={<RequireOwner><Reports /></RequireOwner>} />
-              <Route path="/offers" element={<RequireOwner><Offers /></RequireOwner>} />
-              <Route path="/tenants" element={<RequireOwner><Tenants /></RequireOwner>} />
-              <Route path="/workers" element={<RequireOwner><Workers /></RequireOwner>} />
-              <Route path="/rents" element={<RequireOwner><ManageRents /></RequireOwner>} />
-              <Route path="/expenses" element={<RequireOwner><Expenses /></RequireOwner>} />
-              <Route path="/referrals" element={<RequireOwner><Referrals /></RequireOwner>} />
-              <Route path="/bookings" element={<RequireOwner><Bookings /></RequireOwner>} />
-              <Route path="/enquiries" element={<RequireOwner><Enquiries /></RequireOwner>} />
+              <Route path="/pg-details" element={<RequireOwner><RequirePgReady scope="detail"><PgDetail /></RequirePgReady></RequireOwner>} />
+              <Route path="/pg/:id" element={<RequireOwner><RequirePgReady scope="detail"><PgDetail /></RequirePgReady></RequireOwner>} />
+              <Route path="/bed-details" element={<RequireOwner><RequirePgReady><BedDetail /></RequirePgReady></RequireOwner>} />
+              <Route path="/beds/:bedId" element={<RequireOwner><RequirePgReady><BedDetail /></RequirePgReady></RequireOwner>} />
+              <Route path="/reports" element={<RequireOwner><RequirePgReady><Reports /></RequirePgReady></RequireOwner>} />
+              <Route path="/offers" element={<RequireOwner><RequirePgReady><Offers /></RequirePgReady></RequireOwner>} />
+              <Route path="/tenants" element={<RequireOwner><RequirePgReady><Tenants /></RequirePgReady></RequireOwner>} />
+              <Route path="/workers" element={<RequireOwner><RequirePgReady><Workers /></RequirePgReady></RequireOwner>} />
+              <Route path="/rents" element={<RequireOwner><RequirePgReady><ManageRents /></RequirePgReady></RequireOwner>} />
+              <Route path="/expenses" element={<RequireOwner><RequirePgReady><Expenses /></RequirePgReady></RequireOwner>} />
+              <Route path="/referrals" element={<RequireOwner><RequirePgReady><Referrals /></RequirePgReady></RequireOwner>} />
+              <Route path="/bookings" element={<RequireOwner><RequirePgReady><Bookings /></RequirePgReady></RequireOwner>} />
+              <Route path="/enquiries" element={<RequireOwner><RequirePgReady><Enquiries /></RequirePgReady></RequireOwner>} />
               <Route path="/complaints" element={
                 <RequireOwner>
-                  <Suspense fallback={<ComplaintsRouteFallback />}>
-                    <OwnerComplaints />
-                  </Suspense>
+                  <RequirePgReady>
+                    <Suspense fallback={<ComplaintsRouteFallback />}>
+                      <OwnerComplaints />
+                    </Suspense>
+                  </RequirePgReady>
                 </RequireOwner>
               } />
               <Route path="/ownerProfile" element={<RequireOwner><OwnerProfile mode="profile" /></RequireOwner>} />
               <Route path="/owner/onboarding" element={<RequireOwner><OwnerProfile mode="onboarding" /></RequireOwner>} />
               <Route path="/mmp/register/:pgId" element={<TenantRegistration />} />
               <Route path="/register/tenant/:pgId" element={<TenantRegistration />} />
-              <Route path="/owner/register-tenant/:pgId" element={<RequireOwner><TenantRegistration ownerAssisted /></RequireOwner>} />
+              <Route path="/owner/register-tenant/:pgId" element={<RequireOwner><RequirePgReady scope="detail"><TenantRegistration ownerAssisted /></RequirePgReady></RequireOwner>} />
               <Route path="/tenant/dashboard" element={<RequireTenant><TenantDashboard /></RequireTenant>} />
-              <Route path="/tenant-transfer" element={<RequireOwner><TenantTransfer /></RequireOwner>} />
+              <Route path="/tenant-transfer" element={<RequireOwner><RequirePgReady><TenantTransfer /></RequirePgReady></RequireOwner>} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
-              <Route path="/tenant-details" element={<RequireOwner><TenantDetails /></RequireOwner>} />
-              <Route path="/tenant/:tenantId" element={<RequireOwner><TenantDetails /></RequireOwner>} />
-              <Route path="/verify-receipt" element={<RequireOwner><VerifyReceipt /></RequireOwner>} />
+              <Route path="/tenant-details" element={<RequireOwner><RequirePgReady><TenantDetails /></RequirePgReady></RequireOwner>} />
+              <Route path="/tenant/:tenantId" element={<RequireOwner><RequirePgReady><TenantDetails /></RequirePgReady></RequireOwner>} />
+              <Route path="/verify-receipt" element={<RequireOwner><RequirePgReady><VerifyReceipt /></RequirePgReady></RequireOwner>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>

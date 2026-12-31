@@ -414,24 +414,35 @@ export default function Offers() {
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Campaigns:</span>
-                <span className="text-sm font-black text-slate-900">{stats.total}</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[9px] font-black text-emerald-700 uppercase tracking-widest">Active Live:</span>
-                <span className="text-sm font-black text-emerald-700">{stats.active}</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200">
-                <span className="text-[9px] font-black text-amber-700 uppercase tracking-widest">Drafts:</span>
-                <span className="text-sm font-black text-amber-700">{stats.draft}</span>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto">
+              <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+                <div className="flex flex-col sm:flex-row items-center justify-center sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
+                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider truncate">
+                    <span className="sm:hidden">Total</span>
+                    <span className="hidden sm:inline">Total Campaigns:</span>
+                  </span>
+                  <span className="text-sm font-black text-slate-900 tabular-nums">{stats.total}</span>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 min-w-0">
+                  <span className="flex items-center gap-1 text-[9px] font-black text-emerald-700 uppercase tracking-wider truncate">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                    <span className="sm:hidden">Live</span>
+                    <span className="hidden sm:inline">Active Live:</span>
+                  </span>
+                  <span className="text-sm font-black text-emerald-700 tabular-nums">{stats.active}</span>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 min-w-0">
+                  <span className="text-[9px] font-black text-amber-700 uppercase tracking-wider truncate">
+                    <span className="sm:hidden">Drafts</span>
+                    <span className="hidden sm:inline">Drafts:</span>
+                  </span>
+                  <span className="text-sm font-black text-amber-700 tabular-nums">{stats.draft}</span>
+                </div>
               </div>
 
               <button
                 onClick={() => { setEditingPromo(null); setDrawerOpen(true) }}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#1d7af2] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-[0_4px_14px_rgba(29,122,242,0.25)] hover:bg-[#1565d8] transition-all active:scale-95 cursor-pointer ml-auto sm:ml-2"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1d7af2] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-[0_4px_14px_rgba(29,122,242,0.25)] hover:bg-[#1565d8] transition-all active:scale-95 cursor-pointer sm:ml-1"
               >
                 <Plus size={16} /> Create Promotion
               </button>
@@ -970,7 +981,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-[100] overflow-hidden">
       {/* Backdrop */}
       <MotionDiv
         initial={{ opacity: 0 }}
@@ -979,12 +990,12 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
         className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
         <MotionDiv
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-          className="w-screen max-w-xl bg-white shadow-2xl flex flex-col"
+          className="pointer-events-auto w-full sm:max-w-xl bg-white shadow-2xl flex flex-col"
         >
           {/* Drawer Header */}
           <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white shrink-0">
