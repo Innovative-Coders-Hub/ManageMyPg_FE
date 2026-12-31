@@ -195,10 +195,10 @@ export default function TenantHeader({ tenant }) {
         <ConfirmModal
           open={showLogoutConfirm}
           variant="logout"
-          title="Sign Out"
-          message="Are you sure you want to sign out of your ManageMyPg account?"
-          confirmText="Sign Out"
-          cancelText="Stay"
+          title="Sign out?"
+          message="You'll need to sign in again to access your ManageMyPG account."
+          confirmText="Sign out"
+          cancelText="Cancel"
           loading={loggingOut}
           onCancel={() => setShowLogoutConfirm(false)}
           onConfirm={signOut}

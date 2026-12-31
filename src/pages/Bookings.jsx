@@ -49,6 +49,7 @@ import CustomDropdown from '../components/CustomDropdown'
 import AvailableBedImg from '../assets/bed_availabe.png'
 import OccupiedBedImg from '../assets/bed_occupied.png'
 import ReservedBedImg from '../assets/bed_reserved.png'
+import LogoImg from '../assets/managemypg.png'
 import {
   getBedAvailability,
   createBooking,
@@ -148,6 +149,7 @@ export default function Bookings() {
   const [selectedView, setSelectedView] = useState(prefill ? 'map' : 'summary') // 'summary' or 'map'
   const [showBookingModal, setShowBookingModal] = useState(false)
   const [selectedBed, setSelectedBed] = useState(null)
+  const [exportingPdf, setExportingPdf] = useState(false)
 
   const [bookingForm, setBookingForm] = useState({
     customerName: prefill?.customerName || '',
@@ -308,54 +310,392 @@ export default function Bookings() {
 
   const totalBookingsCount = bookingsList.length || 1
 
-  const exportBookingsPDF = () => {
-    const doc = new jsPDF()
-    const pgName = pgs.find(p => p.id === pgId)?.pgName || 'All PGs'
-
-    // Header
-    doc.setFillColor(15, 23, 42) // slate-900
-    doc.rect(0, 0, 210, 40, 'F')
-    doc.setTextColor(255, 255, 255)
-    doc.setFontSize(20)
-    doc.text('MANAGE MY PG', 20, 20)
-    doc.setFontSize(9)
-    doc.text(`BOOKINGS REPORT - ${pgName.toUpperCase()}`, 20, 30)
-
-    doc.setTextColor(15, 23, 42)
-    doc.setFontSize(11)
-    doc.text('ACTIVE BOOKINGS SUMMARY', 20, 55)
-    doc.setDrawColor(226, 232, 240)
-    doc.line(20, 60, 190, 60)
-
-    let y = 70
-    doc.setFontSize(8)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Customer Name', 20, y)
-    doc.text('Mobile', 70, y)
-    doc.text('Room/Bed', 110, y)
-    doc.text('Joining Date', 150, y)
-    doc.text('Status', 180, y)
-    y += 8
-
-    doc.setFont('helvetica', 'normal')
-    filteredBookings.forEach((b) => {
-      if (y > 270) {
-        doc.addPage()
-        y = 20
+  const loadLogoDataUrl = (src) =>
+    new Promise((resolve) => {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        try {
+          const size = 256
+          const canvas = document.createElement('canvas')
+          canvas.width = size
+          canvas.height = size
+          const ctx = canvas.getContext('2d')
+          const scale = Math.min(size / img.width, size / img.height)
+          const w = img.width * scale
+          const h = img.height * scale
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+          resolve(canvas.toDataURL('image/png'))
+        } catch {
+          resolve(null)
+        }
       }
-      doc.text(b.customerName || '-', 20, y)
-      doc.text(b.mobileNumber || '-', 70, y)
-      doc.text(`${b.roomName || ''} - ${b.bedName || ''}`, 110, y)
-      doc.text(dayjs(b.plannedJoiningDate).format('DD MMM YYYY'), 150, y)
-      doc.text(b.status || '-', 180, y)
-      y += 8
+      img.onerror = () => resolve(null)
+      img.src = src
     })
 
-    doc.setFontSize(7)
-    doc.setTextColor(148, 163, 184)
-    doc.text(`Generated on: ${dayjs().format('DD MMM YYYY HH:mm')}`, 20, 285)
-    doc.save(`Bookings_${pgName}_${dayjs().format('YYYYMMDD')}.pdf`)
-    toast.success('Bookings report PDF generated')
+  const truncateText = (doc, text, maxWidth) => {
+    const str = String(text ?? '-')
+    if (doc.getTextWidth(str) <= maxWidth) return str
+    let trimmed = str
+    while (trimmed.length > 1 && doc.getTextWidth(`${trimmed}...`) > maxWidth) {
+      trimmed = trimmed.slice(0, -1)
+    }
+    return `${trimmed}...`
+  }
+
+  const formatPdfInr = (value) => {
+    const num = Number(value)
+    if (!Number.isFinite(num) || num <= 0) return 'INR 0'
+    return `INR ${Math.round(num).toLocaleString('en-IN')}`
+  }
+
+  const exportBookingsPDF = async () => {
+    if (exportingPdf) return
+    setExportingPdf(true)
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+      const pgName = pgs.find(p => p.id === pgId)?.pgName || 'All PGs'
+      const generatedAt = dayjs().format('DD MMM YYYY, hh:mm A')
+      const pageW = 210
+      const margin = 14
+      const contentW = pageW - margin * 2 // 182mm
+
+      // Brand palette (matches ReceiptPdfService & Financial Reports PDF)
+      const NAVY = [19, 37, 68]
+      const BLUE = [29, 122, 242]
+      const DARK = [23, 32, 51]
+      const MUTED = [100, 116, 139]
+      const BORDER = [226, 232, 240]
+      const SOFT_BG = [248, 250, 252]
+      const HEADER_SLATE = [30, 41, 59]
+
+      const STATUS_STYLES = {
+        CONFIRMED: { bg: [236, 253, 245], border: [167, 243, 208], text: [4, 120, 87] },
+        BOOKED: { bg: [236, 253, 245], border: [167, 243, 208], text: [4, 120, 87] },
+        COMPLETED: { bg: [238, 242, 255], border: [199, 210, 254], text: [67, 56, 202] },
+        CANCELLED: { bg: [255, 241, 242], border: [254, 205, 211], text: [190, 18, 60] },
+        EXPIRED: { bg: [255, 251, 235], border: [253, 230, 138], text: [180, 83, 9] },
+      }
+
+      const logoDataUrl = await loadLogoDataUrl(LogoImg)
+
+      // Helper: top receipt-style banner
+      const drawMainHeader = () => {
+        doc.setFillColor(...NAVY)
+        doc.rect(0, 0, pageW, 34, 'F')
+
+        let textX = margin
+        if (logoDataUrl) {
+          doc.setFillColor(255, 255, 255)
+          doc.roundedRect(margin, 7.5, 19, 19, 3.5, 3.5, 'F')
+          doc.addImage(logoDataUrl, 'PNG', margin + 1, 8.5, 17, 17)
+          textX = margin + 24
+        }
+
+        doc.setTextColor(255, 255, 255)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(17)
+        doc.text('ManageMyPG', textX, 16)
+
+        doc.setTextColor(191, 219, 254)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(7.5)
+        doc.text('SMART PG & HOSTEL MANAGEMENT', textX, 22)
+
+        doc.setTextColor(255, 255, 255)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(13)
+        doc.text('BOOKINGS REPORT', pageW - margin, 14.5, { align: 'right' })
+
+        doc.setTextColor(191, 219, 254)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(8.5)
+        doc.text(truncateText(doc, pgName.toUpperCase(), 72), pageW - margin, 20.5, { align: 'right' })
+
+        doc.setTextColor(203, 213, 225)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(7.5)
+        doc.text(`Generated: ${generatedAt}`, pageW - margin, 26, { align: 'right' })
+
+        // Blue accent stripe below header (matches rent receipt)
+        doc.setFillColor(...BLUE)
+        doc.rect(0, 34, pageW, 1.8, 'F')
+      }
+
+      const drawContinuationHeader = () => {
+        doc.setFillColor(...NAVY)
+        doc.rect(0, 0, pageW, 16, 'F')
+
+        let textX = margin
+        if (logoDataUrl) {
+          doc.setFillColor(255, 255, 255)
+          doc.roundedRect(margin, 3, 10, 10, 2, 2, 'F')
+          doc.addImage(logoDataUrl, 'PNG', margin + 0.6, 3.6, 8.8, 8.8)
+          textX = margin + 13
+        }
+
+        doc.setTextColor(255, 255, 255)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(10)
+        doc.text('ManageMyPG', textX, 9.5)
+
+        doc.setTextColor(191, 219, 254)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(8)
+        doc.text(`Bookings Report  |  ${truncateText(doc, pgName, 85)}`, pageW - margin, 9.5, { align: 'right' })
+
+        doc.setFillColor(...BLUE)
+        doc.rect(0, 16, pageW, 1.2, 'F')
+      }
+
+      // Column layout (sums to 182mm)
+      const cols = [
+        { key: 'idx', label: '#', x: margin, w: 9, align: 'center' },
+        { key: 'name', label: 'CUSTOMER NAME', x: margin + 9, w: 44, align: 'left' },
+        { key: 'mobile', label: 'MOBILE', x: margin + 53, w: 25, align: 'left' },
+        { key: 'roomBed', label: 'ROOM / BED', x: margin + 78, w: 27, align: 'left' },
+        { key: 'joining', label: 'JOINING DATE', x: margin + 105, w: 25, align: 'left' },
+        { key: 'token', label: 'TOKEN PAID', x: margin + 130, w: 25, align: 'right' },
+        { key: 'status', label: 'STATUS', x: margin + 155, w: 27, align: 'center' },
+      ]
+
+      const drawTableHeader = (topY) => {
+        doc.setFillColor(...HEADER_SLATE)
+        doc.roundedRect(margin, topY, contentW, 9, 1.5, 1.5, 'F')
+        // Square off bottom corners so rows attach flush
+        doc.rect(margin, topY + 5, contentW, 4, 'F')
+
+        doc.setTextColor(255, 255, 255)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(7.2)
+        cols.forEach((col) => {
+          const textPos =
+            col.align === 'right'
+              ? col.x + col.w - 3
+              : col.align === 'center'
+                ? col.x + col.w / 2
+                : col.x + 2.5
+          doc.text(col.label, textPos, topY + 5.7, { align: col.align })
+        })
+        return topY + 9
+      }
+
+      // Page 1 header
+      drawMainHeader()
+
+      // Metadata bar
+      const metaY = 41
+      doc.setFillColor(...SOFT_BG)
+      doc.setDrawColor(...BORDER)
+      doc.setLineWidth(0.3)
+      doc.roundedRect(margin, metaY, contentW, 10, 2, 2, 'FD')
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7.2)
+      doc.setTextColor(...MUTED)
+      doc.text('PROPERTY:', margin + 4, metaY + 6.2)
+      doc.setTextColor(...DARK)
+      doc.text(truncateText(doc, pgName, 58), margin + 21, metaY + 6.2)
+
+      doc.setTextColor(...MUTED)
+      doc.text('STATUS FILTER:', margin + 84, metaY + 6.2)
+      doc.setTextColor(...BLUE)
+      doc.text(statusFilter || 'ALL', margin + 109, metaY + 6.2)
+
+      if (searchTerm.trim()) {
+        doc.setTextColor(...MUTED)
+        doc.text('SEARCH:', margin + 136, metaY + 6.2)
+        doc.setTextColor(...DARK)
+        doc.text(truncateText(doc, searchTerm.trim(), 28), margin + 150, metaY + 6.2)
+      } else {
+        doc.setTextColor(...MUTED)
+        doc.text('DATE:', margin + 140, metaY + 6.2)
+        doc.setTextColor(...DARK)
+        doc.text(dayjs().format('DD MMM YYYY'), margin + 150, metaY + 6.2)
+      }
+
+      // KPI Summary Cards
+      const totalCount = filteredBookings.length
+      const confirmedCount = filteredBookings.filter(b => b.status === 'CONFIRMED' || b.status === 'BOOKED').length
+      const cancelledOrExpiredCount = filteredBookings.filter(b => b.status === 'CANCELLED' || b.status === 'EXPIRED').length
+      const tokenCollected = filteredBookings.reduce((sum, b) => sum + (Number(b.bookingAmount) || 0), 0)
+
+      const kpis = [
+        { label: 'TOTAL BOOKINGS', value: String(totalCount), accent: BLUE, bg: [234, 243, 255] },
+        { label: 'CONFIRMED', value: String(confirmedCount), accent: [5, 150, 105], bg: [236, 253, 245] },
+        { label: 'CANCELLED / EXPIRED', value: String(cancelledOrExpiredCount), accent: [225, 29, 72], bg: [255, 241, 242] },
+        { label: 'TOKEN COLLECTED', value: formatPdfInr(tokenCollected), accent: [79, 70, 229], bg: [238, 242, 255] },
+      ]
+
+      const cardGap = 3
+      const cardW = (contentW - cardGap * (kpis.length - 1)) / kpis.length
+      const cardY = 56
+      const cardH = 17
+
+      kpis.forEach((kpi, idx) => {
+        const cx = margin + idx * (cardW + cardGap)
+        doc.setFillColor(...kpi.bg)
+        doc.setDrawColor(...BORDER)
+        doc.setLineWidth(0.25)
+        doc.roundedRect(cx, cardY, cardW, cardH, 2, 2, 'FD')
+
+        // Left accent strip
+        doc.setFillColor(...kpi.accent)
+        doc.roundedRect(cx, cardY, 1.8, cardH, 1, 1, 'F')
+        doc.rect(cx + 0.9, cardY, 0.9, cardH, 'F')
+
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(6.5)
+        doc.setTextColor(...MUTED)
+        doc.text(kpi.label, cx + 4.5, cardY + 6)
+
+        doc.setFontSize(kpi.value.length > 9 ? 10.5 : 13)
+        doc.setTextColor(...kpi.accent)
+        doc.text(truncateText(doc, kpi.value, cardW - 7), cx + 4.5, cardY + 13)
+      })
+
+      // Section Heading
+      let y = 82
+      const sectionTitle =
+        statusFilter === 'ALL' ? 'BOOKING RECORDS' : `${statusFilter} BOOKINGS`
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10)
+      doc.setTextColor(...DARK)
+      doc.text(sectionTitle, margin, y)
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(...MUTED)
+      doc.text(`${totalCount} record${totalCount === 1 ? '' : 's'}`, pageW - margin, y, { align: 'right' })
+
+      y += 3.5
+      y = drawTableHeader(y)
+
+      // Table rows
+      const rowH = 9.5
+      if (filteredBookings.length === 0) {
+        doc.setFillColor(255, 255, 255)
+        doc.setDrawColor(...BORDER)
+        doc.setLineWidth(0.25)
+        doc.rect(margin, y, contentW, 20, 'FD')
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(9)
+        doc.setTextColor(...MUTED)
+        doc.text('No booking records match the current filter.', pageW / 2, y + 11.5, { align: 'center' })
+      } else {
+        filteredBookings.forEach((b, index) => {
+          if (y + rowH > 274) {
+            doc.addPage()
+            drawContinuationHeader()
+            y = drawTableHeader(23)
+          }
+
+          if (index % 2 === 1) {
+            doc.setFillColor(...SOFT_BG)
+          } else {
+            doc.setFillColor(255, 255, 255)
+          }
+          doc.rect(margin, y, contentW, rowH, 'F')
+
+          // Subtle row bottom + outer side borders
+          doc.setDrawColor(...BORDER)
+          doc.setLineWidth(0.2)
+          doc.line(margin, y + rowH, margin + contentW, y + rowH)
+          doc.line(margin, y, margin, y + rowH)
+          doc.line(margin + contentW, y, margin + contentW, y + rowH)
+
+          const midY = y + rowH / 2 + 1.1
+
+          // Index
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(7.8)
+          doc.setTextColor(...MUTED)
+          doc.text(String(index + 1), cols[0].x + cols[0].w / 2, midY, { align: 'center' })
+
+          // Customer Name
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(8.2)
+          doc.setTextColor(...DARK)
+          doc.text(truncateText(doc, b.customerName || '-', cols[1].w - 4), cols[1].x + 2.5, midY)
+
+          // Mobile
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(8)
+          doc.setTextColor(51, 65, 85)
+          doc.text(truncateText(doc, b.mobileNumber || '-', cols[2].w - 4), cols[2].x + 2.5, midY)
+
+          // Room / Bed
+          const roomBed = [b.roomName, b.bedName].filter(Boolean).join(' - ') || '-'
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(7.8)
+          doc.setTextColor(...DARK)
+          doc.text(truncateText(doc, roomBed, cols[3].w - 4), cols[3].x + 2.5, midY)
+
+          // Joining Date
+          const joiningText = b.plannedJoiningDate && dayjs(b.plannedJoiningDate).isValid()
+            ? dayjs(b.plannedJoiningDate).format('DD MMM YYYY')
+            : '-'
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(7.8)
+          doc.setTextColor(51, 65, 85)
+          doc.text(joiningText, cols[4].x + 2.5, midY)
+
+          // Token Paid
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(7.8)
+          doc.setTextColor(51, 65, 85)
+          doc.text(formatPdfInr(b.bookingAmount), cols[5].x + cols[5].w - 3, midY, { align: 'right' })
+
+          // Status Pill Badge
+          const statusKey = String(b.status || '-').toUpperCase()
+          const st = STATUS_STYLES[statusKey] || { bg: [241, 245, 249], border: [203, 213, 225], text: [71, 85, 105] }
+          const pillW = 22
+          const pillH = 5.2
+          const pillX = cols[6].x + (cols[6].w - pillW) / 2
+          const pillY = y + (rowH - pillH) / 2
+          doc.setFillColor(...st.bg)
+          doc.setDrawColor(...st.border)
+          doc.setLineWidth(0.25)
+          doc.roundedRect(pillX, pillY, pillW, pillH, 1.5, 1.5, 'FD')
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(6.2)
+          doc.setTextColor(...st.text)
+          doc.text(statusKey, cols[6].x + cols[6].w / 2, pillY + 3.55, { align: 'center' })
+
+          y += rowH
+        })
+      }
+
+      // Page footers on every page
+      const totalPages = doc.getNumberOfPages()
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p)
+        doc.setDrawColor(...BORDER)
+        doc.setLineWidth(0.3)
+        doc.line(margin, 282, pageW - margin, 282)
+
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(7)
+        doc.setTextColor(...MUTED)
+        doc.text(
+          `ManageMyPG  |  Bookings Report  |  Generated ${generatedAt}`,
+          margin,
+          287.5
+        )
+        doc.setFont('helvetica', 'bold')
+        doc.text(`Page ${p} of ${totalPages}`, pageW - margin, 287.5, { align: 'right' })
+      }
+
+      const safePgName = pgName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'All_PGs'
+      doc.save(`ManageMyPG_Bookings_${safePgName}_${dayjs().format('YYYYMMDD')}.pdf`)
+      toast.success('Bookings report PDF generated')
+    } catch (err) {
+      console.error('Failed to generate bookings PDF:', err)
+      toast.error('Failed to generate bookings PDF')
+    } finally {
+      setExportingPdf(false)
+    }
   }
 
   if (loading && !pgs.length) {
@@ -401,10 +741,13 @@ export default function Bookings() {
                 </button>
 
                 <button
+                  type="button"
+                  disabled={exportingPdf}
                   onClick={exportBookingsPDF}
-                  className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.28)] active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-[0_4px_12px_rgba(29,122,242,0.28)] active:scale-95 cursor-pointer whitespace-nowrap"
                 >
-                  <Download size={15} /> Export PDF
+                  {exportingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                  {exportingPdf ? 'Exporting...' : 'Export PDF'}
                 </button>
               </div>
 

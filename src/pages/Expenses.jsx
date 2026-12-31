@@ -55,8 +55,10 @@ import {
   Gavel,
   Megaphone,
   Tag,
-  RefreshCcw
+  RefreshCcw,
+  FileSpreadsheet
 } from 'lucide-react'
+import { downloadStyledExcel } from '../utils/xlsxExport'
 
 import PageHeader from '../components/PageHeader'
 import CustomDropdown from '../components/CustomDropdown'
@@ -365,32 +367,40 @@ export default function Expenses() {
       return
     }
 
-    const headers = ['Date', 'Category', 'Amount', 'Payment Method', 'Vendor/Description', 'Notes']
-    const csvData = expenses.map(exp => [
-      dayjs(exp.expenseDate).format('YYYY-MM-DD'),
-      getCategoryLabel(exp.category),
-      exp.amount,
-      exp.paymentMethod || 'N/A',
-      exp.vendorName || exp.description || 'N/A',
-      exp.notes || ''
-    ])
+    const pgName = pgs.find(p => p.id === pgId)?.pgName || 'All Properties'
+    const safePgName = String(pgName).replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'Report'
+    const rangeLabel = `${dayjs(startDate).format('DD MMM YYYY')} to ${dayjs(endDate).format('DD MMM YYYY')}`
+    const searchSuffix = searchQuery?.trim() ? `  |  Search: ${searchQuery.trim()}` : ''
 
-    const csvContent = [
-      headers.join(','),
-      ...csvData.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-    ].join('\n')
+    const rows = expenses.map(exp => ({
+      expenseDate: exp.expenseDate && dayjs(exp.expenseDate).isValid()
+        ? dayjs(exp.expenseDate).format('DD MMM YYYY')
+        : '—',
+      category: getCategoryLabel(exp.category),
+      amount: Number(exp.amount) || 0,
+      paymentMethod: exp.paymentMethod ? String(exp.paymentMethod).replace(/_/g, ' ').toUpperCase() : '—',
+      vendorDesc: exp.vendorName || exp.description || '—',
+      notes: exp.notes || '',
+    }))
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.setAttribute('href', url)
-    const fileName = `Expenses_${pgs.find(p => p.id === pgId)?.pgName || 'Report'}_${dayjs().format('YYYY-MM-DD')}.csv`
-    link.setAttribute('download', fileName)
-    link.style.visibility = 'hidden'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    toast.success('Report downloaded as CSV')
+    downloadStyledExcel({
+      filename: `ManageMyPG_Expenses_${safePgName}_${dayjs().format('YYYY-MM-DD')}.xlsx`,
+      sheetName: 'Expenses',
+      title: 'ManageMyPG — Expense Ledger Report',
+      subtitle: `Property: ${pgName}  |  Range: ${rangeLabel}${searchSuffix}  |  Generated: ${dayjs().format('DD MMM YYYY, hh:mm A')}`,
+      totalLabel: `Total (${rows.length} ${rows.length === 1 ? 'Expense' : 'Expenses'})`,
+      columns: [
+        { key: 'expenseDate', label: 'Date', type: 'center', minWidth: 15, maxWidth: 20 },
+        { key: 'category', label: 'Category', type: 'bold', minWidth: 18, maxWidth: 28 },
+        { key: 'amount', label: 'Amount', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 16, maxWidth: 22 },
+        { key: 'paymentMethod', label: 'Payment Method', type: 'center', minWidth: 18, maxWidth: 22 },
+        { key: 'vendorDesc', label: 'Vendor / Description', type: 'text', minWidth: 22, maxWidth: 42 },
+        { key: 'notes', label: 'Notes', type: 'text', minWidth: 18, maxWidth: 40 },
+      ],
+      rows,
+    })
+
+    toast.success('Report exported as Excel (.xlsx)')
   }
 
   const openAddModal = () => {
@@ -523,7 +533,7 @@ export default function Expenses() {
               onClick={handleExportExcel}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-[#e2e8f0] text-[#172033] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#eaf3ff] hover:border-[#cce1fb] hover:text-[#1d7af2] transition-all shadow-2xs whitespace-nowrap cursor-pointer"
             >
-              <Download size={14} className="text-[#1d7af2]" /> Export CSV
+              <FileSpreadsheet size={14} className="text-emerald-600" /> Export Excel
             </button>
 
             <button

@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { AlertCircle, LogOut, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Loader2, LogOut, X } from 'lucide-react'
 
 export default function ConfirmModal({
   open,
@@ -13,6 +13,9 @@ export default function ConfirmModal({
   onConfirm,
   onCancel,
 }) {
+  const titleId = useId()
+  const descId = useId()
+
   React.useEffect(() => {
     if (!open) return
 
@@ -41,75 +44,94 @@ export default function ConfirmModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm"
+            transition={{ duration: 0.16 }}
+            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
             onClick={loading ? undefined : onCancel}
           />
 
           {/* Modal Card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            aria-describedby={message ? descId : undefined}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ type: 'spring', damping: 24, stiffness: 320 }}
-            className="relative z-10 w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200/80"
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 360 }}
+            className="relative z-10 w-full max-w-[380px] overflow-hidden rounded-2xl bg-white border border-slate-200/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.28)]"
           >
-            {/* Top Gradient Header Strip */}
-            <div className="relative px-6 pt-6 pb-5 bg-[#0f172a] text-white text-center overflow-hidden">
-              <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 blur-xl pointer-events-none" />
+            {/* Subtle top accent bar */}
+            <div className={`h-1 w-full ${isDanger ? 'bg-rose-500' : 'bg-[#1d7af2]'}`} />
+
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={loading}
+              aria-label="Close modal"
+              className="absolute right-3.5 top-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-40 cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            {/* Content */}
+            <div className="px-6 pt-6 pb-5 text-center">
+              <div
+                className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl ring-8 ${
+                  isDanger
+                    ? 'bg-rose-50 text-rose-600 ring-rose-50/70'
+                    : 'bg-[#eaf3ff] text-[#1d7af2] ring-[#eaf3ff]/70'
+                }`}
+              >
+                {isLogout ? (
+                  <LogOut size={21} strokeWidth={2.2} />
+                ) : isDanger ? (
+                  <AlertTriangle size={21} strokeWidth={2.2} />
+                ) : (
+                  <AlertCircle size={21} strokeWidth={2.2} />
+                )}
+              </div>
+
+              <h2 id={titleId} className="text-[17px] font-bold tracking-tight text-slate-900">
+                {title}
+              </h2>
+
+              {message && (
+                <p id={descId} className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500">
+                  {message}
+                </p>
+              )}
+            </div>
+
+            {/* Footer actions */}
+            <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={onCancel}
                 disabled={loading}
-                aria-label="Close modal"
-                className="absolute right-4 top-4 p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors disabled:opacity-40 cursor-pointer"
+                className="flex-1 min-h-[42px] rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
               >
-                <X size={16} />
+                {cancelText}
               </button>
-
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-white shadow-sm">
-                {isLogout ? <LogOut size={26} /> : <AlertCircle size={26} />}
-              </div>
-
-              <h2 className="text-lg font-black uppercase tracking-tight text-white">
-                {title}
-              </h2>
-            </div>
-
-            {/* Body & Actions */}
-            <div className="p-6 text-center">
-              <p className="text-slate-600 text-sm leading-relaxed font-medium">
-                {message}
-              </p>
-
-              <div className="mt-6 flex w-full gap-3">
-                <button
-                  type="button"
-                  onClick={onCancel}
-                  disabled={loading}
-                  className="flex-1 rounded-xl border border-slate-200 py-3 text-[11px] font-black uppercase tracking-wider text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-                >
-                  {cancelText}
-                </button>
-                <button
-                  type="button"
-                  onClick={onConfirm}
-                  disabled={loading}
-                  className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-3 text-[11px] font-black uppercase tracking-wider text-white transition-all active:scale-[0.98] disabled:opacity-50 shadow-md cursor-pointer ${
-                    isDanger
-                      ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-100'
-                      : 'bg-[#1d7af2] hover:bg-[#1665d8] shadow-blue-100'
-                  }`}
-                >
-                  {loading ? (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  ) : (
-                    <>
-                      {isLogout && <LogOut size={14} />}
-                      {confirmText}
-                    </>
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={onConfirm}
+                disabled={loading}
+                className={`flex-1 min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-colors active:scale-[0.98] disabled:opacity-50 cursor-pointer ${
+                  isDanger
+                    ? 'bg-rose-600 hover:bg-rose-700'
+                    : 'bg-[#1d7af2] hover:bg-[#1565d8]'
+                }`}
+              >
+                {loading ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <>
+                    {isLogout && <LogOut size={15} strokeWidth={2.2} />}
+                    <span>{confirmText}</span>
+                  </>
+                )}
+              </button>
             </div>
           </motion.div>
         </motion.div>

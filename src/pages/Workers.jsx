@@ -35,7 +35,9 @@ import {
   MessageSquare,
   Eye,
   Tag,
-  ShieldCheck
+  ShieldCheck,
+  ChevronDown,
+  Check
 } from 'lucide-react'
 import {
   getWorkers,
@@ -58,6 +60,97 @@ import ConfirmModal from '../components/ConfirmModal'
 const ROLES = ['MANAGER', 'SUPERVISOR', 'MAINTENANCE', 'COOK']
 const STATUSES = ['ACTIVE', 'INACTIVE', 'ON_LEAVE']
 const GENDERS = ['MALE', 'FEMALE', 'OTHER']
+const PAYMENT_MODES = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'UPI', label: 'UPI' },
+  { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+  { value: 'CHEQUE', label: 'Cheque' },
+]
+
+const getPaymentModeLabel = (value) =>
+  PAYMENT_MODES.find((m) => m.value === value)?.label || value || 'Cash'
+
+function PaymentModeDropdown({ value, onChange, disabled = false }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onOutside = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onOutside)
+    document.addEventListener('touchstart', onOutside)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onOutside)
+      document.removeEventListener('touchstart', onOutside)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const selected = PAYMENT_MODES.find((m) => m.value === value) || PAYMENT_MODES[0]
+
+  return (
+    <div ref={ref} className={`relative ${open ? 'z-30' : 'z-10'}`}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Payment Mode"
+        className={`w-full min-h-[34px] flex items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-[#172033] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+          open
+            ? 'border-[#1d7af2] ring-2 ring-[#1d7af2]/15'
+            : 'border-slate-200 hover:border-slate-300'
+        }`}
+      >
+        <span className="truncate">{selected.label}</span>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-slate-400 transition-transform duration-150 ${
+            open ? 'rotate-180 text-[#1d7af2]' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="Payment Mode"
+          className="absolute right-0 min-w-full sm:left-0 sm:right-0 top-full mt-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10 ring-1 ring-slate-900/5 max-h-56 overflow-y-auto"
+        >
+          {PAYMENT_MODES.map((opt) => {
+            const active = opt.value === value
+            return (
+              <li key={opt.value} role="option" aria-selected={active}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(opt.value)
+                    setOpen(false)
+                  }}
+                  className={`w-full min-h-[36px] sm:min-h-[34px] flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#eaf3ff] font-semibold text-[#1d7af2]'
+                      : 'font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {active && <Check size={14} className="shrink-0 text-[#1d7af2]" />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.managemypg.com/managemypg'
 
@@ -181,10 +274,53 @@ export default function Workers() {
     }
   }
 
+  const getRemainingForMonth = (worker, history, month) => {
+    const monthlySalary = Math.max(0, Number(worker?.salary || 0))
+    const trimmedMonth = (month || '').trim()
+    const alreadyPaid = (Array.isArray(history) ? history : [])
+      .filter((p) => (p.salaryMonth || '').trim() === trimmedMonth)
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+    const remaining = Math.max(0, Number((monthlySalary - alreadyPaid).toFixed(2)))
+    return {
+      monthlySalary,
+      alreadyPaid: Number(alreadyPaid.toFixed(2)),
+      remaining,
+      isFullyPaid: monthlySalary > 0 && remaining <= 0,
+    }
+  }
+
+  const salarySummary = useMemo(
+    () => getRemainingForMonth(salaryWorker, salaryHistory, salaryForm.salaryMonth),
+    [salaryWorker, salaryHistory, salaryForm.salaryMonth]
+  )
+
+  const parsedSalaryAmount = parseFloat(salaryForm.amount)
+  const salaryAmountError = useMemo(() => {
+    if (!salaryWorker || loadingSalaries) return ''
+    if (salarySummary.monthlySalary <= 0) {
+      return 'Monthly salary is not set for this worker. Please update the worker profile first.'
+    }
+    if (salarySummary.isFullyPaid) {
+      return `Salary for ${salaryForm.salaryMonth} is already fully paid (₹${salarySummary.monthlySalary.toLocaleString('en-IN')}).`
+    }
+    if (salaryForm.amount === '') return ''
+    if (!Number.isFinite(parsedSalaryAmount) || parsedSalaryAmount <= 0) {
+      return 'Enter a valid payout amount greater than ₹0.'
+    }
+    if (parsedSalaryAmount > salarySummary.remaining + 0.0001) {
+      return salarySummary.alreadyPaid > 0
+        ? `Amount cannot exceed remaining pending salary of ₹${salarySummary.remaining.toLocaleString('en-IN')} for ${salaryForm.salaryMonth}.`
+        : `Amount cannot exceed monthly salary of ₹${salarySummary.monthlySalary.toLocaleString('en-IN')}.`
+    }
+    return ''
+  }, [salaryWorker, loadingSalaries, salarySummary, salaryForm.amount, salaryForm.salaryMonth, parsedSalaryAmount])
+
   const openSalaryModal = async (worker, overrideAmount = null, overrideMonth = null) => {
+    const targetMonth = overrideMonth || currentSalaryMonth
     setSalaryWorker(worker)
+    setSalaryHistory([])
     setSalaryForm({
-      salaryMonth: overrideMonth || currentSalaryMonth,
+      salaryMonth: targetMonth,
       amount: overrideAmount != null ? String(overrideAmount) : (worker.salary ? String(worker.salary) : ''),
       paidDate: dayjs().format('YYYY-MM-DD'),
       paymentMethod: 'CASH',
@@ -193,7 +329,15 @@ export default function Workers() {
     setLoadingSalaries(true)
     try {
       const list = await getWorkerSalaryHistory(worker.id)
-      setSalaryHistory(Array.isArray(list) ? list : [])
+      const safeList = Array.isArray(list) ? list : []
+      setSalaryHistory(safeList)
+      if (overrideAmount == null) {
+        const { remaining } = getRemainingForMonth(worker, safeList, targetMonth)
+        setSalaryForm((prev) => ({
+          ...prev,
+          amount: remaining > 0 ? String(remaining) : ''
+        }))
+      }
     } catch {
       setSalaryHistory([])
     } finally {
@@ -203,10 +347,26 @@ export default function Workers() {
 
   const handlePaySalary = async (e) => {
     e.preventDefault()
-    if (!salaryWorker) return
+    if (!salaryWorker || loadingSalaries) return
+    if (salarySummary.monthlySalary <= 0) {
+      toast.error('Monthly salary is not set for this worker')
+      return
+    }
+    if (salarySummary.isFullyPaid) {
+      toast.error(`Salary for ${salaryForm.salaryMonth} is already fully paid`)
+      return
+    }
     const amt = parseFloat(salaryForm.amount)
     if (!Number.isFinite(amt) || amt <= 0) {
       toast.error('Enter a valid payout amount')
+      return
+    }
+    if (amt > salarySummary.remaining + 0.0001) {
+      toast.error(
+        salarySummary.alreadyPaid > 0
+          ? `Amount cannot exceed remaining pending salary of ₹${salarySummary.remaining.toLocaleString('en-IN')}`
+          : `Amount cannot exceed monthly salary of ₹${salarySummary.monthlySalary.toLocaleString('en-IN')}`
+      )
       return
     }
     setPayingSalary(true)
@@ -220,8 +380,14 @@ export default function Workers() {
       })
       toast.success('Salary payout recorded and added to Expenses')
       const list = await getWorkerSalaryHistory(salaryWorker.id)
-      setSalaryHistory(Array.isArray(list) ? list : [])
-      setSalaryForm((prev) => ({ ...prev, remarks: '' }))
+      const safeList = Array.isArray(list) ? list : []
+      setSalaryHistory(safeList)
+      const { remaining } = getRemainingForMonth(salaryWorker, safeList, salaryForm.salaryMonth)
+      setSalaryForm((prev) => ({
+        ...prev,
+        amount: remaining > 0 ? String(remaining) : '',
+        remarks: ''
+      }))
       fetchPendingSalaries(pgId)
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to record salary payout')
@@ -986,7 +1152,7 @@ export default function Workers() {
 
       {/* WORKER SALARY PAYOUT & HISTORY MODAL */}
       {salaryWorker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -1011,28 +1177,75 @@ export default function Workers() {
 
             <div className="overflow-y-auto p-5 space-y-5">
               <form onSubmit={handlePaySalary} className="space-y-3 bg-[#f8fafc] border border-slate-200/80 rounded-xl p-4">
-                <div className="text-xs font-bold text-[#172033]">Record New Payout</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-[#172033]">Record New Payout</div>
+                  {salarySummary.isFullyPaid && !loadingSalaries && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                      Fully Paid
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-white border border-slate-200/80 p-2.5 text-center">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold text-slate-400 truncate">Monthly Salary</div>
+                    <div className="text-xs font-extrabold text-[#172033] truncate">
+                      ₹{salarySummary.monthlySalary.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div className="min-w-0 border-x border-slate-100 px-1">
+                    <div className="text-[10px] font-semibold text-slate-400 truncate">
+                      Paid ({salaryForm.salaryMonth || '—'})
+                    </div>
+                    <div className="text-xs font-extrabold text-emerald-700 truncate">
+                      {loadingSalaries ? '—' : `₹${salarySummary.alreadyPaid.toLocaleString('en-IN')}`}
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold text-slate-400 truncate">Pending</div>
+                    <div className={`text-xs font-extrabold truncate ${
+                      salarySummary.isFullyPaid ? 'text-emerald-600' : 'text-amber-600'
+                    }`}>
+                      {loadingSalaries ? '—' : `₹${salarySummary.remaining.toLocaleString('en-IN')}`}
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Salary Month *</label>
                     <input
                       type="month"
                       value={salaryForm.salaryMonth}
-                      onChange={(e) => setSalaryForm({ ...salaryForm, salaryMonth: e.target.value })}
+                      onChange={(e) => {
+                        const nextMonth = e.target.value
+                        const { remaining } = getRemainingForMonth(salaryWorker, salaryHistory, nextMonth)
+                        setSalaryForm((prev) => ({
+                          ...prev,
+                          salaryMonth: nextMonth,
+                          amount: remaining > 0 ? String(remaining) : ''
+                        }))
+                      }}
                       required
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033] outline-none focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/15"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Amount (₹) *</label>
                     <input
                       type="number"
-                      min="1"
+                      min="0.01"
+                      max={salarySummary.remaining > 0 ? salarySummary.remaining : undefined}
                       step="0.01"
                       value={salaryForm.amount}
+                      disabled={loadingSalaries || salarySummary.isFullyPaid || salarySummary.monthlySalary <= 0}
                       onChange={(e) => setSalaryForm({ ...salaryForm, amount: e.target.value })}
                       required
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                      className={`w-full rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-[#172033] outline-none transition-colors disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed ${
+                        salaryAmountError
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
+                          : 'border-slate-200 focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/15'
+                      }`}
                     />
                   </div>
                   <div>
@@ -1041,23 +1254,25 @@ export default function Workers() {
                       type="date"
                       value={salaryForm.paidDate}
                       onChange={(e) => setSalaryForm({ ...salaryForm, paidDate: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033] outline-none focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/15"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Payment Mode</label>
-                    <select
+                    <PaymentModeDropdown
                       value={salaryForm.paymentMethod}
-                      onChange={(e) => setSalaryForm({ ...salaryForm, paymentMethod: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#172033]"
-                    >
-                      <option value="CASH">Cash</option>
-                      <option value="UPI">UPI</option>
-                      <option value="BANK_TRANSFER">Bank Transfer</option>
-                      <option value="CHEQUE">Cheque</option>
-                    </select>
+                      onChange={(val) => setSalaryForm({ ...salaryForm, paymentMethod: val })}
+                      disabled={payingSalary}
+                    />
                   </div>
                 </div>
+
+                {salaryAmountError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+                    {salaryAmountError}
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">Remarks (Optional)</label>
                   <input
@@ -1065,14 +1280,22 @@ export default function Workers() {
                     maxLength={500}
                     value={salaryForm.remarks}
                     onChange={(e) => setSalaryForm({ ...salaryForm, remarks: e.target.value })}
-                    placeholder="e.g. Full salary / advance / bonus"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#172033]"
+                    placeholder="e.g. Full salary / advance"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#172033] outline-none focus:border-[#1d7af2] focus:ring-2 focus:ring-[#1d7af2]/15"
                   />
                 </div>
                 <button
                   type="submit"
-                  disabled={payingSalary}
-                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  disabled={
+                    payingSalary ||
+                    loadingSalaries ||
+                    salarySummary.monthlySalary <= 0 ||
+                    salarySummary.isFullyPaid ||
+                    !!salaryAmountError ||
+                    !Number.isFinite(parsedSalaryAmount) ||
+                    parsedSalaryAmount <= 0
+                  }
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {payingSalary ? <Loader2 size={14} className="animate-spin" /> : <IndianRupee size={14} />}
                   <span>{payingSalary ? 'Recording...' : 'Pay & Add to Expenses'}</span>
@@ -1095,7 +1318,7 @@ export default function Workers() {
                       <div key={p.id} className="p-3 bg-white flex items-center justify-between gap-3 text-xs">
                         <div className="min-w-0">
                           <div className="font-bold text-[#172033]">
-                            {p.salaryMonth} • <span className="text-slate-500 font-semibold">{p.paymentMethod}</span>
+                            {p.salaryMonth} • <span className="text-slate-500 font-semibold">{getPaymentModeLabel(p.paymentMethod)}</span>
                           </div>
                           <div className="text-[11px] text-slate-500">
                             Paid {p.paidDate ? dayjs(p.paidDate).format('DD MMM YYYY') : '—'}

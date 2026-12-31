@@ -32,6 +32,7 @@ import CustomDropdown from '../components/CustomDropdown'
 import PageLoader from '../components/PageLoader'
 import SEO from '../components/SEO'
 import LogoImg from '../assets/managemypg.png'
+import { downloadStyledWorkbook } from '../utils/xlsxExport'
 
 const formatInr = (value = 0) =>
   `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`
@@ -265,110 +266,169 @@ export default function Reports() {
   )
 
   const handleExportCSV = () => {
-    const rows = [
-      ['ManageMyPG Financial Tally Report'],
-      ['Property Scope', scopeLabel],
-      ['Month', monthLabel],
-      ['Generated On', dayjs().format('DD MMM YYYY, hh:mm A')],
-      [],
-      ['Section', 'Metric', 'Value'],
-      ['Strength', 'Total Active Strength', summary.totalActiveStrength],
-      ['Strength', 'Monthly Residents', summary.monthlyCount],
-      ['Strength', 'Weekly Residents', summary.weeklyCount],
-      ['Strength', 'Daily Residents', summary.dailyCount],
-      [],
-      ['Rent Tally', 'Monthly Expected Rent', summary.monthlyExpectedRent],
-      ['Rent Tally', 'Weekly Expected Rent', summary.weeklyExpectedRent],
-      ['Rent Tally', 'Daily Expected Rent', summary.dailyExpectedRent],
-      ['Rent Tally', 'Gross Expected Rent', summary.grossExpectedRent],
-      ['Rent Tally', 'Referral Discounts', -summary.referralDiscounts],
-      ['Rent Tally', 'Net Expected Rent', summary.netExpectedRent],
-      ['Rent Tally', 'Collected (Active)', summary.collectedFromActive],
-      ['Rent Tally', 'Collected (Vacated)', summary.collectedFromVacated],
-      ['Rent Tally', 'Total Collected', summary.totalCollected],
-      ['Rent Tally', 'Total Pending', summary.totalPending],
-      [],
-      ['Expenses Tally', 'Building Rent (Paid)', summary.buildingRentPaid],
-      ['Expenses Tally', 'Building Rent (Pending Configured)', summary.buildingRentPending],
-      ['Expenses Tally', 'Building Rent (Total)', summary.buildingRentTotal],
-      ['Expenses Tally', 'Worker Salaries (Paid)', summary.workerSalariesPaid],
-      ['Expenses Tally', 'Worker Salaries (Configured)', summary.workerSalariesConfigured],
-      ['Expenses Tally', 'Staff Expenses (Unlinked)', summary.staffExpensesUnlinked],
-      ['Expenses Tally', 'Other Expenses', summary.otherExpenses],
-      ['Expenses Tally', 'Total Expenses Paid', summary.totalExpensesPaid],
-      ['Expenses Tally', 'Total Expenses (Committed)', summary.totalExpenses],
-      [],
-      ['Profit Tally', 'Retained Advance Income (Sudden + Normal)', summary.totalRetainedAdvanceIncome],
-      ['Profit Tally', 'Cash Profit Today (Collected + Retained Adv - Paid Expenses)', summary.cashProfitToday],
-      ['Profit Tally', 'Projected Profit (Expected + Vacated + Retained Adv - Total Expenses)', summary.projectedProfit],
-      ['Advances & Vacates', 'Refundable Advances Held (Liability Memo)', summary.refundableAdvancesHeld],
-      ['Advances & Vacates', 'Expected Advance Refund (Notice Given)', `${summary.expectedAdvanceRefund} (${summary.noticeVacatingCount} resident(s))`],
-      ['Advances & Vacates', 'Sudden Vacates (Count)', summary.suddenVacateCount],
-      ['Advances & Vacates', 'Sudden Vacate Refunded Advance', summary.suddenVacateRefundedAdvance],
-      ['Advances & Vacates', 'Sudden Vacate Retained Advance (In Profit)', summary.suddenVacateRetainedAdvance],
-      ['Advances & Vacates', 'Normal Notice Vacates (Count)', summary.normalVacateCount],
-      ['Advances & Vacates', 'Normal Vacate Refunded Advance', summary.normalVacateRefundedAdvance],
-      ['Advances & Vacates', 'Normal Vacate Retained Advance (In Profit)', summary.normalVacateRetainedAdvance],
-      [],
-      ['Operations Activity', 'Total Complaints (In Month)', summary.totalComplaints],
-      ['Operations Activity', 'Open Complaints (Current)', summary.openComplaints],
-      ['Operations Activity', 'Total Vacated', summary.totalVacated],
-      ['Operations Activity', 'Total Joinings', summary.totalJoinings],
-      ['Operations Activity', 'Total Bookings', summary.totalBookings],
-      ['Operations Activity', 'Total Enquiries', summary.totalEnquiries],
-      ['Operations Activity', 'Total Referrals', summary.totalReferrals],
+    const generatedAt = dayjs().format('DD MMM YYYY, hh:mm A')
+    const isAllScope = selectedPgId === 'ALL'
+    const pgNames = (isAllScope ? pgBreakdowns : (selectedPgBreakdown ? [selectedPgBreakdown] : []))
+      .map((p) => p.pgName)
+      .filter(Boolean)
+    const pgNamesText = pgNames.length > 0 ? pgNames.join(', ') : scopeLabel
+    const displayScope = isAllScope && pgNames.length === 1
+      ? pgNames[0]
+      : isAllScope && pgNames.length > 1
+        ? `All Properties (${pgNamesText})`
+        : scopeLabel
+    const metaSubtitle = `Property: ${displayScope}  |  Period: ${monthLabel}  |  Generated: ${generatedAt}`
+    const summaryTabName = isAllScope && pgNames.length !== 1
+      ? 'All PGs Summary'
+      : (pgNames[0] || scopeLabel || 'Financial Summary')
+
+    const summaryRows = [
+      ...(pgNames.length > 0
+        ? [
+            {
+              section: 'Overview',
+              metric: isAllScope && pgNames.length > 1 ? `Included Properties (${pgNames.length})` : 'Property Name',
+              value: pgNamesText,
+              _highlight: true,
+              _cellTypes: { value: 'text' },
+            },
+          ]
+        : []),
+      { section: 'Strength', metric: 'Total Active Strength', value: n(summary.totalActiveStrength), _highlight: true, _cellTypes: { value: 'integer' } },
+      { section: 'Strength', metric: 'Monthly Residents', value: n(summary.monthlyCount), _cellTypes: { value: 'integer' } },
+      { section: 'Strength', metric: 'Weekly Residents', value: n(summary.weeklyCount), _cellTypes: { value: 'integer' } },
+      { section: 'Strength', metric: 'Daily Residents', value: n(summary.dailyCount), _cellTypes: { value: 'integer' } },
+
+      { section: 'Rent Tally', metric: 'Monthly Expected Rent', value: n(summary.monthlyExpectedRent), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Weekly Expected Rent', value: n(summary.weeklyExpectedRent), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Daily Expected Rent', value: n(summary.dailyExpectedRent), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Gross Expected Rent', value: n(summary.grossExpectedRent), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Referral Discounts', value: -n(summary.referralDiscounts), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Net Expected Rent', value: n(summary.netExpectedRent), _highlight: true, _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Collected (Active)', value: n(summary.collectedFromActive), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Collected (Vacated)', value: n(summary.collectedFromVacated), _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Total Collected', value: n(summary.totalCollected), _highlight: true, _cellTypes: { value: 'currency' } },
+      { section: 'Rent Tally', metric: 'Total Pending', value: n(summary.totalPending), _highlight: true, _cellTypes: { value: 'currency' } },
+
+      { section: 'Expenses Tally', metric: 'Building Rent (Paid)', value: n(summary.buildingRentPaid), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Building Rent (Pending Configured)', value: n(summary.buildingRentPending), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Building Rent (Total)', value: n(summary.buildingRentTotal), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Worker Salaries (Paid)', value: n(summary.workerSalariesPaid), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Worker Salaries (Configured)', value: n(summary.workerSalariesConfigured), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Staff Expenses (Unlinked)', value: n(summary.staffExpensesUnlinked), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Other Expenses', value: n(summary.otherExpenses), _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Total Expenses Paid', value: n(summary.totalExpensesPaid), _highlight: true, _cellTypes: { value: 'currency' } },
+      { section: 'Expenses Tally', metric: 'Total Expenses (Committed)', value: n(summary.totalExpenses), _highlight: true, _cellTypes: { value: 'currency' } },
+
+      { section: 'Profit Tally', metric: 'Retained Advance Income (Sudden + Normal)', value: n(summary.totalRetainedAdvanceIncome), _cellTypes: { value: 'currency' } },
+      { section: 'Profit Tally', metric: 'Cash Profit Today (Collected + Retained Adv - Paid Exp)', value: n(summary.cashProfitToday), _highlight: true, _cellTypes: { value: 'currency' } },
+      { section: 'Profit Tally', metric: 'Projected Profit (Expected + Vacated + Retained - Total)', value: n(summary.projectedProfit), _highlight: true, _cellTypes: { value: 'currency' } },
+
+      { section: 'Advances & Vacates', metric: 'Refundable Advances Held (Liability Memo)', value: n(summary.refundableAdvancesHeld), _cellTypes: { value: 'currency' } },
+      { section: 'Advances & Vacates', metric: `Expected Advance Refund (${n(summary.noticeVacatingCount)} Notice)`, value: n(summary.expectedAdvanceRefund), _cellTypes: { value: 'currency' } },
+      { section: 'Advances & Vacates', metric: 'Sudden Vacates (Count)', value: n(summary.suddenVacateCount), _cellTypes: { value: 'integer' } },
+      { section: 'Advances & Vacates', metric: 'Sudden Vacate Refunded Advance', value: n(summary.suddenVacateRefundedAdvance), _cellTypes: { value: 'currency' } },
+      { section: 'Advances & Vacates', metric: 'Sudden Vacate Retained Advance (In Profit)', value: n(summary.suddenVacateRetainedAdvance), _cellTypes: { value: 'currency' } },
+      { section: 'Advances & Vacates', metric: 'Normal Notice Vacates (Count)', value: n(summary.normalVacateCount), _cellTypes: { value: 'integer' } },
+      { section: 'Advances & Vacates', metric: 'Normal Vacate Refunded Advance', value: n(summary.normalVacateRefundedAdvance), _cellTypes: { value: 'currency' } },
+      { section: 'Advances & Vacates', metric: 'Normal Vacate Retained Advance (In Profit)', value: n(summary.normalVacateRetainedAdvance), _cellTypes: { value: 'currency' } },
+
+      { section: 'Operations Activity', metric: 'Total Complaints (In Month)', value: n(summary.totalComplaints), _cellTypes: { value: 'integer' } },
+      { section: 'Operations Activity', metric: 'Open Complaints (Current)', value: n(summary.openComplaints), _cellTypes: { value: 'integer' } },
+      { section: 'Operations Activity', metric: 'Total Vacated', value: n(summary.totalVacated), _cellTypes: { value: 'integer' } },
+      { section: 'Operations Activity', metric: 'Total Joinings', value: n(summary.totalJoinings), _cellTypes: { value: 'integer' } },
+      { section: 'Operations Activity', metric: 'Total Bookings', value: n(summary.totalBookings), _cellTypes: { value: 'integer' } },
+      { section: 'Operations Activity', metric: 'Total Enquiries', value: n(summary.totalEnquiries), _cellTypes: { value: 'integer' } },
+      { section: 'Operations Activity', metric: 'Total Referrals', value: n(summary.totalReferrals), _cellTypes: { value: 'integer' } },
+    ]
+
+    const sheets = [
+      {
+        sheetName: summaryTabName,
+        title: isAllScope && pgNames.length !== 1
+          ? `ManageMyPG — Overall Financial Tally (${monthLabel})`
+          : `ManageMyPG — ${pgNames[0] || scopeLabel} Financial Tally (${monthLabel})`,
+        subtitle: metaSubtitle,
+        showTotals: false,
+        columns: [
+          { key: 'section', label: 'Section', type: 'bold', minWidth: 20, maxWidth: 26 },
+          { key: 'metric', label: 'Metric', type: 'text', minWidth: 38, maxWidth: 58 },
+          { key: 'value', label: 'Value', align: 'right', type: 'currency', minWidth: 20, maxWidth: 44 },
+        ],
+        rows: summaryRows,
+      },
     ]
 
     if (pgBreakdowns.length > 0 && selectedPgId === 'ALL') {
-      rows.push(
-        [],
-        ['Property', 'Strength', 'Monthly', 'Weekly', 'Daily', 'Expected Rent', 'Collected', 'Pending', 'Building Rent', 'Worker Salaries', 'Other Expenses', 'Total Expenses', 'Cash Profit', 'Projected Profit']
-      )
-      pgBreakdowns.forEach((p) => {
-        rows.push([
-          p.pgName,
-          n(p.totalActiveStrength),
-          n(p.monthlyCount),
-          n(p.weeklyCount),
-          n(p.dailyCount),
-          n(p.netExpectedRent),
-          n(p.totalCollected),
-          n(p.totalPending),
-          n(p.buildingRentTotal),
-          n(p.workerSalariesPaid),
-          n(p.otherExpenses),
-          n(p.totalExpenses),
-          n(p.cashProfitToday),
-          n(p.projectedProfit),
-        ])
+      sheets.push({
+        sheetName: 'Property Breakdown',
+        title: `ManageMyPG — Property Breakdown (${monthLabel})`,
+        subtitle: metaSubtitle,
+        totalLabel: `Total (${pgBreakdowns.length} Properties)`,
+        columns: [
+          { key: 'pgName', label: 'Property', type: 'bold', minWidth: 20, maxWidth: 32 },
+          { key: 'totalActiveStrength', label: 'Strength', type: 'integer', sumTotal: true, minWidth: 11, maxWidth: 14 },
+          { key: 'monthlyCount', label: 'Monthly', type: 'integer', sumTotal: true, minWidth: 11, maxWidth: 14 },
+          { key: 'weeklyCount', label: 'Weekly', type: 'integer', sumTotal: true, minWidth: 10, maxWidth: 14 },
+          { key: 'dailyCount', label: 'Daily', type: 'integer', sumTotal: true, minWidth: 10, maxWidth: 14 },
+          { key: 'netExpectedRent', label: 'Expected Rent', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 16, maxWidth: 22 },
+          { key: 'totalCollected', label: 'Collected', type: 'currency', sumTotal: true, totalTone: 'emerald', minWidth: 16, maxWidth: 22 },
+          { key: 'totalPending', label: 'Pending', type: 'currency', sumTotal: true, totalTone: 'auto', minWidth: 16, maxWidth: 22 },
+          { key: 'buildingRentTotal', label: 'Building Rent', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 16, maxWidth: 22 },
+          { key: 'workerSalariesPaid', label: 'Worker Salaries', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 16, maxWidth: 22 },
+          { key: 'otherExpenses', label: 'Other Expenses', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 16, maxWidth: 22 },
+          { key: 'totalExpenses', label: 'Total Expenses', type: 'currency', sumTotal: true, totalTone: 'amber', minWidth: 16, maxWidth: 22 },
+          { key: 'cashProfitToday', label: 'Cash Profit', type: 'currency', sumTotal: true, totalTone: 'emerald', minWidth: 16, maxWidth: 22 },
+          { key: 'projectedProfit', label: 'Projected Profit', type: 'currency', sumTotal: true, totalTone: 'navy', minWidth: 16, maxWidth: 22 },
+        ],
+        rows: pgBreakdowns.map((p) => ({
+          pgName: p.pgName,
+          totalActiveStrength: n(p.totalActiveStrength),
+          monthlyCount: n(p.monthlyCount),
+          weeklyCount: n(p.weeklyCount),
+          dailyCount: n(p.dailyCount),
+          netExpectedRent: n(p.netExpectedRent),
+          totalCollected: n(p.totalCollected),
+          totalPending: n(p.totalPending),
+          buildingRentTotal: n(p.buildingRentTotal),
+          workerSalariesPaid: n(p.workerSalariesPaid),
+          otherExpenses: n(p.otherExpenses),
+          totalExpenses: n(p.totalExpenses),
+          cashProfitToday: n(p.cashProfitToday),
+          projectedProfit: n(p.projectedProfit),
+        })),
       })
     }
 
     if (monthlyHistory.length > 0) {
-      rows.push([], ['Month', 'Revenue', 'Occupancy (%)', 'New Joinings', 'Vacated'])
-      monthlyHistory.forEach((h) => {
-        rows.push([
-          h.yearMonth || h.month,
-          n(h.revenue),
-          Math.round(n(h.occupancy)),
-          n(h.newJoinings),
-          n(h.vacatedTenants),
-        ])
+      sheets.push({
+        sheetName: 'Monthly Trend',
+        title: `ManageMyPG — Monthly Performance Trend`,
+        subtitle: metaSubtitle,
+        totalLabel: `Total (${monthlyHistory.length} Months)`,
+        columns: [
+          { key: 'month', label: 'Month', type: 'bold', minWidth: 14, maxWidth: 20 },
+          { key: 'revenue', label: 'Revenue', type: 'currency', sumTotal: true, totalTone: 'emerald', minWidth: 16, maxWidth: 22 },
+          { key: 'occupancy', label: 'Occupancy (%)', type: 'percent', minWidth: 15, maxWidth: 18 },
+          { key: 'newJoinings', label: 'New Joinings', type: 'integer', sumTotal: true, minWidth: 14, maxWidth: 18 },
+          { key: 'vacatedTenants', label: 'Vacated', type: 'integer', sumTotal: true, minWidth: 13, maxWidth: 16 },
+        ],
+        rows: monthlyHistory.map((h) => ({
+          month: h.yearMonth || h.month,
+          revenue: n(h.revenue),
+          occupancy: Math.round(n(h.occupancy)),
+          newJoinings: n(h.newJoinings),
+          vacatedTenants: n(h.vacatedTenants),
+        })),
       })
     }
 
-    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    const safeScope = scopeLabel.replace(/[^a-zA-Z0-9_-]/g, '_')
-    link.href = url
-    link.download = `ManageMyPG_Financial_Report_${safeScope}_${selectedMonth}.csv`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-    toast.success('CSV report downloaded')
+    const safeScope = scopeLabel.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'Report'
+    downloadStyledWorkbook({
+      filename: `ManageMyPG_Financial_Report_${safeScope}_${selectedMonth}.xlsx`,
+      sheets,
+    })
+    toast.success('Excel report downloaded')
   }
 
   const loadLogoDataUrl = (src) =>
@@ -603,7 +663,7 @@ export default function Reports() {
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors cursor-pointer"
                 >
                   <FileSpreadsheet size={15} className="text-emerald-600" />
-                  <span>CSV</span>
+                  <span>Excel</span>
                 </button>
                 <button
                   type="button"

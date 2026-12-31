@@ -762,7 +762,19 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                 <MapPin size={13} className="text-indigo-400 shrink-0" />
                 <span>
                   {pgDetails?.address
-                    ? `${pgDetails.address.areaLocality ? pgDetails.address.areaLocality + ', ' : ''}${pgDetails.address.city || ''}, ${pgDetails.address.state || ''}`
+                    ? (() => {
+                        const seen = new Set()
+                        return [pgDetails.address.areaLocality, pgDetails.address.city, pgDetails.address.state]
+                          .map((part) => String(part || '').trim())
+                          .filter((part) => {
+                            if (!part) return false
+                            const key = part.toLowerCase()
+                            if (seen.has(key)) return false
+                            seen.add(key)
+                            return true
+                          })
+                          .join(', ')
+                      })()
                     : 'Complete resident details to register'}
                 </span>
               </p>
@@ -773,15 +785,15 @@ export default function TenantRegistration({ ownerAssisted = false }) {
         {/* 3-Step Indicator (exact match to Mobile) */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6">
           {[
-            { num: 1, title: 'Personal & Stay', sub: 'Info & pricing' },
-            { num: 2, title: 'Address', sub: 'Permanent record' },
-            { num: 3, title: 'Documents', sub: 'KYC & agreement' },
+            { num: 1, title: 'Personal & Stay', shortTitle: 'Personal', sub: 'Info & pricing' },
+            { num: 2, title: 'Address', shortTitle: 'Address', sub: 'Permanent record' },
+            { num: 3, title: 'Documents', shortTitle: 'Documents', sub: 'KYC & agreement' },
           ].map(item => (
             <button
               key={item.num}
               type="button"
               onClick={() => item.num < step && setStep(item.num)}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all flex items-center gap-2 sm:gap-3 text-left ${
+              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-3 ${
                 step === item.num
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-100'
                   : item.num < step
@@ -794,9 +806,10 @@ export default function TenantRegistration({ ownerAssisted = false }) {
               }`}>
                 {item.num < step ? <CheckCircle2 size={15} /> : item.num}
               </div>
-              <div className="min-w-0 hidden sm:block">
-                <p className="text-xs font-black uppercase tracking-wider truncate">{item.title}</p>
-                <p className={`text-[10px] font-semibold truncate ${step === item.num ? 'text-indigo-100' : 'text-slate-400'}`}>{item.sub}</p>
+              <div className="min-w-0 max-w-full">
+                <p className="sm:hidden text-[9.5px] font-black uppercase tracking-wide leading-tight truncate">{item.shortTitle}</p>
+                <p className="hidden sm:block text-xs font-black uppercase tracking-wider truncate">{item.title}</p>
+                <p className={`hidden sm:block text-[10px] font-semibold truncate ${step === item.num ? 'text-indigo-100' : 'text-slate-400'}`}>{item.sub}</p>
               </div>
             </button>
           ))}
@@ -846,6 +859,13 @@ export default function TenantRegistration({ ownerAssisted = false }) {
                   {ownerAssisted && (
                     <p className="text-[11px] font-semibold text-indigo-600">
                       After registration &amp; approval, the tenant can use Forgot Password on the app to set their password.
+                    </p>
+                  )}
+
+                  {!ownerAssisted && !emailVerified && (
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2">
+                      <ShieldCheck size={14} className="text-amber-600 shrink-0" />
+                      <span>Verify your email with OTP to unlock the registration form below.</span>
                     </p>
                   )}
 

@@ -27,8 +27,11 @@ import {
   CreditCard,
   Check,
   ShieldCheck,
-  ShieldAlert
+  ShieldAlert,
+  FileSpreadsheet
 } from 'lucide-react'
+import dayjs from 'dayjs'
+import { downloadRentReportExcel } from '../utils/xlsxExport'
 import { getApprovedPgs as getAllPgs } from '../api/ownerDashboardApi'
 import { getPgRentStatus, getAllTenants, getTenantDetails, lookupPaymentReceipt } from '../api/ownerRentApi'
 import toast from 'react-hot-toast'
@@ -302,40 +305,41 @@ export default function ManageRents() {
       return
     }
 
-    const headers = ['Tenant Name', 'Bed Details', 'Rent Amount', 'Paid Amount', 'Pending Amount', 'Status', 'Payment Date', 'Payment Mode']
-    const csvData = filteredData.map(item => [
-      item.tenantName,
-      item.bedDetails,
-      item.monthlyRent,
-      item.paidAmount,
-      item.pendingAmount,
-      item.paymentStatus,
-      item.paymentDate || 'N/A',
-      item.paymentMode || 'N/A'
-    ])
+    const pgName = selectedPg?.pgName || 'Property'
+    const monthLabel = months.find(m => m.value === month)?.label || String(month)
+    const safePgName = String(pgName).replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'Property'
+    const filterLabel = filter === 'ALL' ? 'All Statuses' : filter.replace(/_/g, ' ')
+    const searchSuffix = searchQuery.trim() ? `  |  Search: ${searchQuery.trim()}` : ''
 
-    const sanitizeCsvCell = (cell) => {
-      let s = String(cell ?? '')
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s
-      return `"${s.replace(/"/g, '""')}"`
-    }
+    const rows = filteredData.map(item => {
+      const statusRaw = String(item.paymentStatus || '').toUpperCase().trim()
+      const statusLabel = statusRaw ? statusRaw.replace(/_/g, ' ') : '—'
+      const parsedDate = item.paymentDate ? dayjs(item.paymentDate) : null
+      const paymentDate = parsedDate && parsedDate.isValid() ? parsedDate.format('DD MMM YYYY') : '—'
+      const paymentMode = item.paymentMode ? String(item.paymentMode).replace(/_/g, ' ').toUpperCase() : '—'
 
-    const csvContent = [
-      headers.join(','),
-      ...csvData.map(row => row.map(sanitizeCsvCell).join(','))
-    ].join('\n')
+      return {
+        tenantName: item.tenantName || '-',
+        bedDetails: item.bedDetails || '-',
+        rentAmount: Number(item.monthlyRent) || 0,
+        paidAmount: Number(item.paidAmount) || 0,
+        pendingAmount: Number(item.pendingAmount) || 0,
+        statusRaw,
+        statusLabel,
+        paymentDate,
+        paymentMode,
+      }
+    })
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const link = document.createElement('a')
-    const url = URL.createObjectURL(blob)
-    link.setAttribute('href', url)
-    link.setAttribute('download', `rent_report_${String(selectedPg?.pgName || 'property').replace(/[^a-zA-Z0-9_-]/g, '_')}_${month}_${year}.csv`)
-    link.style.visibility = 'hidden'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    toast.success('Report exported as CSV')
+    downloadRentReportExcel({
+      filename: `ManageMyPG_Rent_Report_${safePgName}_${monthLabel}_${year}.xlsx`,
+      sheetName: `${monthLabel} ${year}`,
+      title: 'ManageMyPG — Rent Management Report',
+      subtitle: `Property: ${pgName}  |  Period: ${monthLabel} ${year}  |  Filter: ${filterLabel}${searchSuffix}  |  Generated: ${dayjs().format('DD MMM YYYY, hh:mm A')}`,
+      rows,
+    })
+
+    toast.success('Report exported as Excel (.xlsx)')
   }
 
   const handleSendWhatsAppReminder = async (e, item) => {
@@ -551,7 +555,7 @@ export default function ManageRents() {
                 onClick={handleExport}
                 className="flex items-center gap-2 px-4 py-2 bg-[#0b1220] text-white rounded-xl text-[10px] font-black tracking-normal hover:bg-[#1d7af2] transition-all shadow-sm active:scale-95 cursor-pointer"
               >
-                <Download size={14} /> Export CSV
+                <FileSpreadsheet size={14} /> Export Excel
               </button>
 
               <div className="flex items-center bg-[#f0f4f9] p-1 rounded-xl border border-[#e7edf5]">

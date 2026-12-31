@@ -552,10 +552,10 @@ export default function Sidebar({
           <ConfirmModal
             open={showConfirm}
             variant="logout"
-            title="Sign Out"
-            message="Are you sure you want to sign out of your ManageMyPg account?"
-            confirmText="Sign Out"
-            cancelText="Stay"
+            title="Sign out?"
+            message="You'll need to sign in again to access your ManageMyPG account."
+            confirmText="Sign out"
+            cancelText="Cancel"
             loading={loggingOut}
             onCancel={() => setShowConfirm(false)}
             onConfirm={async () => {
