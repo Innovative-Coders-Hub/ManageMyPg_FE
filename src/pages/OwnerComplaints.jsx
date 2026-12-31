@@ -625,7 +625,7 @@ export default function OwnerComplaints() {
         <Suspense fallback={<div className="fixed inset-0 z-50 bg-slate-900/20" role="status" aria-label="Loading ticket details" />}>
           <LazyAnimatePresence onExitComplete={() => setDrawerMounted(false)}>
             {selectedComplaint && (
-              <div key={selectedComplaint.id} className="fixed inset-0 z-50 overflow-hidden">
+              <div key={selectedComplaint.id} className="fixed inset-0 z-[100] overflow-hidden">
                 {/* Backdrop Overlay */}
                 <MotionDiv
                   initial={{ opacity: 0 }}
@@ -636,13 +636,13 @@ export default function OwnerComplaints() {
                 />
 
                 {/* Slide-Over Drawer Panel */}
-                <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+                <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
                   <MotionDiv
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
                     exit={{ x: '100%' }}
                     transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                    className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                    className="pointer-events-auto w-full sm:max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
                     onClick={e => e.stopPropagation()}
                   >
                 {/* Drawer Header */}

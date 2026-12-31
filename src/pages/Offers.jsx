@@ -970,7 +970,7 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-[100] overflow-hidden">
       {/* Backdrop */}
       <MotionDiv
         initial={{ opacity: 0 }}
@@ -979,12 +979,12 @@ function OfferDrawer({ open, initialData, pgs, onClose, onSave }) {
         className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
         <MotionDiv
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-          className="w-screen max-w-xl bg-white shadow-2xl flex flex-col"
+          className="pointer-events-auto w-full sm:max-w-xl bg-white shadow-2xl flex flex-col"
         >
           {/* Drawer Header */}
           <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white shrink-0">

@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import dayjs from 'dayjs'
 import api from '../api/api'
 import { getOwnerCompleteDetails } from '../api/ownerAuth'
+import { getAdminSubscriptionPlans, previewSubscriptionPricing } from '../api/subscriptions'
 import AnimatedCounter from '../components/AnimatedCounter'
 import {
   Mail,
@@ -74,6 +75,44 @@ export default function AdminOwnerDetails() {
   const [showReasonModal, setShowReasonModal] = useState(false)
   const [selectedAction, setSelectedAction] = useState(null)
   const [reason, setReason] = useState('')
+  const [subPlans, setSubPlans] = useState([])
+  const [subPlansLoading, setSubPlansLoading] = useState(false)
+  const [subForm, setSubForm] = useState({
+    subscriptionPlanId: '',
+    pricingType: 'STANDARD',
+    discountAmount: '',
+    customBaseAmount: '',
+    discountReason: '',
+    ownerGstin: '',
+    subscriptionNotes: '',
+  })
+
+  const resetSubForm = () => setSubForm({
+    subscriptionPlanId: '',
+    pricingType: 'STANDARD',
+    discountAmount: '',
+    customBaseAmount: '',
+    discountReason: '',
+    ownerGstin: '',
+    subscriptionNotes: '',
+  })
+
+  useEffect(() => {
+    if (!showReasonModal || selectedAction?.type !== 'PG' || selectedAction?.action !== 'APPROVE') return
+    let cancelled = false
+    setSubPlansLoading(true)
+    getAdminSubscriptionPlans(true)
+      .then((res) => {
+        if (!cancelled) setSubPlans(res.data?.data || [])
+      })
+      .catch(() => {
+        if (!cancelled) setSubPlans([])
+      })
+      .finally(() => {
+        if (!cancelled) setSubPlansLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [showReasonModal, selectedAction])
 
   useEffect(() => {
     const handleScrollLock = () => {
@@ -123,6 +162,9 @@ export default function AdminOwnerDetails() {
       const payload = { ownerId: owner.id, action, reason: reasonText }
       const res = await api.put('/api/admin/owner/status', payload)
       setStatusResponse(res.data)
+      setShowReasonModal(false)
+      setReason('')
+      resetSubForm()
       setShowStatusModal(true)
     } catch (e) {
       setActionError(e.response?.data?.message || 'Failed to update status')
@@ -136,8 +178,24 @@ export default function AdminOwnerDetails() {
       setActionLoading(true)
       setActionError('')
       const payload = { pgId, action, reason: reasonText }
+      if (action === 'APPROVE' && subForm.subscriptionPlanId) {
+        payload.subscriptionPlanId = subForm.subscriptionPlanId
+        payload.pricingType = subForm.pricingType
+        if (subForm.pricingType === 'DISCOUNT_AMOUNT') {
+          payload.discountAmount = Number(subForm.discountAmount || 0)
+          payload.discountReason = subForm.discountReason.trim()
+        } else if (subForm.pricingType === 'CUSTOM_BASE_PRICE') {
+          payload.customBaseAmount = Number(subForm.customBaseAmount || 0)
+          payload.discountReason = subForm.discountReason.trim()
+        }
+        if (subForm.ownerGstin.trim()) payload.ownerGstin = subForm.ownerGstin.trim().toUpperCase()
+        if (subForm.subscriptionNotes.trim()) payload.subscriptionNotes = subForm.subscriptionNotes.trim()
+      }
       const res = await api.put('/api/admin/pg/status', payload)
       setStatusResponse(res.data)
+      setShowReasonModal(false)
+      setReason('')
+      resetSubForm()
       setShowStatusModal(true)
     } catch (e) {
       setActionError(e.response?.data?.message || 'Failed to update PG status')
@@ -145,6 +203,36 @@ export default function AdminOwnerDetails() {
       setActionLoading(false)
     }
   }
+
+  const isPgApproveModal = selectedAction?.type === 'PG' && selectedAction?.action === 'APPROVE'
+  const selectedSubPlan = isPgApproveModal
+    ? subPlans.find((p) => String(p.id) === String(subForm.subscriptionPlanId))
+    : null
+  const subPreview = selectedSubPlan
+    ? previewSubscriptionPricing({
+        basePrice: selectedSubPlan.basePrice,
+        pricingType: subForm.pricingType,
+        discountAmount: subForm.discountAmount,
+        customBaseAmount: subForm.customBaseAmount,
+        gstApplicable: selectedSubPlan.gstApplicable,
+        gstPercent: selectedSubPlan.gstPercent,
+      })
+    : null
+  const subValidationError = (() => {
+    if (!selectedSubPlan) return ''
+    if (subForm.pricingType === 'DISCOUNT_AMOUNT') {
+      const amt = Number(subForm.discountAmount)
+      if (subForm.discountAmount === '' || Number.isNaN(amt) || amt < 0) return 'Enter a valid non-negative discount amount (before GST).'
+      if (amt > Number(selectedSubPlan.basePrice)) return 'Discount cannot exceed the plan base price (before GST).'
+      if (!subForm.discountReason.trim()) return 'Reason is required when applying a discount.'
+    }
+    if (subForm.pricingType === 'CUSTOM_BASE_PRICE') {
+      const amt = Number(subForm.customBaseAmount)
+      if (subForm.customBaseAmount === '' || Number.isNaN(amt) || amt < 0) return 'Enter a valid non-negative custom base price (before GST).'
+      if (!subForm.discountReason.trim()) return 'Reason is required when setting a custom base price.'
+    }
+    return ''
+  })()
 
   if (loading) {
     return (
@@ -474,14 +562,18 @@ export default function AdminOwnerDetails() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={() => setShowReasonModal(false)}
+                onClick={() => {
+                  setShowReasonModal(false)
+                  setActionError('')
+                  resetSubForm()
+                }}
                 className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs"
               />
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl overflow-hidden border border-slate-200"
+                className={`relative w-full ${isPgApproveModal ? 'max-w-lg max-h-[90vh] overflow-y-auto' : 'max-w-md overflow-hidden'} bg-white rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-200`}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-sky-500" />
@@ -494,13 +586,152 @@ export default function AdminOwnerDetails() {
                   <span className="text-indigo-600">"{selectedAction?.action?.replace('_', ' ')}"</span>
                 </p>
 
+                {actionError && (
+                  <div className="mb-4 flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    <AlertCircle size={15} className="shrink-0" />
+                    <span>{actionError}</span>
+                  </div>
+                )}
+
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Professional rationale (Required)..."
-                  rows={4}
+                  rows={isPgApproveModal ? 3 : 4}
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition-all resize-none placeholder:text-slate-400"
                 />
+
+                {isPgApproveModal && (
+                  <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">
+                        Subscription Pricing (Optional)
+                      </span>
+                      <span className="text-[10px] font-bold text-indigo-600">Prices excl. GST</span>
+                    </div>
+
+                    <select
+                      value={subForm.subscriptionPlanId}
+                      onChange={(e) => setSubForm((prev) => ({
+                        ...prev,
+                        subscriptionPlanId: e.target.value,
+                        pricingType: 'STANDARD',
+                        discountAmount: '',
+                        customBaseAmount: '',
+                        discountReason: '',
+                      }))}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-indigo-600"
+                    >
+                      <option value="">{subPlansLoading ? 'Loading plans...' : 'No plan assigned yet (assign later)'}</option>
+                      {subPlans.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.durationMonths}m) — ₹{Number(p.basePrice).toLocaleString('en-IN')} excl. GST{p.gstApplicable ? ` (+${p.gstPercent}% GST)` : ''}
+                        </option>
+                      ))}
+                    </select>
+
+                    {selectedSubPlan && (
+                      <div className="space-y-3 bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5">
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { value: 'STANDARD', label: 'Standard' },
+                            { value: 'DISCOUNT_AMOUNT', label: 'Discount ₹' },
+                            { value: 'CUSTOM_BASE_PRICE', label: 'Custom Base' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setSubForm((prev) => ({ ...prev, pricingType: opt.value }))}
+                              className={`py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
+                                subForm.pricingType === opt.value
+                                  ? 'bg-indigo-600 text-white border-indigo-600'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {subForm.pricingType === 'DISCOUNT_AMOUNT' && (
+                          <div>
+                            <label className="block text-[10px] font-bold text-slate-600 mb-1">Discount Amount (₹ before GST)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              max={selectedSubPlan.basePrice}
+                              step="0.01"
+                              value={subForm.discountAmount}
+                              onChange={(e) => setSubForm((prev) => ({ ...prev, discountAmount: e.target.value }))}
+                              placeholder="e.g. 200"
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-600"
+                            />
+                          </div>
+                        )}
+
+                        {subForm.pricingType === 'CUSTOM_BASE_PRICE' && (
+                          <div>
+                            <label className="block text-[10px] font-bold text-slate-600 mb-1">Custom Base Price (₹ before GST)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={subForm.customBaseAmount}
+                              onChange={(e) => setSubForm((prev) => ({ ...prev, customBaseAmount: e.target.value }))}
+                              placeholder="e.g. 1200"
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-600"
+                            />
+                          </div>
+                        )}
+
+                        {subForm.pricingType !== 'STANDARD' && (
+                          <div>
+                            <label className="block text-[10px] font-bold text-slate-600 mb-1">Discount / Custom Pricing Reason (Required)</label>
+                            <input
+                              type="text"
+                              value={subForm.discountReason}
+                              onChange={(e) => setSubForm((prev) => ({ ...prev, discountReason: e.target.value }))}
+                              placeholder="e.g. Launch promo agreed with owner"
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-600"
+                            />
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={subForm.ownerGstin}
+                            onChange={(e) => setSubForm((prev) => ({ ...prev, ownerGstin: e.target.value }))}
+                            placeholder="Owner GSTIN (optional)"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold uppercase placeholder:normal-case outline-none focus:border-indigo-600"
+                          />
+                          <input
+                            type="text"
+                            value={subForm.subscriptionNotes}
+                            onChange={(e) => setSubForm((prev) => ({ ...prev, subscriptionNotes: e.target.value }))}
+                            placeholder="Admin note (optional)"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-600"
+                          />
+                        </div>
+
+                        {subPreview && (
+                          <div className="bg-white rounded-xl border border-indigo-100 p-3 text-[11px] space-y-1">
+                            <div className="flex justify-between"><span className="text-slate-500">Original Base (excl. GST)</span><span className="font-bold text-slate-800">₹{subPreview.base.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
+                            <div className="flex justify-between"><span className="text-slate-500">Discount</span><span className="font-bold text-emerald-600">−₹{subPreview.discount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
+                            <div className="flex justify-between border-t border-slate-100 pt-1"><span className="font-bold text-slate-700">Amount before GST</span><span className="font-bold text-slate-900">₹{subPreview.salePrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
+                            <div className="flex justify-between"><span className="text-slate-500">GST ({subPreview.gstPercent}%)</span><span className="font-bold text-slate-800">₹{subPreview.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
+                            <div className="flex justify-between border-t border-slate-100 pt-1 text-xs"><span className="font-black text-indigo-700">Final Payable (incl. GST)</span><span className="font-black text-indigo-700">₹{subPreview.finalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
+                            <p className="text-[9.5px] text-slate-400 pt-0.5">Preview only — final GST &amp; payable amount are computed by the server. Subscription stays PENDING PAYMENT until Razorpay payment is verified.</p>
+                          </div>
+                        )}
+
+                        {subValidationError && (
+                          <p className="text-[11px] font-bold text-rose-600">{subValidationError}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-6 flex gap-3">
                   <button
@@ -508,6 +739,8 @@ export default function AdminOwnerDetails() {
                     onClick={() => {
                       setShowReasonModal(false)
                       setReason('')
+                      setActionError('')
+                      resetSubForm()
                     }}
                     className="flex-1 py-2.5 rounded-xl border border-slate-200 text-[9.5px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
                   >
@@ -515,17 +748,15 @@ export default function AdminOwnerDetails() {
                   </button>
                   <button
                     type="button"
-                    disabled={!reason.trim() || actionLoading}
+                    disabled={!reason.trim() || Boolean(subValidationError) || actionLoading}
                     onClick={() => {
                       if (selectedAction?.type === 'OWNER') updateOwnerStatus(selectedAction.action, reason.trim())
                       if (selectedAction?.type === 'PG')
                         updatePgStatus(selectedAction.pgId, selectedAction.action, reason.trim())
-                      setShowReasonModal(false)
-                      setReason('')
                     }}
                     className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-[9.5px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-xs disabled:opacity-40 cursor-pointer"
                   >
-                    Confirm Action
+                    {actionLoading ? 'Saving...' : 'Confirm Action'}
                   </button>
                 </div>
               </motion.div>

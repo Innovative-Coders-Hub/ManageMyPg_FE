@@ -10,7 +10,8 @@ import {
   Bell,
   Settings,
   ChevronDown,
-  ShieldCheck
+  ShieldCheck,
+  CreditCard
 } from 'lucide-react'
 import { adminLogout } from '../api/adminAuth'
 import LogoImg from '../assets/managemypg.png'
@@ -29,6 +30,7 @@ export default function AdminHeader() {
 
   const isDashboard = pathname === '/admin/dashboard'
   const isOwners = pathname.startsWith('/admin/owner')
+  const isSubscriptions = pathname.startsWith('/admin/subscriptions')
   const isDeletionRequests = pathname.startsWith('/admin/deletion-requests')
 
   async function signOut() {
@@ -45,6 +47,7 @@ export default function AdminHeader() {
   const navItems = [
     { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard, active: isDashboard },
     { label: 'All Owners', to: '/admin/owners', icon: Users, active: isOwners },
+    { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCard, active: isSubscriptions },
     { label: 'Deletion Requests', to: '/admin/deletion-requests', icon: ShieldCheck, active: isDeletionRequests },
   ]
 

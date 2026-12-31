@@ -4,6 +4,8 @@ import { useAppScope } from '../context/AppScopeContext'
 import toast from 'react-hot-toast'
 import { createPg, updatePgPricing, uploadPgTerms } from '../api/ownerPgApi'
 import { getAllPgs } from '../api/ownerDashboardApi'
+import { getOwnerSubscriptions } from '../api/subscriptions'
+import { notifyPgReadinessChanged } from '../context/PgReadinessContext'
 import { getFullImageUrl, API_BASE_URL } from '../api/api'
 import SEO from '../components/SEO'
 import {
@@ -53,6 +55,7 @@ export default function MyPgs() {
   const [sharingQr, setSharingQr] = useState(false)
   const [pendingApprovalPg, setPendingApprovalPg] = useState(null)
   const [pendingSetupPg, setPendingSetupPg] = useState(null)
+  const [pendingSubscriptions, setPendingSubscriptions] = useState([])
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState('')
@@ -89,8 +92,26 @@ export default function MyPgs() {
   const load = async () => {
     try {
       setLoading(true)
-      const data = await getAllPgs()
+      const [data, subRes] = await Promise.all([
+        getAllPgs(),
+        getOwnerSubscriptions().catch(() => null),
+      ])
       setPgs(Array.isArray(data) ? data : [])
+      const subs = subRes?.data?.data
+      if (Array.isArray(subs)) {
+        const sortedSubs = [...subs].sort((a, b) => new Date(b.createdAt || b.approvedAt || 0) - new Date(a.createdAt || a.approvedAt || 0))
+        const latestByPg = new Map()
+        sortedSubs.forEach((s) => {
+          if (s?.pgId && !latestByPg.has(String(s.pgId))) {
+            latestByPg.set(String(s.pgId), s)
+          }
+        })
+        setPendingSubscriptions(
+          Array.from(latestByPg.values()).filter((s) => s.pgApproved && s.effectiveStatus !== 'ACTIVE')
+        )
+      } else {
+        setPendingSubscriptions([])
+      }
     } catch (e) {
       toast.error('Failed to load PG properties')
     } finally {
@@ -178,6 +199,7 @@ export default function MyPgs() {
       setUpdatingPricing(true)
       await updatePgPricing(selectedPgForPricing.id, pricingForm)
       await load()
+      notifyPgReadinessChanged()
       setShowPricingModal(false)
       toast.success('Pricing structure updated successfully')
     } catch (err) {
@@ -197,6 +219,7 @@ export default function MyPgs() {
       setUploadingTerms(true)
       await uploadPgTerms(selectedPgForPricing.id, file)
       await load()
+      notifyPgReadinessChanged()
       setShowTermsModal(false)
       toast.success('Terms & Conditions updated')
     } catch {
@@ -244,6 +267,7 @@ export default function MyPgs() {
       await createPg(body)
       toast.success('PG Property Created!')
       setShowCreate(false)
+      notifyPgReadinessChanged()
       // Reset form
       setBusinessName('')
       setPgName('')
@@ -387,6 +411,52 @@ export default function MyPgs() {
           </div>
         </div>
 
+        {/* SUBSCRIPTION PAYMENT PENDING NOTICE */}
+        {!loading && pendingSubscriptions.length > 0 && (
+          <div className="bg-gradient-to-r from-indigo-50 via-violet-50/70 to-white border border-indigo-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0">
+                <ShieldCheck size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-black uppercase tracking-widest">
+                    Payment Pending
+                  </span>
+                  <h3 className="text-xs sm:text-sm font-black text-slate-900">
+                    Complete subscription payment for your approved PG{pendingSubscriptions.length > 1 ? 's' : ''}
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Unlock adding tenants, beds, floors, and bookings by completing your subscription payment.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pl-0 sm:pl-12">
+              {pendingSubscriptions.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-indigo-200/70 rounded-xl px-3.5 py-2.5"
+                >
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="text-xs font-black text-slate-900 truncate">{sub.pgName}</span>
+                    <span className="text-[11px] font-semibold text-indigo-700">
+                      {sub.planName} • {sub.effectiveStatus?.replace('_', ' ')} • ₹{Number(sub.finalAmountInclGst || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl. GST
+                    </span>
+                  </div>
+                  <Link
+                    to="/subscriptions"
+                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider hover:bg-indigo-700 transition-colors shrink-0"
+                  >
+                    {sub.subscriptionStatus === 'PENDING_PAYMENT' ? 'Pay Now' : 'View Plan'}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* PRIORITY SETUP NOTICE FOR APPROVED PGS MISSING RATES / T&C */}
         {!loading && incompleteApprovedPgs.length > 0 && (
           <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-white border border-amber-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3">
@@ -468,11 +538,13 @@ export default function MyPgs() {
                   : 'flex flex-col gap-4'
               }
             >
-              {filteredPgs.map((pg) =>
-                viewMode === 'GRID' ? (
+              {filteredPgs.map((pg) => {
+                const subPending = pendingSubscriptions.some((s) => String(s.pgId) === String(pg.id))
+                return viewMode === 'GRID' ? (
                   <PgCard
                     key={pg.id}
                     pg={pg}
+                    subPending={subPending}
                     onPricing={() => handleOpenPricing(pg)}
                     onTerms={() => handleOpenTerms(pg)}
                     onQr={() => setShowQrFor(pg.id)}
@@ -483,6 +555,7 @@ export default function MyPgs() {
                   <PgListRow
                     key={pg.id}
                     pg={pg}
+                    subPending={subPending}
                     onPricing={() => handleOpenPricing(pg)}
                     onTerms={() => handleOpenTerms(pg)}
                     onQr={() => setShowQrFor(pg.id)}
@@ -490,7 +563,7 @@ export default function MyPgs() {
                     onIncompleteSetup={() => setPendingSetupPg(pg)}
                   />
                 )
-              )}
+              })}
             </div>
           )}
         </div>
@@ -499,6 +572,7 @@ export default function MyPgs() {
       {/* MODALS */}
         {/* INCOMPLETE SETUP NOTICE MODAL (APPROVED BUT MISSING RATES / T&C) */}
         {pendingSetupPg && (() => {
+          const missingSub = pendingSubscriptions.some((s) => String(s.pgId) === String(pendingSetupPg.id))
           const missingRates = !Array.isArray(pendingSetupPg.pricingList) || pendingSetupPg.pricingList.length === 0
           const missingTerms = !pendingSetupPg.termsAndConditionsUrl
           return (
@@ -514,13 +588,22 @@ export default function MyPgs() {
                   <AlertCircle size={28} />
                 </div>
                 <p className="text-sm font-bold text-slate-700 leading-relaxed">
-                  Please set{' '}
+                  Please complete{' '}
                   <span className="text-slate-900 font-black">
-                    {[missingRates && 'Room Rates', missingTerms && 'Terms & Conditions'].filter(Boolean).join(' and ')}
+                    {[missingSub && 'Subscription Payment', missingRates && 'Room Rates', missingTerms && 'Terms & Conditions'].filter(Boolean).join(', ')}
                   </span>{' '}
                   before managing this PG.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="flex flex-col sm:flex-row gap-2.5 flex-wrap">
+                  {missingSub && (
+                    <Link
+                      to="/subscriptions"
+                      onClick={() => setPendingSetupPg(null)}
+                      className="flex-1 py-3 px-3 rounded-xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all text-center"
+                    >
+                      Pay Subscription
+                    </Link>
+                  )}
                   {missingRates && (
                     <button
                       type="button"
@@ -980,9 +1063,9 @@ export default function MyPgs() {
           </Modal>
         )}
 
-      {/* Right Slide-Over Drawer - Add New PG Property */}
+      {/* Right Slide-Over Drawer - Add New PG Details */}
         {showCreate && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
+          <div className="fixed inset-0 z-[100] flex justify-end overflow-hidden">
             {/* Backdrop Overlay */}
             <div
               onClick={() => setShowCreate(false)}
@@ -990,177 +1073,223 @@ export default function MyPgs() {
             />
 
             {/* Slide-Over Drawer Panel */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-              <div
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
-                onClick={e => e.stopPropagation()}
-              >
+            <div
+              className="relative z-10 w-full sm:max-w-[440px] h-full bg-white shadow-2xl flex flex-col border-l border-slate-200"
+              onClick={e => e.stopPropagation()}
+            >
                 {/* Drawer Header */}
-                <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <Building2 size={20} strokeWidth={2.2} />
+                <div className="px-4 py-3.5 bg-[#0f172a] text-white flex items-center justify-between shrink-0 gap-3 border-b border-slate-800">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="h-9 w-9 rounded-lg bg-[#1d7af2] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <Building2 size={18} strokeWidth={2.2} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-black uppercase tracking-tight text-white truncate">
-                        Add New PG Property
+                      <h3 className="text-sm font-semibold tracking-tight text-white truncate">
+                        Add New PG Details
                       </h3>
-                      <p className="text-[10px] font-black text-blue-200 uppercase tracking-widest mt-0.5 truncate">
-                        Register new property & location profile
+                      <p className="text-[11px] text-slate-300 truncate">
+                        Property specs &amp; location profile
                       </p>
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setShowCreate(false)}
-                    className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
+                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white transition-colors cursor-pointer shrink-0"
                     title="Close"
+                    aria-label="Close"
                   >
-                    <X size={18} strokeWidth={2.5} />
+                    <X size={17} strokeWidth={2.2} />
                   </button>
                 </div>
 
                 {/* Drawer Form Body */}
                 <form onSubmit={create} className="flex-1 flex flex-col min-h-0">
-                  <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-slate-50/30">
-                    
-                    {/* BASIC PG PROFILE */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-3">
-                        Property Specifications
-                      </h4>
+                  <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar bg-[#eef2f6]">
 
-                      <FormInput
-                        label="Business Entity Name"
-                        value={businessName}
-                        onChange={setBusinessName}
-                        placeholder="e.g. Sunrise Stays"
-                        required
-                      />
-
-                      <FormInput
-                        label="PG Property Name"
-                        value={pgName}
-                        onChange={setPgName}
-                        placeholder="e.g. Sunrise Mens Luxury PG"
-                        required
-                      />
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <FormInput
-                          label="Total Floors"
-                          type="number"
-                          value={totalFloors}
-                          onChange={setTotalFloors}
-                          placeholder="e.g. 4"
-                          required
-                        />
-
-                        <FormInput
-                          label="Bed Capacity"
-                          type="number"
-                          value={totalBeds}
-                          onChange={setTotalBeds}
-                          placeholder="e.g. 40"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {/* LOCATION & ADDRESS */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-tight border-b border-slate-100 pb-3">
-                        Location & Address Details
-                      </h4>
-
-                      {/* 1. Street / Door No / Landmark Address FIRST */}
-                      <FormInput
-                        label="Street / Door No / Landmark Address"
-                        value={address}
-                        onChange={setAddress}
-                        placeholder="Door No, Street Name, Landmark"
-                        required
-                      />
-
-                      {/* 2. Pincode SECOND */}
-                      <div className="relative">
-                        <FormInput
-                          label="Pincode (6-digits)"
-                          value={pincode}
-                          onChange={(v) => {
-                            const val = v.replace(/\D/g, '').slice(0,6)
-                            setPincode(val)
-                            if (val.length === 6) fetchAddressFromPincode(val)
-                          }}
-                          placeholder="e.g. 560001"
-                          required
-                        />
-                        {pinLoading && (
-                          <div className="absolute right-3.5 bottom-3 animate-spin text-[#1d7af2]">
-                            <Loader2 size={16} />
-                          </div>
-                        )}
-                        {pinError && (
-                          <p className="text-[9px] font-black text-rose-500 uppercase tracking-widest mt-1 ml-1">
-                            {pinError}
-                          </p>
-                        )}
+                    {/* STEP 1: BASIC PG PROFILE */}
+                    <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+                      <div className="px-3.5 py-2.5 bg-slate-50/90 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="h-6 w-6 rounded-md bg-blue-50 border border-blue-100 text-[#1d7af2] flex items-center justify-center shrink-0">
+                            <Building2 size={13} strokeWidth={2.2} />
+                          </span>
+                          <h4 className="text-xs font-semibold text-slate-800 truncate">
+                            Property Specifications
+                          </h4>
+                        </div>
+                        <span className="text-[10px] font-medium text-slate-500 bg-white border border-slate-200 rounded-md px-1.5 py-0.5 shrink-0">
+                          Step 1 of 2
+                        </span>
                       </div>
 
-                      {/* 3. Locality Area THIRD - Upgraded CustomDropdown UI */}
-                      {areas.length > 1 ? (
-                        <Suspense fallback={<div className="h-10 rounded-xl bg-slate-100 animate-pulse" />}>
-                          <CustomDropdown
-                            label="Locality Area"
-                            value={area}
-                            options={[
-                              { id: '', label: 'Select Locality Area...' },
-                              ...areas.map(a => ({ id: a.Name, label: a.Name }))
-                            ]}
-                            onChange={(val) => {
-                              const a = areas.find(x => x.Name === val)
-                              setArea(val)
-                              if (a) setCity(a.Block || a.District)
-                            }}
-                            icon={MapPin}
-                            className="w-full"
-                            labelBg="bg-white"
+                      <div className="p-3.5 space-y-2.5">
+                        <FormInput
+                          label="Business Entity Name"
+                          icon={ShieldCheck}
+                          value={businessName}
+                          onChange={setBusinessName}
+                          placeholder="e.g. Sunrise Stays"
+                          required
+                        />
+
+                        <FormInput
+                          label="PG Property Name"
+                          icon={Building2}
+                          value={pgName}
+                          onChange={setPgName}
+                          placeholder="e.g. Sunrise Mens Luxury PG"
+                          required
+                        />
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <FormInput
+                            label="Total Floors"
+                            icon={Layers}
+                            type="number"
+                            value={totalFloors}
+                            onChange={setTotalFloors}
+                            placeholder="e.g. 4"
+                            required
                           />
-                        </Suspense>
-                      ) : (
-                        <FormInput
-                          label="Area Locality"
-                          value={area}
-                          onChange={setArea}
-                          placeholder={areas.length === 1 ? area : "Locality area (auto-filled from pincode)"}
-                          readOnly={areas.length === 1}
-                        />
-                      )}
 
-                      {/* 4. City, District, State FOURTH */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <FormInput label="City" value={city} readOnly />
-                        <FormInput label="District" value={district} readOnly />
-                        <FormInput label="State" value={stateName} readOnly />
+                          <FormInput
+                            label="Bed Capacity"
+                            icon={BedDouble}
+                            type="number"
+                            value={totalBeds}
+                            onChange={setTotalBeds}
+                            placeholder="e.g. 40"
+                            required
+                          />
+                        </div>
                       </div>
                     </div>
+
+                    {/* STEP 2: LOCATION & ADDRESS */}
+                    <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-visible">
+                      <div className="px-3.5 py-2.5 rounded-t-xl bg-slate-50/90 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="h-6 w-6 rounded-md bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                            <MapPin size={13} strokeWidth={2.2} />
+                          </span>
+                          <h4 className="text-xs font-semibold text-slate-800 truncate">
+                            Location &amp; Address Details
+                          </h4>
+                        </div>
+                        <span className="text-[10px] font-medium text-slate-500 bg-white border border-slate-200 rounded-md px-1.5 py-0.5 shrink-0">
+                          Step 2 of 2
+                        </span>
+                      </div>
+
+                      <div className="p-3.5 space-y-2.5">
+                        {/* 1. Street / Door No / Landmark Address */}
+                        <FormInput
+                          label="Street / Door No / Landmark"
+                          icon={MapPin}
+                          value={address}
+                          onChange={setAddress}
+                          placeholder="Door No, Street Name, Landmark"
+                          required
+                        />
+
+                        {/* 2. Pincode */}
+                        <div>
+                          <div className="relative">
+                            <FormInput
+                              label="Pincode (6 digits)"
+                              icon={Search}
+                              value={pincode}
+                              onChange={(v) => {
+                                const val = v.replace(/\D/g, '').slice(0, 6)
+                                setPincode(val)
+                                if (val.length === 6) fetchAddressFromPincode(val)
+                              }}
+                              placeholder="e.g. 560001"
+                              required
+                              rightSlot={
+                                pinLoading ? (
+                                  <Loader2 size={14} className="animate-spin text-[#1d7af2]" />
+                                ) : pincode.length === 6 && city && !pinError ? (
+                                  <span className="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                    <Check size={10} strokeWidth={3} /> Verified
+                                  </span>
+                                ) : null
+                              }
+                            />
+                          </div>
+                          {pinError && (
+                            <p className="text-[11px] font-medium text-rose-600 mt-1 flex items-center gap-1">
+                              <AlertCircle size={12} className="shrink-0" /> {pinError}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* 3. Locality Area */}
+                        {areas.length > 1 ? (
+                          <div className="pt-1.5">
+                            <Suspense fallback={<div className="h-9 rounded-lg bg-slate-100 animate-pulse" />}>
+                              <CustomDropdown
+                                label="Locality Area"
+                                value={area}
+                                options={[
+                                  { id: '', label: 'Select Locality Area...' },
+                                  ...areas.map(a => ({ id: a.Name, label: a.Name }))
+                                ]}
+                                onChange={(val) => {
+                                  const a = areas.find(x => x.Name === val)
+                                  setArea(val)
+                                  if (a) setCity(a.Block || a.District)
+                                }}
+                                icon={MapPin}
+                                className="w-full"
+                                labelBg="bg-white"
+                              />
+                            </Suspense>
+                          </div>
+                        ) : (
+                          <FormInput
+                            label="Area / Locality"
+                            value={area}
+                            onChange={setArea}
+                            placeholder={areas.length === 1 ? area : 'Auto-filled from pincode'}
+                            readOnly={areas.length === 1}
+                          />
+                        )}
+
+                        {/* 4. City, District, State */}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-0.5">
+                          <FormInput label="City" value={city} placeholder="Auto-filled" readOnly />
+                          <FormInput label="District" value={district} placeholder="Auto-filled" readOnly />
+                          <div className="col-span-2 sm:col-span-1">
+                            <FormInput label="State" value={stateName} placeholder="Auto-filled" readOnly />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="px-1 text-[11px] text-slate-500 flex items-center gap-1.5">
+                      <AlertCircle size={12} className="text-slate-400 shrink-0" />
+                      Submitted properties go for admin review before setup unlocks.
+                    </p>
                   </div>
 
                   {/* Drawer Fixed Footer Bar */}
-                  <div className="p-4 bg-white border-t border-slate-200/80 shrink-0 flex items-center justify-between gap-3 shadow-lg">
+                  <div className="px-3.5 py-3 bg-white border-t border-slate-200 shrink-0 flex items-center gap-2.5 shadow-[0_-4px_12px_rgba(15,23,42,0.04)]">
                     <button
                       type="button"
                       onClick={() => setShowCreate(false)}
-                      className="flex-1 py-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer text-center"
+                      className="flex-1 min-h-[40px] py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer text-center"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={creating || !pgName || pincode.length !== 6}
-                      className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      className="flex-[1.8] min-h-[40px] py-2 bg-[#1d7af2] text-white rounded-lg text-xs font-semibold hover:bg-[#1665d8] transition-colors disabled:opacity-45 shadow-xs active:scale-[0.99] flex items-center justify-center gap-1.5 cursor-pointer text-center"
                     >
                       {creating ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <CheckCircle2 size={15} />
                       )}
@@ -1168,7 +1297,6 @@ export default function MyPgs() {
                     </button>
                   </div>
                 </form>
-              </div>
             </div>
           </div>
         )}
@@ -1197,7 +1325,7 @@ function TopStat({ label, value, icon: Icon, colorClass = 'text-indigo-600', bgC
   )
 }
 
-const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
+const PgCard = React.forwardRef(({ pg, subPending = false, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
   const { setActivePgDetailId } = useAppScope()
   const totalBeds = Number(pg.totalBeds) || 0
   const filledBeds = Number(pg.filledBeds) || 0
@@ -1208,7 +1336,7 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
   const isApproved = Boolean(pg.approved || pg.status === 'APPROVED')
   const hasRates = Array.isArray(pg.pricingList) && pg.pricingList.length > 0
   const hasTerms = Boolean(pg.termsAndConditionsUrl)
-  const canManage = isApproved && hasRates && hasTerms
+  const canManage = isApproved && !subPending && hasRates && hasTerms
 
   const occupancyTone = !isApproved
     ? {
@@ -1366,7 +1494,7 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
             icon={<QrCode size={13} />}
             label="QR"
             onClick={onQr}
-            disabled={!isApproved}
+            disabled={!canManage}
             tone="blue"
           />
           <ActionButton
@@ -1409,13 +1537,13 @@ const PgCard = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, o
   )
 })
 
-const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
+const PgListRow = React.forwardRef(({ pg, subPending = false, onPricing, onTerms, onQr, onUnapproved, onIncompleteSetup }, ref) => {
   const { setActivePgDetailId } = useAppScope()
   const occupancyPct = pg.totalBeds > 0 ? Math.round(((pg.filledBeds || 0) / pg.totalBeds) * 100) : 0
   const isApproved = Boolean(pg.approved || pg.status === 'APPROVED')
   const hasRates = Array.isArray(pg.pricingList) && pg.pricingList.length > 0
   const hasTerms = Boolean(pg.termsAndConditionsUrl)
-  const canManage = isApproved && hasRates && hasTerms
+  const canManage = isApproved && !subPending && hasRates && hasTerms
 
   const handleBlockedManage = () => {
     if (!isApproved) onUnapproved?.()
@@ -1474,7 +1602,7 @@ const PgListRow = React.forwardRef(({ pg, onPricing, onTerms, onQr, onUnapproved
 
         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
           <div className="flex items-center gap-1.5">
-            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!isApproved} tone="blue" />
+            <ActionButton icon={<QrCode size={13} />} label="QR" onClick={onQr} disabled={!canManage} tone="blue" />
             <ActionButton icon={<IndianRupee size={13} />} label="Rates" onClick={onPricing} disabled={!isApproved} tone="emerald" needsAttention={isApproved && !hasRates} />
             <ActionButton icon={<FileText size={13} />} label="T&C" onClick={onTerms} disabled={!isApproved} tone="slate" needsAttention={isApproved && !hasTerms} />
           </div>
@@ -1658,21 +1786,39 @@ function SectionHeader({ title }) {
   )
 }
 
-function FormInput({ label, value, onChange, placeholder, type = 'text', readOnly = false, required = false }) {
+function FormInput({ label, value, onChange, placeholder, type = 'text', readOnly = false, required = false, icon: Icon, rightSlot }) {
   return (
     <div className="space-y-1">
-      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">{label} {required && '*'}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        readOnly={readOnly}
-        placeholder={placeholder}
-        required={required}
-        className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/10 focus:border-[#1d7af2] transition-all ${
-          readOnly ? 'opacity-60 cursor-not-allowed bg-slate-100' : 'hover:bg-white'
-        } ${type === 'number' ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none' : ''}`}
-      />
+      <label className="block text-[11px] font-semibold text-slate-700 leading-none">
+        {label}
+        {required && <span className="text-rose-500 ml-0.5">*</span>}
+      </label>
+      <div className="relative group">
+        {Icon && (
+          <Icon
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#1d7af2] transition-colors pointer-events-none"
+          />
+        )}
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange?.(e.target.value)}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          required={required}
+          className={`w-full rounded-lg border border-slate-200 ${Icon ? 'pl-8' : 'pl-3'} ${rightSlot ? 'pr-20' : 'pr-3'} py-2 text-[13px] font-medium text-slate-900 placeholder:text-slate-400 placeholder:font-normal outline-none focus:ring-2 focus:ring-[#1d7af2]/15 focus:border-[#1d7af2] transition-all ${
+            readOnly
+              ? 'bg-slate-100/80 text-slate-600 border-slate-200/80 cursor-not-allowed'
+              : 'bg-white hover:border-slate-300'
+          } ${type === 'number' ? '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none' : ''}`}
+        />
+        {rightSlot && (
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
+            {rightSlot}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

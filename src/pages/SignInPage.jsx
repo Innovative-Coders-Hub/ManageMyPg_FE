@@ -17,6 +17,8 @@ import {
   BedDouble,
 } from 'lucide-react'
 import { ownerLogin, clearOwnerAuthCache } from '../api/ownerAuth'
+import { getOwnerSubscriptions } from '../api/subscriptions'
+import { notifyPgReadinessChanged } from '../context/PgReadinessContext'
 import toast from 'react-hot-toast'
 import LogoImg from '../assets/managemypg.png'
 import PgSignIn from '../assets/pg-signin.jpg'
@@ -96,10 +98,44 @@ export default function SignInPage() {
         localStorage.setItem('isBlocked', isBlocked)
         localStorage.setItem('businessName', businessName)
 
+        notifyPgReadinessChanged()
         const hasAddress = Boolean(data.isAddress)
         if (hasAddress) {
-          toast.success('Signed in successfully!')
-          navigate(redirectFrom || '/home', { replace: true })
+          let targetRoute = redirectFrom || '/home'
+          let subToast = null
+          try {
+            const subRes = await getOwnerSubscriptions()
+            const subs = subRes?.data?.data
+            if (Array.isArray(subs) && subs.length > 0) {
+              const sorted = [...subs].sort(
+                (a, b) => new Date(b.createdAt || b.approvedAt || 0) - new Date(a.createdAt || a.approvedAt || 0)
+              )
+              const latestByPg = new Map()
+              sorted.forEach((s) => {
+                if (s?.pgId && !latestByPg.has(String(s.pgId))) {
+                  latestByPg.set(String(s.pgId), s)
+                }
+              })
+              const latestList = Array.from(latestByPg.values())
+              const hasPendingApproved = latestList.some(
+                (s) => s.pgApproved && s.effectiveStatus !== 'ACTIVE'
+              )
+              const hasActiveSub = latestList.some((s) => s.effectiveStatus === 'ACTIVE')
+
+              if (hasPendingApproved && !hasActiveSub) {
+                targetRoute = '/subscriptions'
+                subToast = 'Please complete your subscription payment to activate your PG.'
+              } else if (hasPendingApproved && hasActiveSub) {
+                subToast = 'Signed in! One or more approved PGs have a pending subscription payment.'
+              }
+            }
+          } catch {
+            // Fail open to dashboard so owners are never trapped on login.
+          }
+
+          if (subToast) toast(subToast)
+          else toast.success('Signed in successfully!')
+          navigate(targetRoute, { replace: true })
         } else {
           toast.success('Welcome! Please complete your onboarding.')
           navigate('/owner/onboarding', { replace: true })
