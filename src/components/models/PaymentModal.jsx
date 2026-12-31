@@ -58,8 +58,13 @@ export default function PaymentModal({
     if (!isOpen) return
     setMode('CASH')
     const baseRentVal = period?.__existing ? (period.__existing.rent ?? defaultRent ?? 0) : (defaultRent || 0)
+    const prevPaid = period?.__existing ? Number(period.__existing.amountPaid || 0) : 0
+    const prevDiscount = period?.__existing ? Number(period.__existing.referralDiscountAmount || 0) : 0
+    const initialNet = Math.max(0, Number(baseRentVal) - prevDiscount)
+    const initialRemaining = Math.max(0, initialNet - prevPaid)
     setRent(baseRentVal)
-    setAmountPaid(period?.__existing ? (period.__existing.amountPaid ?? baseRentVal) : baseRentVal)
+    // On an existing partially paid / paid month, input represents "Pay Now" (capped at remaining pending).
+    setAmountPaid(period?.__existing && prevPaid > 0 ? initialRemaining : initialNet)
     setAdvance(existingAdvance == null ? 0 : existingAdvance)
     setNote(period?.__existing?.remarks || '')
     setUsePromotion(false)
@@ -96,6 +101,7 @@ export default function PaymentModal({
   const isFirstPayment = existingAdvance == null
   const isExisting = Boolean(period?.__existing)
   const existingPaidAmount = isExisting ? Number(period.__existing.amountPaid || 0) : 0
+  const isPartialUpdate = isExisting && existingPaidAmount > 0
   const existingDiscount = isExisting ? Number(period.__existing.referralDiscountAmount || 0) : 0
   const existingAppliedReferrals = isExisting && Array.isArray(period.__existing.appliedReferrals)
     ? period.__existing.appliedReferrals
@@ -139,7 +145,28 @@ export default function PaymentModal({
   const discountBelowAlreadyPaid =
     usePromotion && selectedRewardIds.length > 0 && isExisting && existingPaidAmount > discountCalc.netPayable
 
-  const pending = Math.max(0, discountCalc.netPayable - (Number(amountPaid) || 0))
+  const rawPayNow = amountPaid === '' ? 0 : Number(amountPaid)
+  const isInvalidNumber = !Number.isFinite(rawPayNow)
+  const maxAllowedPayment = isPartialUpdate
+    ? Math.max(0, discountCalc.netPayable - existingPaidAmount)
+    : discountCalc.netPayable
+  const isNegativePayment = !isInvalidNumber && rawPayNow < 0
+  const exceedsAllowedPayment = !isInvalidNumber && rawPayNow > maxAllowedPayment
+  const hasAmountError = isInvalidNumber || isNegativePayment || exceedsAllowedPayment
+  const effectiveCumulativePaid = isPartialUpdate
+    ? existingPaidAmount + (isInvalidNumber ? 0 : rawPayNow)
+    : (isInvalidNumber ? 0 : rawPayNow)
+  const pending = Math.max(0, discountCalc.netPayable - effectiveCumulativePaid)
+
+  const amountErrorMessage = isInvalidNumber
+    ? 'Enter a valid payment amount.'
+    : isNegativePayment
+      ? 'Payment amount cannot be negative.'
+      : exceedsAllowedPayment
+        ? isPartialUpdate
+          ? `Cannot exceed remaining pending balance (₹${maxAllowedPayment.toLocaleString('en-IN')}).`
+          : `Cannot exceed payable rent (₹${maxAllowedPayment.toLocaleString('en-IN')}).`
+        : ''
 
   const handleToggleUsePromotion = () => {
     if (!usePromotion) {
@@ -148,8 +175,12 @@ export default function PaymentModal({
     }
     setUsePromotion(false)
     setSelectedRewardIds([])
+    const resetNet = Math.max(0, originalRent - existingDiscount)
+    const resetMax = isPartialUpdate ? Math.max(0, resetNet - existingPaidAmount) : resetNet
     if (!isExisting) {
-      setAmountPaid(Math.max(0, originalRent - existingDiscount))
+      setAmountPaid(resetNet)
+    } else if (Number(amountPaid) > resetMax) {
+      setAmountPaid(resetMax)
     }
   }
 
@@ -160,21 +191,22 @@ export default function PaymentModal({
       : [...selectedRewardIds, rewardId]
     setSelectedRewardIds(nextIds)
     const nextNet = calcNetPayableForIds(nextIds)
+    const nextMax = isPartialUpdate ? Math.max(0, nextNet - existingPaidAmount) : nextNet
     if (!isExisting) {
       setAmountPaid(nextNet)
-    } else if (Number(amountPaid) > nextNet && existingPaidAmount <= nextNet) {
-      setAmountPaid(nextNet)
+    } else if (Number(amountPaid) > nextMax && existingPaidAmount <= nextNet) {
+      setAmountPaid(nextMax)
     }
   }
 
   const handleSave = async () => {
-    if (discountBelowAlreadyPaid) return
+    if (discountBelowAlreadyPaid || hasAmountError) return
     setSaving(true)
     try {
       await onSave({
         rentMonth: period?.key,
         rent: originalRent,
-        paidAmount: Number(amountPaid) || 0,
+        paidAmount: effectiveCumulativePaid,
         advance: Number(advance) || 0,
         pending: Number(pending) || 0,
         modeOfPayment: mode,
@@ -190,7 +222,7 @@ export default function PaymentModal({
   return (
     <AnimatePresence>
       {isOpen && period && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
+        <div className="fixed inset-0 z-[100] overflow-hidden">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -199,13 +231,13 @@ export default function PaymentModal({
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
           />
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+          <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+              className="pointer-events-auto w-full sm:max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
               onClick={e => e.stopPropagation()}
             >
               <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
@@ -266,22 +298,47 @@ export default function PaymentModal({
                   </div>
 
                   <div className="relative group">
-                    <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
-                      Amount Paid
+                    <label className={`absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black uppercase tracking-widest z-10 ${hasAmountError ? 'text-rose-600' : 'text-[#1d7af2]'}`}>
+                      {isPartialUpdate ? 'Pay Now (Pending Only)' : 'Amount Paid'}
                     </label>
                     <div className="relative flex items-center">
-                      <div className="absolute left-3.5 text-emerald-600 pointer-events-none">
+                      <div className={`absolute left-3.5 pointer-events-none ${hasAmountError ? 'text-rose-600' : 'text-emerald-600'}`}>
                         <IndianRupee size={14} />
                       </div>
                       <input
                         type="number"
+                        min={0}
+                        max={maxAllowedPayment}
+                        step="0.01"
                         value={amountPaid}
                         onChange={e => setAmountPaid(e.target.value)}
-                        className="w-full bg-slate-50/80 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-tight text-slate-900 outline-none focus:ring-2 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2] transition-all"
+                        className={`w-full bg-slate-50/80 border rounded-xl pl-9 pr-4 py-2.5 text-xs font-black uppercase tracking-tight text-slate-900 outline-none focus:ring-2 transition-all ${
+                          hasAmountError
+                            ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500 bg-rose-50/40'
+                            : 'border-slate-200 focus:ring-[#1d7af2]/20 focus:border-[#1d7af2]'
+                        }`}
                       />
                     </div>
                   </div>
                 </div>
+
+                {isPartialUpdate && (
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-slate-700">
+                      Already Paid: <strong className="text-slate-900">₹{existingPaidAmount.toLocaleString('en-IN')}</strong>
+                    </span>
+                    <span className="font-semibold text-blue-700">
+                      Max Payable Now: <strong className="text-blue-900">₹{maxAllowedPayment.toLocaleString('en-IN')}</strong>
+                    </span>
+                  </div>
+                )}
+
+                {hasAmountError && (
+                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[11px] font-bold text-rose-700 flex items-center gap-2">
+                    <AlertCircle size={14} className="shrink-0" />
+                    <span>{amountErrorMessage}</span>
+                  </div>
+                )}
 
                 <div className="relative group">
                   <label className="absolute -top-2.5 left-4 bg-white px-1.5 text-[9px] font-black text-[#1d7af2] uppercase tracking-widest z-10">
@@ -513,7 +570,7 @@ export default function PaymentModal({
                 </button>
                 <button
                   onClick={handleSave}
-                  disabled={saving || discountBelowAlreadyPaid}
+                  disabled={saving || discountBelowAlreadyPaid || hasAmountError}
                   className="flex-[2] py-3 bg-[#1d7af2] text-white rounded-xl text-[9.5px] font-black uppercase tracking-widest hover:bg-[#1665d8] transition-all disabled:opacity-40 shadow-xs active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer text-center"
                 >
                   {saving ? (

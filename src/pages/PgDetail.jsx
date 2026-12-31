@@ -873,7 +873,7 @@ export default function PgDetail() {
       {/* Right Slide-Over Drawer - Add New Floor */}
       <AnimatePresence>
         {showAddFloor && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
+          <div className="fixed inset-0 z-[100] overflow-hidden">
             {/* Backdrop Overlay */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -884,13 +884,13 @@ export default function PgDetail() {
             />
 
             {/* Slide-Over Drawer Panel */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
               <motion.div
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                className="pointer-events-auto w-full sm:max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
                 onClick={e => e.stopPropagation()}
               >
                 {/* Drawer Header */}
@@ -1110,7 +1110,7 @@ export default function PgDetail() {
       {/* Right Slide-Over Drawer - Add Bed */}
       <AnimatePresence>
         {showAddBed && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
+          <div className="fixed inset-0 z-[100] overflow-hidden">
             {/* Backdrop Overlay */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -1125,13 +1125,13 @@ export default function PgDetail() {
             />
 
             {/* Slide-Over Drawer Panel */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
               <motion.div
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                className="pointer-events-auto w-full sm:max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
                 onClick={e => e.stopPropagation()}
               >
                 {/* Drawer Header */}
@@ -1380,7 +1380,7 @@ export default function PgDetail() {
       {/* Right Slide-Over Drawer - Transfer Bed Asset */}
       <AnimatePresence>
         {transferBedTarget && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
+          <div className="fixed inset-0 z-[100] overflow-hidden">
             {/* Backdrop Overlay */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -1391,13 +1391,13 @@ export default function PgDetail() {
             />
 
             {/* Slide-Over Drawer Panel */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
               <motion.div
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                className="pointer-events-auto w-full sm:max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
                 onClick={e => e.stopPropagation()}
               >
                 {/* Drawer Header */}

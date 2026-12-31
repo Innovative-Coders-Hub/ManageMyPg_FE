@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, memo, lazy, Suspense } from "react";
+import React, { useEffect, useMemo, useRef, useState, memo, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import dayjs from "dayjs";
 import SEO from "../components/SEO";
@@ -134,6 +134,27 @@ export default function Home() {
   const [dashboardError, setDashboardError] = useState('');
   const [selectedPgId, setSelectedPgId] = useState(null);
   const [openPG, setOpenPG] = useState(false);
+  const pgDropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!openPG) return;
+    const onOutside = (e) => {
+      if (pgDropdownRef.current && !pgDropdownRef.current.contains(e.target)) {
+        setOpenPG(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpenPG(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openPG]);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -316,7 +337,7 @@ export default function Home() {
             {/* ACTION CONTROLS & PG SELECTOR */}
             <div className="flex items-center gap-3">
               {/* PROPERTY SELECTOR DROPDOWN */}
-              <div className="relative">
+              <div className="relative" ref={pgDropdownRef}>
                 <button
                   onClick={() => setOpenPG(!openPG)}
                   className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[10px] font-black text-slate-800 shadow-sm hover:border-indigo-300 hover:bg-white transition-all uppercase tracking-widest"
@@ -327,7 +348,7 @@ export default function Home() {
                 </button>
 
                 {openPG && (
-                    <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                    <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-[min(18rem,calc(100vw-2rem))] bg-white rounded-2xl shadow-2xl border border-slate-200 z-30 overflow-hidden">
                       <div className="p-2 space-y-1">
                         <div className="px-3 py-2 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
                           Select Property Portfolio

@@ -21,10 +21,13 @@ import {
   ChevronRight,
   ChevronDown,
   Gift,
-  MessageSquarePlus
+  MessageSquarePlus,
+  Crown,
+  Lock
 } from 'lucide-react'
 import { ownerLogout, getApprovedPgs as getAllPgs, getOwnerProfile } from '../api/ownerDashboardApi'
 import { useAppScope } from '../context/AppScopeContext'
+import { usePgReadiness } from '../context/PgReadinessContext'
 import LogoImg from '../assets/managemypg.png'
 
 const ConfirmModal = lazy(() => import('../components/ConfirmModal'))
@@ -43,6 +46,7 @@ const NAV = [
   { to: '/workers', label: 'Workers', icon: Briefcase, color: 'text-cyan-400', activeColor: 'text-cyan-600', bg: 'bg-cyan-400/20', hasSubmenu: true },
   { to: '/offers', label: 'Offers', icon: Tag, color: 'text-orange-400', activeColor: 'text-orange-600', bg: 'bg-orange-400/20' },
   { to: '/referrals', label: 'Referrals', icon: Gift, color: 'text-emerald-400', activeColor: 'text-emerald-600', bg: 'bg-emerald-400/20' },
+  { to: '/subscriptions', label: 'Subscriptions', icon: Crown, color: 'text-indigo-300', activeColor: 'text-indigo-600', bg: 'bg-indigo-400/20' },
   { to: '/tenant-deletion-requests', label: 'Deletion Requests', icon: AlertCircle, color: 'text-rose-400', activeColor: 'text-rose-600', bg: 'bg-rose-400/20' },
   { to: '/reports', label: 'Reports', icon: BarChart3, color: 'text-violet-400', activeColor: 'text-violet-600', bg: 'bg-violet-400/20' },
   { to: '/ownerProfile', label: 'Profile', icon: User, color: 'text-slate-400', activeColor: 'text-slate-600', bg: 'bg-slate-400/20' },
@@ -94,7 +98,11 @@ export default function Sidebar({
   const [loggingOut, setLoggingOut] = useState(false)
   const [pgs, setPgs] = useState([])
   const { activePgId, setActivePgId } = useAppScope()
+  const { loaded: readinessLoaded, readyPgs, getPgReadiness } = usePgReadiness()
   const selectedPgId = activePgId
+  const activeReadiness = getPgReadiness(activePgId) || readyPgs[0] || null
+  const isLockedNav = readinessLoaded && (!activeReadiness || !activeReadiness.ready)
+  const UNLOCKED_PATHS = useMemo(() => new Set(['/home', '/my-pgs', '/subscriptions', '/ownerProfile']), [])
   const [loadingPgs, setLoadingPgs] = useState(false)
   const [profile, setProfile] = useState(null)
   const [showTenantPgs, setShowTenantPgs] = useState(false)
@@ -296,6 +304,10 @@ export default function Sidebar({
                   )}
                 />
               )}
+
+              {!collapsed && !hasSubmenu && isLockedNav && !UNLOCKED_PATHS.has(to) && (
+                <Lock size={12} className="text-amber-400/80 shrink-0" />
+              )}
             </>
           )}
         </NavLink>
@@ -432,7 +444,7 @@ export default function Sidebar({
       {/* Overlay */}
       <div
         className={cx(
-          'fixed inset-0 bg-black/40 z-40 md:hidden transition-opacity',
+          'fixed inset-0 bg-black/40 z-[55] md:hidden transition-opacity',
           mobileOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
         onClick={() => setMobileOpen(false)}
@@ -503,7 +515,7 @@ export default function Sidebar({
       {/* Mobile Sidebar Drawer */}
       <aside
         className={cx(
-          'fixed left-0 top-0 bottom-0 z-50 w-64 transition-transform shadow-2xl flex flex-col',
+          'fixed left-0 top-0 bottom-0 z-[60] w-64 transition-transform shadow-2xl flex flex-col',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
           'bg-[#0b1220] border-r border-white/[0.08]'
         )}

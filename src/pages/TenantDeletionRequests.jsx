@@ -111,7 +111,7 @@ export default function TenantDeletionRequests() {
           </div>
           <button
             onClick={loadRequests}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f0f4f9] hover:bg-[#eaf3ff] text-slate-700 hover:text-[#1d7af2] border border-[#e7edf5] text-xs font-bold transition-colors self-start sm:self-auto shrink-0 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition-colors shrink-0 cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Refresh

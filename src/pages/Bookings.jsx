@@ -387,33 +387,37 @@ export default function Bookings() {
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedView('map')
-                  toast('Select any available green bed to create a booking', { icon: '🛏️' })
-                }}
-                className="flex items-center gap-2 px-4 py-2.5 bg-[#0b1220] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1d7af2] transition-all shadow-sm active:scale-95 cursor-pointer"
-              >
-                <Plus size={15} /> Add Booking
-              </button>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full md:w-auto">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedView('map')
+                    toast('Select any available green bed to create a booking', { icon: '🛏️' })
+                  }}
+                  className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/25 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
+                >
+                  <Plus size={15} /> Add Booking
+                </button>
 
-              <button
-                onClick={exportBookingsPDF}
-                className="flex items-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.28)] active:scale-95 cursor-pointer"
-              >
-                <Download size={15} /> Export PDF
-              </button>
+                <button
+                  onClick={exportBookingsPDF}
+                  className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-[#1d7af2] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1565d8] transition-all shadow-[0_4px_12px_rgba(29,122,242,0.28)] active:scale-95 cursor-pointer whitespace-nowrap"
+                >
+                  <Download size={15} /> Export PDF
+                </button>
+              </div>
 
-              <CustomDropdown
-                label="Property Unit"
-                value={pgId}
-                options={pgs.map(pg => ({ id: pg.id, label: pg.pgName }))}
-                onChange={(val) => setActivePgId(val)}
-                icon={Building}
-                className="w-64"
-              />
+              <div className="w-full sm:w-64 pt-1.5 sm:pt-0">
+                <CustomDropdown
+                  label="Property Unit"
+                  value={pgId}
+                  options={pgs.map(pg => ({ id: pg.id, label: pg.pgName }))}
+                  onChange={(val) => setActivePgId(val)}
+                  icon={Building}
+                  className="w-full"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -902,13 +906,13 @@ export default function Bookings() {
             />
 
             {/* Slide-Over Drawer Panel */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
               <motion.div
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
+                className="pointer-events-auto w-full sm:max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 relative z-10"
                 onClick={e => e.stopPropagation()}
               >
                 {/* Drawer Header */}

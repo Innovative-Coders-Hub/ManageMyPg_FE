@@ -294,7 +294,7 @@ export default function OwnerProfile({ mode = 'profile' }) {
             <div className="bg-white rounded-2xl border border-[#e7edf5] p-4 sm:p-5 flex flex-col items-center shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
               <div className="relative group">
                 <div
-                  className="h-24 w-24 sm:h-28 sm:w-28 rounded-full overflow-hidden border-4 border-[#f4f7fb] bg-[#1d7af2] text-white cursor-pointer flex items-center justify-center shadow-inner transition-transform hover:scale-[1.02] relative"
+                  className="h-20 w-20 sm:h-28 sm:w-28 rounded-full overflow-hidden border-4 border-[#f4f7fb] bg-[#1d7af2] text-white cursor-pointer flex items-center justify-center shadow-inner transition-transform hover:scale-[1.02] relative"
                   onClick={() => setShowViewModal(true)}
                 >
                   {profile.profileImageUrl ? (
@@ -332,17 +332,17 @@ export default function OwnerProfile({ mode = 'profile' }) {
                   <span className="text-[11px] font-bold text-slate-500 truncate">{profile.email}</span>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-[#e7edf5] w-full space-y-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Username</span>
-                    <span className="font-black text-[#172033] text-[11px]">{profile.username}</span>
+                <div className="mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-[#e7edf5] w-full space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest shrink-0">Username</span>
+                    <span className="font-black text-[#172033] text-[11px] truncate min-w-0">{profile.username}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Phone</span>
-                    <span className="font-black text-[#172033] text-[11px]">{profile.phone || 'N/A'}</span>
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest shrink-0">Phone</span>
+                    <span className="font-black text-[#172033] text-[11px] tabular-nums">{profile.phone || 'N/A'}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">Status</span>
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest shrink-0">Status</span>
                     <span className="px-2 py-0.5 bg-[#e8faf1] text-[#168a58] rounded-md text-[8px] font-black uppercase tracking-widest border border-[#b7f0d3]">Verified Owner</span>
                   </div>
                 </div>
@@ -350,33 +350,36 @@ export default function OwnerProfile({ mode = 'profile' }) {
             </div>
 
             {/* QUICK ACTIONS & LEGAL LINKS */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 sm:gap-2.5">
               <button
                 onClick={() => {
                   setIsPolicyViewOnly(true)
                   setShowDeleteModal(true)
                 }}
-                className="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#b7f0d3] hover:bg-[#e8faf1]/40 transition-all text-left group shadow-2xs cursor-pointer"
+                className="w-full flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#b7f0d3] hover:bg-[#e8faf1]/40 transition-all text-left group shadow-2xs cursor-pointer min-w-0"
               >
                 <div className="h-8 w-8 rounded-lg bg-[#e8faf1] flex items-center justify-center text-[#168a58] shadow-2xs transition-colors shrink-0">
                   <ShieldCheck size={16} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[8px] font-black text-[#168a58] uppercase tracking-widest">Trust & Transparency</p>
-                  <p className="text-xs font-black text-[#172033]">Privacy Policy</p>
+                  <p className="hidden sm:block text-[8px] font-black text-[#168a58] uppercase tracking-widest truncate">Trust &amp; Transparency</p>
+                  <p className="text-xs font-black text-[#172033] truncate">Privacy Policy</p>
                 </div>
               </button>
 
               <Link
                 to="/terms-and-conditions"
-                className="flex items-center gap-3 p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#fcd34d] hover:bg-[#fff6e6]/40 transition-all text-left group shadow-2xs"
+                className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#fcd34d] hover:bg-[#fff6e6]/40 transition-all text-left group shadow-2xs min-w-0"
               >
                 <div className="h-8 w-8 rounded-lg bg-[#fff6e6] flex items-center justify-center text-[#c27a0c] shadow-2xs transition-colors shrink-0">
                   <FileText size={16} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[8px] font-black text-[#c27a0c] uppercase tracking-widest">Legal Agreement</p>
-                  <p className="text-xs font-black text-[#172033]">Terms & Conditions</p>
+                  <p className="hidden sm:block text-[8px] font-black text-[#c27a0c] uppercase tracking-widest truncate">Legal Agreement</p>
+                  <p className="text-xs font-black text-[#172033] truncate">
+                    <span className="sm:hidden">Terms</span>
+                    <span className="hidden sm:inline">Terms &amp; Conditions</span>
+                  </p>
                 </div>
               </Link>
 
@@ -384,14 +387,17 @@ export default function OwnerProfile({ mode = 'profile' }) {
                 <>
                   <Link
                     to="/change-password"
-                    className="flex items-center gap-3 p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#cce1fb] hover:bg-[#eaf3ff]/50 transition-all text-left group shadow-2xs"
+                    className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-white rounded-xl border border-[#e7edf5] hover:border-[#cce1fb] hover:bg-[#eaf3ff]/50 transition-all text-left group shadow-2xs min-w-0"
                   >
                     <div className="h-8 w-8 rounded-lg bg-[#eaf3ff] flex items-center justify-center text-[#1d7af2] shadow-2xs transition-colors shrink-0">
                       <Lock size={16} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[8px] font-black text-[#1d7af2] uppercase tracking-widest">Security Access</p>
-                      <p className="text-xs font-black text-[#172033]">Change Password</p>
+                      <p className="hidden sm:block text-[8px] font-black text-[#1d7af2] uppercase tracking-widest truncate">Security Access</p>
+                      <p className="text-xs font-black text-[#172033] truncate">
+                        <span className="sm:hidden">Password</span>
+                        <span className="hidden sm:inline">Change Password</span>
+                      </p>
                     </div>
                   </Link>
 
@@ -401,14 +407,17 @@ export default function OwnerProfile({ mode = 'profile' }) {
                       setAgreedToDelete(false)
                       setShowDeleteModal(true)
                     }}
-                    className="w-full flex items-center gap-3 p-3 bg-[#fff0f1]/70 rounded-xl border border-[#fecaca] hover:bg-[#fff0f1] transition-all text-left group shadow-2xs cursor-pointer"
+                    className="w-full flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-[#fff0f1]/70 rounded-xl border border-[#fecaca] hover:bg-[#fff0f1] transition-all text-left group shadow-2xs cursor-pointer min-w-0"
                   >
                     <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center text-[#d3445b] shadow-2xs shrink-0">
                       <Trash2 size={16} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[8px] font-black text-[#d3445b] uppercase tracking-widest">Account Removal</p>
-                      <p className="text-xs font-black text-[#d3445b]">Delete Account</p>
+                      <p className="hidden sm:block text-[8px] font-black text-[#d3445b] uppercase tracking-widest truncate">Account Removal</p>
+                      <p className="text-xs font-black text-[#d3445b] truncate">
+                        <span className="sm:hidden">Delete</span>
+                        <span className="hidden sm:inline">Delete Account</span>
+                      </p>
                     </div>
                   </button>
                 </>
@@ -498,10 +507,12 @@ export default function OwnerProfile({ mode = 'profile' }) {
                 </div>
               )}
 
-              <Input label="City" value={profile.address?.city || ''} disabled />
-              <Input label="District" value={profile.address?.district || ''} disabled />
-              <Input label="State" value={profile.address?.state || ''} disabled />
-              <Input label="Country" value={profile.address?.country || ''} disabled />
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 sm:col-span-2">
+                <Input label="City" value={profile.address?.city || ''} disabled />
+                <Input label="District" value={profile.address?.district || ''} disabled />
+                <Input label="State" value={profile.address?.state || ''} disabled />
+                <Input label="Country" value={profile.address?.country || ''} disabled />
+              </div>
             </Section>
 
             {/* SAVE BUTTON FOR ONBOARDING / EDITING */}
@@ -754,7 +765,7 @@ function Section({ title, icon, children, highlight, colorClass = "text-[#1d7af2
         highlight ? 'border-amber-200 shadow-md' : 'border-[#e7edf5] shadow-[0_2px_10px_rgba(15,23,42,0.03)]'
       }`}
     >
-      <div className="flex items-center gap-2.5 mb-4">
+      <div className="flex items-center gap-2.5 mb-3 sm:mb-4">
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${highlight ? 'bg-amber-100 text-amber-600' : `${bgClass} ${colorClass} border border-[#e7edf5]`}`}>
           {icon}
         </div>
@@ -763,7 +774,7 @@ function Section({ title, icon, children, highlight, colorClass = "text-[#1d7af2
           <div className="h-[1px] flex-1 bg-[#e7edf5]" />
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
         {children}
       </div>
     </section>
