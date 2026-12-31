@@ -1,0 +1,50 @@
+name: FE Staging CI/CD
+
+on:
+  push:
+    branches:
+      - staging
+
+jobs:
+  build-and-deploy-staging:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build staging frontend
+        env:
+          VITE_API_BASE_URL: /managemypg
+        run: npm run build
+
+      - name: Package build
+        run: |
+          tar -czf fe-staging-build.tar.gz dist
+
+      - name: Copy build to staging directory
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.FE_SERVER_HOST }}
+          username: ${{ secrets.FE_SERVER_USER }}
+          key: ${{ secrets.FE_SERVER_SSH_KEY }}
+          source: "fe-staging-build.tar.gz"
+          target: "/opt/managemypg-staging/frontend"
+
+      - name: Deploy staging frontend
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.FE_SERVER_HOST }}
+          username: ${{ secrets.FE_SERVER_USER }}
+          key: ${{ secrets.FE_SERVER_SSH_KEY }}
+          script: |
+            bash /opt/managemypg-staging/deploy-fe-staging.sh
