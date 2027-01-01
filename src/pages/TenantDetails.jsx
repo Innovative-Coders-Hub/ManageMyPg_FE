@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAppScope } from '../context/AppScopeContext'
 import { motion, AnimatePresence } from 'framer-motion'
 import dayjs from 'dayjs'
+import { getBillingCycleForMonth } from '../components/utills/billingUtils'
 import SEO from '../components/SEO'
 import {
   ArrowLeft,
@@ -226,8 +227,8 @@ export default function TenantDetails() {
         status: rent.status,
         pending: rent.pending,
         period: {
-          from: targetReceipt?.billingPeriodFrom || (isShortTermReceipt ? tenant.dateOfJoining : rent.dueDate),
-          to: targetReceipt?.billingPeriodTo || (isShortTermReceipt ? (tenant.expectedCheckoutDate || tenant.dateOfJoining) : dayjs(rent.dueDate).endOf('month').toISOString())
+          from: targetReceipt?.billingPeriodFrom || (isShortTermReceipt ? tenant.dateOfJoining : (getBillingCycleForMonth(tenant.dateOfJoining, rent.rentMonth)?.from || rent.dueDate)),
+          to: targetReceipt?.billingPeriodTo || (isShortTermReceipt ? (tenant.expectedCheckoutDate || tenant.dateOfJoining) : (getBillingCycleForMonth(tenant.dateOfJoining, rent.rentMonth)?.to || dayjs(rent.dueDate).endOf('month').toISOString()))
         },
         amount: {
           paid: targetReceipt?.amountPaid ?? rent.paidAmount,
@@ -525,8 +526,12 @@ export default function TenantDetails() {
                     {tenant.rentResponse && tenant.rentResponse.length > 0 ? (
                       tenant.rentResponse.map((rent, idx) => {
                         const isSettlement = !rent.rentMonth || (typeof rent.remarks === 'string' && rent.remarks.startsWith('Final Settlement:'))
-                        const dueDate = rent.dueDate || (rent.rentMonth ? `${rent.rentMonth}-01` : null)
-                        const isBeforeDueDate = dueDate && dayjs(dueDate).isValid() && dayjs(dueDate).isAfter(dayjs(), 'day')
+                        const isMonthlyTenant = !tenant.joiningType || tenant.joiningType === 'MONTHLY'
+                        const cycle = !isSettlement && isMonthlyTenant
+                          ? getBillingCycleForMonth(tenant.dateOfJoining, rent.rentMonth)
+                          : null
+                        const dueDate = cycle?.from || rent.dueDate || (rent.rentMonth ? `${rent.rentMonth}-01` : null)
+                        const isBeforeDueDate = dueDate && dayjs(dueDate).isValid() && dayjs(dueDate).startOf('day').isAfter(dayjs().startOf('day'), 'day')
                         const paidAmount = Number(rent.paidAmount || 0)
                         const refundAmount = Number(rent.refundAmount || 0)
                         const statusLabel = isSettlement
@@ -554,7 +559,7 @@ export default function TenantDetails() {
                           </td>
                           <td className="px-5 py-4">
                             <span className="text-[10px] font-bold text-slate-600 tracking-wider">
-                              {rent.dueDate ? dayjs(rent.dueDate).format('DD MMM YYYY') : 'N/A'}
+                              {dueDate && dayjs(dueDate).isValid() ? dayjs(dueDate).format('DD MMM YYYY') : 'N/A'}
                             </span>
                           </td>
                           <td className="px-5 py-4">
