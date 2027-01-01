@@ -269,9 +269,12 @@ export async function previewVacateSettlement(tenantId, payload) {
       vacatingDate: payload.vacatingDate,
       reason: payload.reason || null,
       noticeDate: payload.noticeDate || null,
-      noticePeriodDays: payload.noticePeriodDays ?? 30,
+      noticePeriodDays: payload.noticePeriodDays ?? null,
       expectedVacatingDate: payload.expectedVacatingDate || null,
-      suddenVacation: payload.suddenVacation ?? false
+      suddenVacation: payload.suddenVacation ?? false,
+      adjustAdvanceAgainstDues: payload.adjustAdvanceAgainstDues ?? null,
+      approvedAdvanceRefund: payload.approvedAdvanceRefund ?? null,
+      settledRefundAmount: payload.settledRefundAmount ?? null
     }
   )
   return res.data
@@ -284,7 +287,7 @@ export async function updateVacatingDate(tenantId, payload) {
       vacatingDate: payload.vacatingDate,
       reason: payload.reason || null,
       noticeDate: payload.noticeDate || null,
-      noticePeriodDays: payload.noticePeriodDays ?? 30,
+      noticePeriodDays: payload.noticePeriodDays ?? null,
       expectedVacatingDate: payload.expectedVacatingDate || null,
       suddenVacation: payload.suddenVacation ?? false,
       settledPaidAmount: payload.settledPaidAmount ?? null,
