@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Calendar, AlertCircle, CheckCircle2, Loader2, Clock } from 'lucide-react'
 import dayjs from 'dayjs'
-import { minVacateDate } from '../utills/dateUtils'
+import { getNoticeCycleInfo, minVacateDate } from '../utills/dateUtils'
 import { previewVacateSettlement } from '../../api/ownerAuth'
 import toast from 'react-hot-toast'
 
@@ -25,14 +25,19 @@ export default function VacateTenantModal({
   const [settlementResult, setSettlementResult] = useState(null)
 
   const effectiveEnd = tenant?.end || currentDate
+  const joiningDate = tenant?.dateOfJoining || tenant?.start || null
+  const isShortTermStay =
+    tenant?.joiningType === 'DAILY' || tenant?.joiningType === 'WEEKLY'
 
   useEffect(() => {
     if (!open) return
 
     if (effectiveEnd) {
       setDate(dayjs(effectiveEnd).format('YYYY-MM-DD'))
+    } else if (isShortTermStay) {
+      setDate(dayjs().format('YYYY-MM-DD'))
     } else {
-      setDate(dayjs(minVacateDate()).format('YYYY-MM-DD'))
+      setDate(dayjs(minVacateDate(joiningDate)).format('YYYY-MM-DD'))
     }
 
     setPreviewSummary(null)
@@ -43,37 +48,48 @@ export default function VacateTenantModal({
     setPaymentMode('CASH')
     setSettlementNotes('')
     setSettlementResult(null)
-  }, [effectiveEnd, open])
+  }, [effectiveEnd, isShortTermStay, joiningDate, open])
 
   if (!open) return null
 
+  const todayStr = dayjs().format('YYYY-MM-DD')
+  const todayNoticeInfo = getNoticeCycleInfo(joiningDate, todayStr)
   const selectedDate = dayjs(date)
   const isToday = date && selectedDate.isSame(dayjs(), 'day')
-  const savedNoticeDate = tenant?.noticeDate
-    ? dayjs(tenant.noticeDate).format('YYYY-MM-DD')
-    : tenant?.expectedVacatingDate
-      ? dayjs(tenant.expectedVacatingDate).subtract(30, 'day').format('YYYY-MM-DD')
-    : ''
-  const hasNoticeSchedule = Boolean(tenant?.noticeDate || tenant?.expectedVacatingDate)
+  const savedNoticeDate = isShortTermStay
+    ? ''
+    : tenant?.noticeDate
+      ? dayjs(tenant.noticeDate).format('YYYY-MM-DD')
+      : tenant?.expectedVacatingDate
+        ? dayjs(tenant.expectedVacatingDate).subtract(30, 'day').format('YYYY-MM-DD')
+        : ''
+  const hasNoticeSchedule = !isShortTermStay && Boolean(tenant?.noticeDate || tenant?.expectedVacatingDate)
   const suddenVacation = !savedNoticeDate
-  const expectedVacatingDate = savedNoticeDate
-    ? dayjs(savedNoticeDate).add(30, 'day').format('YYYY-MM-DD')
-    : ''
-  const scheduledExpectedDate = dayjs(savedNoticeDate || dayjs().format('YYYY-MM-DD')).add(30, 'day')
+  const expectedVacatingDate = isShortTermStay
+    ? ''
+    : tenant?.expectedVacatingDate
+      ? dayjs(tenant.expectedVacatingDate).format('YYYY-MM-DD')
+      : savedNoticeDate
+        ? getNoticeCycleInfo(joiningDate, savedNoticeDate).cycleEnd
+        : ''
+  const scheduledExpectedDate = dayjs(expectedVacatingDate || todayNoticeInfo.cycleEnd)
+  const nextCycleStartDate = expectedVacatingDate
+    ? dayjs(expectedVacatingDate).add(1, 'day').format('YYYY-MM-DD')
+    : todayNoticeInfo.nextCycleStart
   const hasValidSavedNotice = Boolean(savedNoticeDate) && !dayjs(savedNoticeDate).isAfter(selectedDate, 'day')
+  const isNewNoticeBlocked = !isShortTermStay && !savedNoticeDate && !isToday && !todayNoticeInfo.inWindow
   const isValidSelectedDate = selectedDate.isValid() && !selectedDate.isBefore(dayjs(), 'day')
   const canSave = Boolean(date)
     && isValidSelectedDate
     && (!savedNoticeDate || hasValidSavedNotice)
+    && !isNewNoticeBlocked
     && (!isToday || suddenVacation || hasValidSavedNotice)
 
   const handlePreset = (type) => {
     if (type === 'today') {
-      setDate(dayjs().format('YYYY-MM-DD'))
-    } else if (type === 'endOfMonth') {
-      setDate(dayjs().endOf('month').format('YYYY-MM-DD'))
-    } else if (type === '30days') {
-      setDate(dayjs().add(30, 'day').format('YYYY-MM-DD'))
+      setDate(todayStr)
+    } else if (type === 'cycleEnd') {
+      setDate(todayNoticeInfo.cycleEnd)
     }
   }
 
@@ -260,8 +276,9 @@ export default function VacateTenantModal({
   const summaryLastPaid = summary?.lastPaidDate
   const summaryDaysSincePaid = Number(summary?.daysSinceLastPaid ?? 0)
   const summaryExitScenario = summary?.exitScenario
-  const summaryNoAdvanceReturn = summaryExitScenario === 'SUDDEN_VACATION' && !summary?.noticeDate
   const summarySuddenUnpaidRent = summary?.suddenUnpaidCurrentRent === true
+  const summaryNoAdvanceReturn =
+    (summaryExitScenario === 'SUDDEN_VACATION' && !summary?.noticeDate) || summarySuddenUnpaidRent
   const summarySameMonthPaidRentNoRefund = summary?.sameMonthPaidRentNoRefund === true
   const summaryExtraStayDays = Number(summary?.extraStayDays ?? 0)
   const summaryExtraStayCharge = Number(summary?.extraStayCharge ?? 0)
@@ -439,7 +456,7 @@ export default function VacateTenantModal({
                         <span className="font-black text-slate-900">− ₹{summaryAdvanceApplied.toLocaleString('en-IN')}</span>
                       </div>
                     )}
-                    {!summaryNoAdvanceReturn && !summarySuddenUnpaidRent && !summarySameMonthPaidRentNoRefund && summaryFixedChargeDeduction > 0 && (
+                    {!summaryNoAdvanceReturn && summaryFixedChargeDeduction > 0 && (
                       <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">PG Fixed Charge Deducted from Advance</span>
                         <span className="font-black text-rose-600">− ₹{summaryFixedChargeDeduction.toLocaleString('en-IN')}</span>
@@ -563,7 +580,9 @@ export default function VacateTenantModal({
                     ) : null}
                     {(() => {
                       const isSuddenNoNotice = previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate
-                      const isNonRefundableAdvance = isSuddenNoNotice || Number(previewSummary.advanceRefund || 0) <= 0
+                      const isUnpaidCycleForfeiture = previewSummary.suddenUnpaidCurrentRent === true
+                      const isForfeited = isSuddenNoNotice || isUnpaidCycleForfeiture
+                      const isNonRefundableAdvance = isForfeited || Number(previewSummary.advanceRefund || 0) <= 0
                       return (
                         <>
                           <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
@@ -571,7 +590,7 @@ export default function VacateTenantModal({
                               <span className={`text-[10px] font-black tracking-wider ${isNonRefundableAdvance ? 'line-through text-slate-400' : 'text-slate-500'}`}>
                                 Advance / Security Deposit
                               </span>
-                              {isSuddenNoNotice && (
+                              {isForfeited && (
                                 <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600 text-[8px] font-black uppercase tracking-wider">
                                   Strict Non-Refundable
                                 </span>
@@ -581,22 +600,19 @@ export default function VacateTenantModal({
                               ₹{Number(previewSummary.advanceAmount || 0).toLocaleString('en-IN')}
                             </span>
                           </div>
-                          {!isSuddenNoNotice && livePreview.advanceAdjusted > 0 && (
+                          {!isForfeited && livePreview.advanceAdjusted > 0 && (
                             <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                               <span className="text-[10px] font-black text-slate-500 tracking-wider">Advance Applied</span>
                               <span className="font-black text-slate-900">− ₹{livePreview.advanceAdjusted.toLocaleString('en-IN')}</span>
                             </div>
                           )}
-                          {!isSuddenNoNotice
-                            && previewSummary.suddenUnpaidCurrentRent !== true
-                            && previewSummary.sameMonthPaidRentNoRefund !== true
-                            && Number(previewSummary.pgFixedChargesDeduction || 0) > 0 && (
+                          {!isForfeited && Number(previewSummary.pgFixedChargesDeduction || 0) > 0 && (
                             <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                               <span className="text-[10px] font-black text-slate-500 tracking-wider">PG Fixed Charge Deducted from Advance</span>
                               <span className="font-black text-rose-600">− ₹{Number(previewSummary.pgFixedChargesDeduction).toLocaleString('en-IN')}</span>
                             </div>
                           )}
-                          {!isSuddenNoNotice && livePreview.advanceRetained > 0 && (
+                          {!isForfeited && livePreview.advanceRetained > 0 && (
                             <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                               <span className="text-[10px] font-black text-rose-600 tracking-wider">Advance Not Refunded</span>
                               <span className="font-black text-rose-600">₹{livePreview.advanceRetained.toLocaleString('en-IN')}</span>
@@ -838,50 +854,35 @@ export default function VacateTenantModal({
               ) : (
               <>
               {/* Quick Date Presets */}
-              {!isToday && (
               <div className="space-y-2">
                 <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Quick Presets</label>
-                <div className={`grid ${hasNoticeSchedule ? 'grid-cols-1' : 'grid-cols-3'} gap-2`}>
+                <div className={`grid ${!isShortTermStay && !hasNoticeSchedule && todayNoticeInfo.inWindow ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
                   <button
                     type="button"
                     onClick={() => handlePreset('today')}
                     className={`py-2 px-2.5 rounded-xl border text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                      date === dayjs().format('YYYY-MM-DD')
+                      date === todayStr
                         ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
                     }`}
                   >
                     Vacate Today
                   </button>
-                  {!hasNoticeSchedule && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handlePreset('endOfMonth')}
-                        className={`py-2 px-2.5 rounded-xl border text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                          date === dayjs().endOf('month').format('YYYY-MM-DD')
-                            ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-xs'
-                            : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
-                        }`}
-                      >
-                        End of Month
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handlePreset('30days')}
-                        className={`py-2 px-2.5 rounded-xl border text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                          date === dayjs().add(30, 'day').format('YYYY-MM-DD')
-                            ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-xs'
-                            : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
-                        }`}
-                      >
-                        30 Days Notice
-                      </button>
-                    </>
+                  {!isShortTermStay && !hasNoticeSchedule && todayNoticeInfo.inWindow && (
+                    <button
+                      type="button"
+                      onClick={() => handlePreset('cycleEnd')}
+                      className={`py-2 px-2.5 rounded-xl border text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                        date === todayNoticeInfo.cycleEnd
+                          ? 'bg-[#1d7af2] text-white border-[#1d7af2] shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
+                      }`}
+                    >
+                      Cycle End ({dayjs(todayNoticeInfo.cycleEnd).format('DD MMM')})
+                    </button>
                   )}
                 </div>
               </div>
-              )}
 
               <div className="space-y-4">
                 {/* Date Input */}
@@ -914,19 +915,19 @@ export default function VacateTenantModal({
                   <div className="space-y-3 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
                     {suddenVacation && (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[9px] font-bold text-amber-900">
-                        No prior notice is recorded. Paid rent and advance are not refunded. The advance may cover PG charges and prior dues; any remaining balance is retained.
+                        No prior notice is recorded (Sudden Vacation). Advance is non-refundable and will not be adjusted against dues. If the current cycle is paid, no current-cycle rent is due; otherwise day-wise rent applies.
                       </div>
                     )}
                     {savedNoticeDate && !suddenVacation && (
                       <div className="space-y-2 text-[9px] font-bold text-slate-700">
-                        <p>Recorded notice date: {dayjs(savedNoticeDate).format('DD-MM-YYYY')}</p>
-                        <p>Expected vacating date (30 days): {dayjs(expectedVacatingDate).format('DD-MM-YYYY')}</p>
+                        <p>Notice given: {dayjs(savedNoticeDate).format('DD MMM YYYY')}</p>
+                        <p>Last day: {dayjs(expectedVacatingDate).format('DD MMM YYYY')} (next due: {dayjs(nextCycleStartDate).format('DD MMM YYYY')})</p>
                         {!hasValidSavedNotice && (
                           <p className="text-rose-700">The recorded notice date is after the selected vacating date.</p>
                         )}
                         {selectedDate.isBefore(dayjs(expectedVacatingDate), 'day') && (
-                          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800">
-                            Leaving before the expected date. Any notice shortfall will be calculated using the PG daily rate and shown in the settlement.
+                          <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900">
+                            Leaving before the last day — no shortfall penalty applies. Advance is refunded after PG fixed charges and prior dues only if the current cycle rent is paid in full; otherwise advance is non-refundable and day-wise rent applies.
                           </div>
                         )}
                       </div>
@@ -934,11 +935,29 @@ export default function VacateTenantModal({
                   </div>
                 )}
 
-                {!isToday && date && selectedDate.isBefore(scheduledExpectedDate, 'day') && (
-                  <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-2.5 text-rose-800">
-                    <AlertCircle size={16} className="shrink-0" />
-                    <p className="text-[9px] font-bold uppercase tracking-tight leading-relaxed">
-                      This date is earlier than the 30-day notice date. Any shortfall will be calculated using the PG daily rate during settlement.
+                {!isShortTermStay && !isToday && isNewNoticeBlocked && (
+                  <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-2.5 text-rose-800">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <p className="text-[9px] font-bold leading-relaxed">
+                      Notice can only be given within 5 days of your due date ({dayjs(todayNoticeInfo.cycleStart).format('DD MMM YYYY')} to {dayjs(todayNoticeInfo.windowEnd).format('DD MMM YYYY')}). Next valid notice window: {dayjs(todayNoticeInfo.nextCycleStart).format('DD MMM YYYY')} to {dayjs(todayNoticeInfo.nextWindowEnd).format('DD MMM YYYY')}. You can still choose Vacate Today for a sudden vacation.
+                    </p>
+                  </div>
+                )}
+
+                {!isShortTermStay && !isToday && !isNewNoticeBlocked && !savedNoticeDate && (
+                  <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-2xl flex items-start gap-2.5 text-blue-900">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5 text-blue-600" />
+                    <p className="text-[9px] font-bold leading-relaxed">
+                      Valid notice window ({dayjs(todayNoticeInfo.cycleStart).format('DD MMM YYYY')} to {dayjs(todayNoticeInfo.windowEnd).format('DD MMM YYYY')}). Today will be recorded as notice date; last day for this cycle is {dayjs(todayNoticeInfo.cycleEnd).format('DD MMM YYYY')} (next due: {dayjs(todayNoticeInfo.nextCycleStart).format('DD MMM YYYY')}).
+                    </p>
+                  </div>
+                )}
+
+                {!isShortTermStay && !isToday && date && !isNewNoticeBlocked && selectedDate.isBefore(scheduledExpectedDate, 'day') && (
+                  <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-2xl flex items-center gap-2.5 text-blue-900">
+                    <AlertCircle size={16} className="shrink-0 text-blue-600" />
+                    <p className="text-[9px] font-bold leading-relaxed">
+                      Leaving before {scheduledExpectedDate.format('DD MMM YYYY')} has no shortfall penalty. Advance is returned after PG fixed charges and prior dues only if the current cycle rent is paid in full.
                     </p>
                   </div>
                 )}
