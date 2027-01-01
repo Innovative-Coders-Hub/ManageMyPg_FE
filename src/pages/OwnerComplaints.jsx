@@ -45,7 +45,7 @@ const LazyAnimatePresence = lazy(() =>
    CONSTANTS & HELPERS
 ===================================================== */
 const CATEGORIES = [
-  'ELECTRICAL', 'WATER', 'CLEANING', 'WIFI',
+  'ELECTRICITY', 'WATER', 'CLEANING', 'WIFI',
   'MAINTENANCE', 'FOOD', 'PLUMBING', 'PARKING', 'OTHER'
 ]
 

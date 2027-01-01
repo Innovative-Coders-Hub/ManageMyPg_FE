@@ -1057,7 +1057,7 @@ export default function PgDetail() {
                             roomsSize: floorForm.rooms.length,
                             roomsRequests: floorForm.rooms.map(r => ({
                               roomName: r.name,
-                              roomType: r.ac ? 'AC' : 'NON AC',
+                              roomType: r.ac ? 'AC' : 'NON_AC',
                               sharing: r.sharing,
                               beds: r.sharing,
                             })),
