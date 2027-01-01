@@ -897,7 +897,7 @@ export default function Reports() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-sm font-bold text-[#172033]">Advances &amp; Vacate Settlements ({monthLabel})</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Expected refunds for 30-day notice exits and retained advances from sudden/normal vacates</p>
+              <p className="text-xs text-slate-500 mt-0.5">Expected refunds for notice exits and retained advances from sudden/normal vacates</p>
             </div>
             {summary.totalRetainedAdvanceIncome > 0 && (
               <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold self-start sm:self-auto">
@@ -911,7 +911,7 @@ export default function Reports() {
               <p className="text-xs font-bold text-amber-900">Expected Advance Refund</p>
               <p className="text-xl font-black text-amber-800 mt-1">{formatInr(summary.expectedAdvanceRefund)}</p>
               <p className="text-[11px] text-amber-700 mt-1">
-                {summary.noticeVacatingCount} resident(s) with 30-day notice vacating this month (keep ready; before final dues)
+                {summary.noticeVacatingCount} resident(s) with notice vacating this month (keep ready; before final dues)
               </p>
             </div>
 
