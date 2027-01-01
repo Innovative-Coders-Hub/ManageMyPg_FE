@@ -437,29 +437,40 @@ export default function VacateTenantModal({
                     ) : null}
                     <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                       <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-black uppercase tracking-wider ${summaryNoAdvanceReturn || summaryAdvanceRefund <= 0 ? 'line-through text-slate-400' : 'text-slate-500'}`}>
-                          Advance / Security Deposit
-                        </span>
+                        {(() => {
+                          const strikeSummaryAdvance = summaryNoAdvanceReturn
+                            || (summaryAdvanceRefund <= 0 && summaryAdvanceApplied <= 0 && summaryFixedChargeDeduction <= 0)
+                          return (
+                            <span className={`text-[10px] font-black uppercase tracking-wider ${strikeSummaryAdvance ? 'line-through text-slate-400' : 'text-slate-500'}`}>
+                              Advance / Security Deposit
+                            </span>
+                          )
+                        })()}
                         {summaryNoAdvanceReturn && (
                           <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600 text-[8px] font-black uppercase tracking-wider">
                             Strict Non-Refundable
                           </span>
                         )}
                       </div>
-                      <span className={`font-black ${summaryNoAdvanceReturn || summaryAdvanceRefund <= 0 ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                      <span className={`font-black ${
+                        summaryNoAdvanceReturn
+                        || (summaryAdvanceRefund <= 0 && summaryAdvanceApplied <= 0 && summaryFixedChargeDeduction <= 0)
+                          ? 'line-through text-slate-400'
+                          : 'text-slate-900'
+                      }`}>
                         ₹{summaryAdvance.toLocaleString('en-IN')}
                       </span>
                     </div>
-                    {!summaryNoAdvanceReturn && summaryAdvanceApplied > 0 && (
-                      <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Advance Applied</span>
-                        <span className="font-black text-slate-900">− ₹{summaryAdvanceApplied.toLocaleString('en-IN')}</span>
-                      </div>
-                    )}
                     {!summaryNoAdvanceReturn && summaryFixedChargeDeduction > 0 && (
                       <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">PG Fixed Charge Deducted from Advance</span>
                         <span className="font-black text-rose-600">− ₹{summaryFixedChargeDeduction.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
+                    {!summaryNoAdvanceReturn && summaryAdvanceApplied > 0 && (
+                      <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Advance Applied</span>
+                        <span className="font-black text-slate-900">− ₹{summaryAdvanceApplied.toLocaleString('en-IN')}</span>
                       </div>
                     )}
                     {!summaryNoAdvanceReturn && summaryAdvanceRetained > 0 && (
@@ -582,7 +593,12 @@ export default function VacateTenantModal({
                       const isSuddenNoNotice = previewSummary.exitScenario === 'SUDDEN_VACATION' && !previewSummary.noticeDate
                       const isUnpaidCycleForfeiture = previewSummary.suddenUnpaidCurrentRent === true
                       const isForfeited = isSuddenNoNotice || isUnpaidCycleForfeiture
-                      const isNonRefundableAdvance = isForfeited || Number(previewSummary.advanceRefund || 0) <= 0
+                      const fixedChargeAmt = Number(previewSummary.pgFixedChargesDeduction || 0)
+                      const isNonRefundableAdvance = isForfeited
+                        || (!previewSummary.ownerControlledAdvance
+                          && Number(previewSummary.advanceRefund || 0) <= 0
+                          && livePreview.advanceAdjusted <= 0
+                          && fixedChargeAmt <= 0)
                       return (
                         <>
                           <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
@@ -600,16 +616,16 @@ export default function VacateTenantModal({
                               ₹{Number(previewSummary.advanceAmount || 0).toLocaleString('en-IN')}
                             </span>
                           </div>
+                          {!isForfeited && fixedChargeAmt > 0 && (
+                            <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                              <span className="text-[10px] font-black text-slate-500 tracking-wider">PG Fixed Charge Deducted from Advance</span>
+                              <span className="font-black text-rose-600">− ₹{fixedChargeAmt.toLocaleString('en-IN')}</span>
+                            </div>
+                          )}
                           {!isForfeited && livePreview.advanceAdjusted > 0 && (
                             <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                               <span className="text-[10px] font-black text-slate-500 tracking-wider">Advance Applied</span>
                               <span className="font-black text-slate-900">− ₹{livePreview.advanceAdjusted.toLocaleString('en-IN')}</span>
-                            </div>
-                          )}
-                          {!isForfeited && Number(previewSummary.pgFixedChargesDeduction || 0) > 0 && (
-                            <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                              <span className="text-[10px] font-black text-slate-500 tracking-wider">PG Fixed Charge Deducted from Advance</span>
-                              <span className="font-black text-rose-600">− ₹{Number(previewSummary.pgFixedChargesDeduction).toLocaleString('en-IN')}</span>
                             </div>
                           )}
                           {!isForfeited && livePreview.advanceRetained > 0 && (
@@ -758,7 +774,7 @@ export default function VacateTenantModal({
                         </div>
                       </div>
 
-                      {Number(settledPaidAmount || 0) < previewPendingAmount && (
+                      {settledPaidAmount.trim() !== '' && Number(settledPaidAmount) < previewPendingAmount && (
                         <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[9.5px] font-bold text-amber-900">
                           Amount is less than calculated due (₹{previewPendingAmount.toLocaleString('en-IN')}). This will be marked as negotiated settlement. Please enter the reason below.
                         </div>
@@ -766,7 +782,7 @@ export default function VacateTenantModal({
 
                       <div>
                         <label className="text-[9px] font-black text-slate-600 uppercase tracking-wider block mb-1">
-                          {Number(settledPaidAmount || 0) < previewPendingAmount
+                          {settledPaidAmount.trim() !== '' && Number(settledPaidAmount) < previewPendingAmount
                             ? 'Negotiation / Settlement Reason *'
                             : 'Settlement Notes (Optional)'}
                         </label>
@@ -902,11 +918,11 @@ export default function VacateTenantModal({
                   </div>
                 </div>
 
-                {isToday && (
+                {isToday && !savedNoticeDate && (
                   <div className="p-3.5 bg-amber-50 border border-amber-200/80 rounded-2xl flex items-center gap-2.5 text-amber-900">
                     <AlertCircle size={16} className="text-amber-600 shrink-0" />
                     <p className="text-[9px] font-bold uppercase tracking-tight leading-relaxed">
-                      Saved notice details are applied automatically. With no saved notice, this is treated as a sudden vacation.
+                      With no saved notice, this is treated as a sudden vacation.
                     </p>
                   </div>
                 )}
