@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import AuthImage from '../components/AuthImage'
 import dayjs from 'dayjs'
+import { getBillingCycleForMonth } from '../components/utills/billingUtils'
 import { useNavigate } from 'react-router-dom'
 import SEO from '../components/SEO'
 import toast from 'react-hot-toast'
@@ -403,8 +404,8 @@ export default function TenantDashboard() {
         status: rent.status,
         pending: rent.pending,
         period: {
-          from: targetReceipt?.billingPeriodFrom || rent.dueDate,
-          to: targetReceipt?.billingPeriodTo || dayjs(rent.dueDate).endOf('month').toISOString()
+          from: targetReceipt?.billingPeriodFrom || ((!tenant.joiningType || tenant.joiningType === 'MONTHLY') ? (getBillingCycleForMonth(tenant.dateOfJoining, rent.rentMonth)?.from || rent.dueDate) : rent.dueDate),
+          to: targetReceipt?.billingPeriodTo || ((!tenant.joiningType || tenant.joiningType === 'MONTHLY') ? (getBillingCycleForMonth(tenant.dateOfJoining, rent.rentMonth)?.to || dayjs(rent.dueDate).endOf('month').toISOString()) : dayjs(rent.dueDate).endOf('month').toISOString())
         },
         amount: {
           paid: paidAmount,
@@ -970,6 +971,10 @@ export default function TenantDashboard() {
                 <tbody className="divide-y divide-slate-100 font-bold">
                   {rents.map((r, idx) => {
                     const isSettlement = !r.rentMonth || (typeof r.remarks === 'string' && r.remarks.startsWith('Final Settlement:'))
+                    const cycle = !isSettlement && (!tenant.joiningType || tenant.joiningType === 'MONTHLY')
+                      ? getBillingCycleForMonth(tenant.dateOfJoining, r.rentMonth)
+                      : null
+                    const displayDueDate = cycle?.from || r.dueDate
                     return (
                     <tr key={r.id || idx} className="hover:bg-slate-50/80 transition-colors group">
                       <td className="px-6 py-3.5">
@@ -977,7 +982,7 @@ export default function TenantDashboard() {
                           {r.rentMonth || (isSettlement ? 'Final Settlement' : 'Rental Payment')}
                         </div>
                         <div className="text-[8.5px] text-slate-400 font-black uppercase tracking-widest">
-                          {isSettlement ? 'Settlement' : 'Due'}: {r.dueDate || '—'}
+                          {isSettlement ? 'Settlement' : 'Due'}: {displayDueDate || '—'}
                         </div>
                         {isSettlement && r.remarks && (
                           <div className="text-[9px] text-slate-500 font-bold mt-1 max-w-xs leading-snug">

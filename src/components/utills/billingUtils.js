@@ -15,32 +15,67 @@ export function calculateExtension(oldEnd, newEnd, monthlyRent) {
   }
 }
 
-export function buildBillingPeriods(joinDateISO, endDateISO) {
+export function getBillingCycleForMonth(joinDateISO, monthKey) {
+  if (!monthKey || !/^\d{4}-\d{2}/.test(String(monthKey))) return null
+  const ym = dayjs(String(monthKey).slice(0, 7) + '-01')
+  if (!ym.isValid()) return null
+
+  const joining = joinDateISO && dayjs(joinDateISO).isValid()
+    ? dayjs(joinDateISO).startOf('day')
+    : null
+  const dueDay = joining ? joining.date() : 1
+  const clampToDay = (monthDate) => monthDate.date(Math.min(dueDay, monthDate.daysInMonth())).startOf('day')
+
+  let from = clampToDay(ym)
+  if (joining && from.isBefore(joining, 'day')) {
+    from = joining
+  }
+  const nextStart = clampToDay(ym.add(1, 'month'))
+  const to = nextStart.subtract(1, 'day')
+
+  return {
+    key: ym.format('YYYY-MM'),
+    from: from.format('YYYY-MM-DD'),
+    to: to.format('YYYY-MM-DD'),
+    label: ym.format('MMM YYYY'),
+  }
+}
+
+export function buildBillingPeriods(joinDateISO, endDateISO, options = {}) {
   if (!joinDateISO) return []
 
-  const start = dayjs(joinDateISO)
+  const start = dayjs(joinDateISO).startOf('day')
   if (!start.isValid()) return []
 
   const end = endDateISO
-    ? dayjs(endDateISO)
-    : dayjs().add(1, 'month')
+    ? dayjs(endDateISO).startOf('day')
+    : dayjs().add(1, 'month').startOf('day')
 
   if (!end.isValid()) return []
 
+  const isShortTerm = Boolean(options?.isShortTerm)
   const periods = []
-  let from = start.startOf('month')
+  let iter = start.startOf('month')
   let guard = 0
 
-  while (end.diff(from, 'month') >= 0 && guard < 36) {
-    periods.push({
-      key: from.format('YYYY-MM'), // ✅ FIXED
-      from: from.startOf('month').toISOString(),
-      to: from.endOf('month').toISOString(),
-      label: from.format('MMM YYYY'),
-      isFirst: guard === 0,
-    })
+  while (end.diff(iter, 'month') >= 0 && guard < 36) {
+    if (isShortTerm) {
+      periods.push({
+        key: iter.format('YYYY-MM'),
+        from: iter.startOf('month').format('YYYY-MM-DD'),
+        to: iter.endOf('month').format('YYYY-MM-DD'),
+        label: iter.format('MMM YYYY'),
+        isFirst: guard === 0,
+      })
+    } else {
+      const cycle = getBillingCycleForMonth(joinDateISO, iter.format('YYYY-MM'))
+      periods.push({
+        ...cycle,
+        isFirst: guard === 0,
+      })
+    }
 
-    from = from.add(1, 'month')
+    iter = iter.add(1, 'month')
     guard++
   }
 
@@ -49,15 +84,7 @@ export function buildBillingPeriods(joinDateISO, endDateISO) {
 
 
 export function dueStatus(period, payment) {
-  const now = dayjs()
-  const periodMonth = dayjs(period.from)
-
-  // 🔮 Future month
-  if (periodMonth.isAfter(now, 'month')) {
-    return { label: 'Upcoming', tone: 'gray' }
-  }
-
-  // 🧠 Backend-driven status (highest priority)
+  // 🧠 Backend-driven status (highest priority so early-paid cycles stay Paid)
   if (payment?.status === 'PAID') {
     return { label: 'Paid', tone: 'green' }
   }
@@ -66,7 +93,14 @@ export function dueStatus(period, payment) {
     return { label: 'Partially Paid', tone: 'amber' }
   }
 
-  // 🟥 Current / past month, no payment yet
+  // 🔮 Future billing cycle (due date hasn't arrived yet)
+  const today = dayjs().startOf('day')
+  const periodStart = dayjs(period.from).startOf('day')
+  if (periodStart.isAfter(today, 'day')) {
+    return { label: 'Upcoming', tone: 'gray' }
+  }
+
+  // 🟥 Active / past cycle, no payment yet
   if (!payment) {
     return { label: 'Due', tone: 'red' }
   }

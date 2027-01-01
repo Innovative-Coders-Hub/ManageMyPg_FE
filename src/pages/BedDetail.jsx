@@ -266,7 +266,7 @@ export default function BedDetail() {
     const endDate =
       current.end ??
       (isShortTermStay ? dayjs().endOf('month').toISOString() : undefined)
-    return buildBillingPeriods(current.start, endDate)
+    return buildBillingPeriods(current.start, endDate, { isShortTerm: isShortTermStay })
   }, [current?.start, current?.end, isShortTermStay])
 
   const visiblePeriods = useMemo(() => {
@@ -825,8 +825,8 @@ export default function BedDetail() {
                     {visiblePeriods.map(p => {
                       const paid = payments[p.key]
                       const status = dueStatus(p, paid)
-                      const dueDate = paid?.dueDate || p.from
-                      const isBeforeDueDate = dayjs(dueDate).isAfter(dayjs(), 'day')
+                      const dueDate = isShortTermStay ? (paid?.dueDate || p.from) : p.from
+                      const isBeforeDueDate = dayjs(dueDate).startOf('day').isAfter(dayjs().startOf('day'), 'day')
 
                       const toneStyles = {
                         green: 'bg-emerald-50 text-emerald-600 border-emerald-100',
